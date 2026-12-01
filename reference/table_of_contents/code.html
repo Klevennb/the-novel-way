@@ -1,0 +1,481 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Table of Contents — The Saltwater Conservatory</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#2D6A4F',
+        'warning': '#B45309',
+        'light-primary': '#16332D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2D4A43',
+        'light-on-primary-container': '#99B9B0',
+        'light-secondary': '#55615D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D6E2DD',
+        'light-on-secondary-container': '#596561',
+        'light-tertiary': '#442620',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#5D3C35',
+        'light-on-tertiary-container': '#D5A79E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9F7',
+        'light-on-background': '#1A1C1B',
+        'light-surface': '#FAF9F7',
+        'light-surface-dim': '#DADAD8',
+        'light-surface-bright': '#FAF9F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F2',
+        'light-surface-container': '#EEEEEC',
+        'light-surface-container-high': '#E9E8E6',
+        'light-surface-container-highest': '#E3E2E1',
+        'light-on-surface': '#1A1C1B',
+        'light-surface-variant': '#DDE4E0',
+        'light-on-surface-variant': '#414846',
+        'light-outline': '#727976',
+        'light-outline-variant': '#C1C8C5',
+        'light-inverse-surface': '#2F3130',
+        'light-inverse-on-surface': '#F1F1EF',
+        'light-inverse-primary': '#ADCDC4',
+        'dark-primary': '#ADCDC4',
+        'dark-on-primary': '#18352F',
+        'dark-primary-container': '#2D4A43',
+        'dark-on-primary-container': '#99B9B0',
+        'dark-secondary': '#BDC9C4',
+        'dark-on-secondary': '#28332F',
+        'dark-secondary-container': '#404B48',
+        'dark-on-secondary-container': '#AFBBB6',
+        'dark-tertiary': '#EBBCB2',
+        'dark-on-tertiary': '#462922',
+        'dark-tertiary-container': '#5D3C35',
+        'dark-on-tertiary-container': '#D5A79E',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121413',
+        'dark-on-background': '#E3E2E1',
+        'dark-surface': '#121413',
+        'dark-surface-dim': '#121413',
+        'dark-surface-bright': '#383939',
+        'dark-surface-container-lowest': '#0D0F0E',
+        'dark-surface-container-low': '#1A1C1B',
+        'dark-surface-container': '#1E201F',
+        'dark-surface-container-high': '#292A29',
+        'dark-surface-container-highest': '#343534',
+        'dark-on-surface': '#E3E2E1',
+        'dark-surface-variant': '#414846',
+        'dark-on-surface-variant': '#C1C8C5',
+        'dark-outline': '#8B928F',
+        'dark-outline-variant': '#414846',
+        'dark-inverse-surface': '#E3E2E1',
+        'dark-inverse-on-surface': '#2F3130',
+        'dark-inverse-primary': '#47645D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'prose': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'prose-lg': ['19px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&amp;family=Lato:wght@400;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Left Studio Rail -->
+    <aside class="w-full lg:w-64 shrink-0 min-h-[1024px] bg-light-surface-container-low border-r border-light-outline-variant flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Book Identity -->
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-headline-sm" aria-hidden="true">book_2</span>
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant">Single Book Studio</span>
+          </div>
+          <div class="font-headline text-title-md text-light-on-surface">The Saltwater Conservatory</div>
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+              <span>34,820 words</span>
+              <span>69.6%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+              <div class="h-full bg-light-primary rounded-full" style="width: 69.6%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Book sections" class="flex flex-col gap-gutter-xs">
+          <a href="../table-of-contents/TableOfContents.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">toc</span>
+            <span>Table of Contents</span>
+          </a>
+          <a href="../chapter-editor/ChapterEditor.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">edit_note</span>
+            <span>Chapter Editor</span>
+          </a>
+          <a href="../reader-view/ReaderView.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">auto_stories</span>
+            <span>Reader View</span>
+          </a>
+          <a href="../brainstorming/Brainstorming.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">lightbulb</span>
+            <span>Brainstorming</span>
+          </a>
+          <a href="../progress-tracker/ProgressTracker.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">insights</span>
+            <span>Progress</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Daily Pace Footer -->
+      <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md text-light-on-surface">Day 18 of 30</span>
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">On pace</span>
+          </span>
+        </div>
+        <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">1,840 / 1,667 words</p>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Shared Top Header -->
+      <header class="h-16 px-gutter-xl border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <span class="font-title text-title-md text-light-on-surface">Table of Contents</span>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">12 chapters · 7 plates</span>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">New chapter</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main TOC Content -->
+      <main class="flex-1 p-gutter-xl max-w-5xl w-full mx-auto flex flex-col gap-gutter-xl">
+        <!-- Book Header & Filter Tabs -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-display text-display-lg text-light-on-surface text-balance">The Saltwater Conservatory</h2>
+            <p class="font-body text-body-lg text-light-on-surface-variant text-pretty">
+              Twelve chapters following Elena Vance as she restores her aunt&#39;s coastal glasshouse and uncovers an 1894 botanical ledger.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <!-- COMPONENT: tabs-horizontal -->
+            <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+              <div role="tablist" aria-label="Chapter filter" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant">
+                <button role="tab" aria-selected="true" class="px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-md border border-light-outline-variant">
+                  <span data-design-text-token="label-md">All (12)</span>
+                </button>
+                <button role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface">
+                  <span data-design-text-token="label-md">Drafted (7)</span>
+                </button>
+                <button role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface">
+                  <span data-design-text-token="label-md">In progress (2)</span>
+                </button>
+                <button role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface">
+                  <span data-design-text-token="label-md">Outlined (3)</span>
+                </button>
+              </div>
+            </div>
+
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums">34,820 / 50,000 words</span>
+          </div>
+        </section>
+
+        <!-- Chapter Directory -->
+        <section aria-label="Chapters" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant">
+
+          <!-- Chapter 1 -->
+          <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums pt-gutter-xs">01</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface">Salt on the Sill</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm">Drafted</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Elena arrives at Point Reyes lighthouse cottage after the autumn gale.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-lg shrink-0">
+              <div class="text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                <div class="text-light-on-surface">3,420 words</div>
+                <div>1 plate · 2 notes</div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../chapter-editor/ChapterEditor.html" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container">Edit</a>
+                <a href="../reader-view/ReaderView.html" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">Read</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chapter 2 -->
+          <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums pt-gutter-xs">02</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface">The Harbor Ledger</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm">Drafted</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Harbormaster Finch shares the shipping manifest from 1894.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-lg shrink-0">
+              <div class="text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                <div class="text-light-on-surface">4,180 words</div>
+                <div>1 plate · 1 note</div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../chapter-editor/ChapterEditor.html" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container">Edit</a>
+                <a href="../reader-view/ReaderView.html" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">Read</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chapter 3 -->
+          <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums pt-gutter-xs">03</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface">Tidewater Bells</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm">Drafted</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">A walk along the fog-bound breakwater reveals the old glasshouse key.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-lg shrink-0">
+              <div class="text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                <div class="text-light-on-surface">3,890 words</div>
+                <div>0 plates · 1 note</div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../chapter-editor/ChapterEditor.html" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container">Edit</a>
+                <a href="../reader-view/ReaderView.html" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">Read</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chapter 4 (Active) -->
+          <div class="p-gutter-lg bg-light-surface-container-low flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <span class="font-mono text-mono-md text-light-primary tabular-nums pt-gutter-xs">04</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface">The Glass Conservatory</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">In progress</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Elena unlocks the east wing and discovers the 1894 botanical field ledger.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-lg shrink-0">
+              <div class="text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                <div class="text-light-on-surface">4,640 words</div>
+                <div>2 plates · 3 notes</div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../chapter-editor/ChapterEditor.html" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container">Edit</a>
+                <a href="../reader-view/ReaderView.html" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">Read</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chapter 5 -->
+          <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums pt-gutter-xs">05</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface">Lanterns in the Fog</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm">Drafted</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Evening storm preparation and the first translation of the margin bearings.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-lg shrink-0">
+              <div class="text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                <div class="text-light-on-surface">4,120 words</div>
+                <div>1 plate · 2 notes</div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../chapter-editor/ChapterEditor.html" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container">Edit</a>
+                <a href="../reader-view/ReaderView.html" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">Read</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chapter 9 (In progress) -->
+          <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums pt-gutter-xs">09</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface">Letters from the Breakwater</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">In progress</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Chapters 6–8 drafted (11,340 words); correspondence recovered from the boathouse.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-lg shrink-0">
+              <div class="text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                <div class="text-light-on-surface">3,230 words</div>
+                <div>0 plates · 4 notes</div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../chapter-editor/ChapterEditor.html" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container">Edit</a>
+                <a href="../reader-view/ReaderView.html" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">Read</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chapter 10 (Outlined) -->
+          <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums pt-gutter-xs">10</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface-variant">Winter Solstice at Point Reyes</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Outlined</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Planned: low-tide crossing to the outer reef markers.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-lg shrink-0">
+              <div class="text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                <div>0 words</div>
+                <div>Target 4,500 w</div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../chapter-editor/ChapterEditor.html" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container">Start draft</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chapter 11 (Outlined) -->
+          <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums pt-gutter-xs">11</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface-variant">The Returning Tide</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Outlined</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Planned: restoration of the conservatory roof and return of the specimen archive.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-lg shrink-0">
+              <div class="text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                <div>0 words</div>
+                <div>Target 5,000 w</div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../chapter-editor/ChapterEditor.html" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container">Start draft</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chapter 12 (Outlined) -->
+          <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums pt-gutter-xs">12</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface-variant">Open Sea</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Outlined</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Planned: spring opening of the botanical conservatory.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-lg shrink-0">
+              <div class="text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                <div>0 words</div>
+                <div>Target 5,680 w</div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../chapter-editor/ChapterEditor.html" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container">Start draft</a>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

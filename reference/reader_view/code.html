@@ -1,0 +1,311 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reader View — The Saltwater Conservatory</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#2D6A4F',
+        'warning': '#B45309',
+        'light-primary': '#16332D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2D4A43',
+        'light-on-primary-container': '#99B9B0',
+        'light-secondary': '#55615D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D6E2DD',
+        'light-on-secondary-container': '#596561',
+        'light-tertiary': '#442620',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#5D3C35',
+        'light-on-tertiary-container': '#D5A79E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9F7',
+        'light-on-background': '#1A1C1B',
+        'light-surface': '#FAF9F7',
+        'light-surface-dim': '#DADAD8',
+        'light-surface-bright': '#FAF9F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F2',
+        'light-surface-container': '#EEEEEC',
+        'light-surface-container-high': '#E9E8E6',
+        'light-surface-container-highest': '#E3E2E1',
+        'light-on-surface': '#1A1C1B',
+        'light-surface-variant': '#DDE4E0',
+        'light-on-surface-variant': '#414846',
+        'light-outline': '#727976',
+        'light-outline-variant': '#C1C8C5',
+        'light-inverse-surface': '#2F3130',
+        'light-inverse-on-surface': '#F1F1EF',
+        'light-inverse-primary': '#ADCDC4',
+        'dark-primary': '#ADCDC4',
+        'dark-on-primary': '#18352F',
+        'dark-primary-container': '#2D4A43',
+        'dark-on-primary-container': '#99B9B0',
+        'dark-secondary': '#BDC9C4',
+        'dark-on-secondary': '#28332F',
+        'dark-secondary-container': '#404B48',
+        'dark-on-secondary-container': '#AFBBB6',
+        'dark-tertiary': '#EBBCB2',
+        'dark-on-tertiary': '#462922',
+        'dark-tertiary-container': '#5D3C35',
+        'dark-on-tertiary-container': '#D5A79E',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121413',
+        'dark-on-background': '#E3E2E1',
+        'dark-surface': '#121413',
+        'dark-surface-dim': '#121413',
+        'dark-surface-bright': '#383939',
+        'dark-surface-container-lowest': '#0D0F0E',
+        'dark-surface-container-low': '#1A1C1B',
+        'dark-surface-container': '#1E201F',
+        'dark-surface-container-high': '#292A29',
+        'dark-surface-container-highest': '#343534',
+        'dark-on-surface': '#E3E2E1',
+        'dark-surface-variant': '#414846',
+        'dark-on-surface-variant': '#C1C8C5',
+        'dark-outline': '#8B928F',
+        'dark-outline-variant': '#414846',
+        'dark-inverse-surface': '#E3E2E1',
+        'dark-inverse-on-surface': '#2F3130',
+        'dark-inverse-primary': '#47645D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'prose': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'prose-lg': ['19px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&amp;family=Lato:wght@400;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Left Studio Rail -->
+    <aside class="w-full lg:w-64 shrink-0 min-h-[1024px] bg-light-surface-container-low border-r border-light-outline-variant flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Book Identity -->
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-headline-sm" aria-hidden="true">book_2</span>
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant">Single Book Studio</span>
+          </div>
+          <div class="font-headline text-title-md text-light-on-surface">The Saltwater Conservatory</div>
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+              <span>34,820 words</span>
+              <span>69.6%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+              <div class="h-full bg-light-primary rounded-full" style="width: 69.6%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Book sections" class="flex flex-col gap-gutter-xs">
+          <a href="../table-of-contents/TableOfContents.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">toc</span>
+            <span>Table of Contents</span>
+          </a>
+          <a href="../chapter-editor/ChapterEditor.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">edit_note</span>
+            <span>Chapter Editor</span>
+          </a>
+          <a href="../reader-view/ReaderView.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_stories</span>
+            <span>Reader View</span>
+          </a>
+          <a href="../brainstorming/Brainstorming.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">lightbulb</span>
+            <span>Brainstorming</span>
+          </a>
+          <a href="../progress-tracker/ProgressTracker.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">insights</span>
+            <span>Progress</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Daily Pace Footer -->
+      <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md text-light-on-surface">Day 18 of 30</span>
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">On pace</span>
+          </span>
+        </div>
+        <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">1,840 / 1,667 words</p>
+      </div>
+    </aside>
+
+    <!-- Main Reader Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Shared Top Header -->
+      <header class="h-16 px-gutter-xl border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">CH. 04</span>
+          <span class="font-title text-title-md text-light-on-surface">The Glass Conservatory</span>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">18 min read</span>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">New chapter</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Clean Reader Canvas (No Margin Notes) -->
+      <main class="flex-1 px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl">
+        <!-- Mode Switcher & Chapter Position -->
+        <div class="max-w-prose w-full mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+          <!-- COMPONENT: tabs-with-icon -->
+          <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon">
+            <div role="tablist" aria-label="View mode" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant">
+              <a href="../chapter-editor/ChapterEditor.html" role="tab" aria-selected="false" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">edit</span>
+                <span data-design-text-token="label-md">Editor</span>
+              </a>
+              <a href="../reader-view/ReaderView.html" role="tab" aria-selected="true" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">menu_book</span>
+                <span data-design-text-token="label-md">Reader</span>
+              </a>
+            </div>
+          </div>
+
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Chapter 4 of 12 · 4,640 words</span>
+        </div>
+
+        <!-- Typeset Book Reading Surface -->
+        <article class="max-w-prose w-full mx-auto py-gutter-lg flex flex-col gap-gutter-xl">
+          <header class="text-center flex flex-col items-center gap-gutter-sm pb-gutter-lg border-b border-light-outline-variant">
+            <span class="font-mono text-mono-sm uppercase text-light-on-surface-variant">Chapter IV</span>
+            <h2 class="font-display text-display-lg text-light-on-surface text-balance">The Glass Conservatory</h2>
+          </header>
+
+          <div class="flex flex-col gap-gutter-lg font-prose text-prose-lg text-light-on-surface text-pretty">
+            <p>
+              Morning fog pressed against the salt-furred panes of the east wing, turning the sea cliff beyond into a wash of pale slate. Elena turned the brass latch twice before the swollen cedar frame yielded, releasing the scent of damp cedar, crushed rosemary, and old rainwater.
+            </p>
+            <p>
+              Inside, ironwork ribs curved overhead like the hull of an overturned skiff. Every bench along the south wall held rows of specimen jars labeled in her aunt&#39;s slanted ink—sea lavender, thrift, and brittle kelp fronds gathered after winter gales.
+            </p>
+          </div>
+
+          <!-- Interspersed Book Plate I -->
+          <figure class="flex flex-col items-center gap-gutter-sm py-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCh2gE4cZAvU2FomBFLDh_OOkqCz-8rpK0Duy7Y_5bLdg6r1yonI9hkyEaEybQasap3oZkUVSbC3pd8qmIleCEWMV8p_5Gz2X5oDoE4fib3tji8ks0GloAYF5171ziKrHNDV0t3rszwLxHWgppe6S-qIzlZbRqonxMpb97j6C4MZ2BrhHG16aHxDJrR_GGoIqePEc15Gi8AONmwBUlhDfdpsG2JMoEfD3-JV5fEMWYX_4T2wT5TnaS7cV9BAGfHEhgz" alt="The east wing of the glass conservatory overlooking the misty sea cliff" class="w-full h-80 object-cover rounded-md border border-light-outline-variant">
+            <figcaption class="font-prose text-body-md text-light-on-surface-variant italic text-center">
+              Plate I. The east wing of the conservatory at low tide.
+            </figcaption>
+          </figure>
+
+          <div class="flex flex-col gap-gutter-lg font-prose text-prose-lg text-light-on-surface text-pretty">
+            <p>
+              Beneath the center potting table, tucked behind a crate of terracotta pots, lay a leather-bound field ledger stamped with the year 1894. Its clasp had tarnished green from the ocean air, yet the vellum pages inside remained dry and supple.
+            </p>
+            <p>
+              She laid the volume beside her brass compass and traced the first entry: a tide chart paired with pressed coastal flora, each margin annotated with bearings pointing three miles out toward the breakwater shoals.
+            </p>
+          </div>
+
+          <!-- Interspersed Book Plate II -->
+          <figure class="flex flex-col items-center gap-gutter-sm py-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDvXS96mxb8-xiQ9w2ei1gvyvlQTUqDaC2hwbPtHVwKlyuZ26lZXUhnrxmwMXWJD_TJwDR0dvjpLgSYEa4_CML8uYebu94isne-C3FWARAreUlAAHNItBrBf0rpgAODj-7pbnFNSGh1VnSsQTkKTwVd0Q7vTxOYbgw57tL28Tzoan9TNohBAlHhzDMgyVDIxb2NCSJqc0SPBG2SdNnFGVbN7_fwQMaKhLJxTIcycUNR4Cd1OgRAzSfvA7dV" alt="An open 1894 botanical field ledger with dried sea lavender and a brass compass" class="w-full h-72 object-cover rounded-md border border-light-outline-variant">
+            <figcaption class="font-prose text-body-md text-light-on-surface-variant italic text-center">
+              Plate II. The 1894 botanical ledger.
+            </figcaption>
+          </figure>
+
+          <div class="flex flex-col gap-gutter-lg font-prose text-prose-lg text-light-on-surface text-pretty">
+            <p>
+              Outside, the tide began to turn along the shingle. Elena closed the ledger gently, slipped the compass into her coat pocket, and stepped back toward the cliff path before the afternoon squall rolled in.
+            </p>
+          </div>
+
+          <!-- Chapter-to-Chapter Footer Navigation -->
+          <footer class="pt-gutter-xl border-t border-light-outline-variant flex items-center justify-between gap-gutter-md">
+            <a href="#chapter-3" class="inline-flex items-center gap-gutter-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_back</span>
+              <span>Ch. 3: Tidewater Bells</span>
+            </a>
+            <a href="#chapter-5" class="inline-flex items-center gap-gutter-sm font-label text-label-lg text-light-primary hover:text-light-primary-container transition-colors duration-state-change ease-state-change">
+              <span>Ch. 5: Lanterns in the Fog</span>
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
+            </a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

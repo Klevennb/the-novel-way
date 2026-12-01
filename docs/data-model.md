@@ -1,0 +1,132 @@
+# The Novel Way data model and recovery
+
+Status: Proposed schema v1 and persistence design, December 1, 2026. No database or migrations exist yet. See [the plan](implementation-plan.md) for confirmed scope and recommended policy defaults.
+
+## Identity and versions
+
+Use opaque stable identifiers for books, chapters, groups, blocks, notes, assets, cards, maps, nodes, connections, restore points, and activity operations. Display order is never encoded in an ID.
+
+Keep database schema version, document schema version, backup format version, JSON transfer format version, and word-count algorithm version distinct. Maintain a monotonic book revision for atomic updates and a manuscript/print-input revision for derived artifacts. Any field influencing printed content must invalidate the print-input key.
+
+A storage dataset identifies one coherent book state. An active pointer selects the one dataset exposed to the author. Other datasets exist only for staging/recovery, not as a user-facing book library. Replacing or restoring the active book changes the pointer atomically after validation.
+
+## Proposed records
+
+| Record | Main fields and invariants |
+| --- | --- |
+| ActiveBook | Active dataset ID and revision; at most one pointer. |
+| Book | Stable book ID, title, optional author name, created/updated timestamps, reporting timezone, template provenance, ordered chapter/group IDs, revision. |
+| Chapter | ID, title, optional author-only summary, optional group ID, status, optional positive word target, document version, content, revision. Order belongs to the book structure. |
+| ChapterGroup | ID, title, ordered chapter IDs; one-level act organization with no cyclic/nested grouping. A chapter occurs in exactly one location in book order. |
+| Note | ID, owning chapter ID, title/body, anchor union, created/updated timestamps. A note never becomes reader-facing manuscript text. |
+| Asset | ID, source hash, original bytes, MIME type, size, image dimensions, validated derivative metadata. Caption and accessibility text belong to the picture occurrence, not a globally shared asset. |
+| IdeaCard | ID, kind, title/body, chapter IDs, canvas position. Kind initially character/place/scene/idea. |
+| IdeaConnection | ID, source/target card IDs, optional label; endpoints must exist or be retained together in trash. |
+| MindMap | ID, title, root node ID, saved viewport. Multiple maps may belong to the book. |
+| MindMapNode | ID, map ID, parent ID or root designation, sibling order, title/body, optional chapter links, collapsed state and layout position. Parent must be in the same map; cycles forbidden. |
+| WritingGoal | Target words, inclusive start/end dates, revision; absence represents no goal. Dates are valid calendar dates with start no later than end. |
+| ActivityOperation | Unique operation ID, chapter ID, UTC occurrence instant, reporting date, change kind, before/after counts and count-algorithm version. Retry of the same operation is idempotent. |
+| Preferences | Independent writing, scrolling-reading, and print settings; print settings include trim size, margins, font, size, leading, indentation, spacing, and front-matter flags. |
+| ReadingPosition | Chapter/block identity and semantic offset, mode, plus artifact key/page index for fixed pages. Missing content falls back to the nearest surviving chapter. |
+| RestorePoint | ID, reason, timestamp, book revision, immutable snapshot manifest and asset references, retention/pinned state. |
+| TrashEntry | Original entity/subtree, original ordering/links, deletion date, restoration context, referenced assets. |
+| PrintArtifact | Derivation key, PDF bytes or cache reference, total pages, front-matter pages, chapter ranges and destinations. Disposable derived state, never manuscript truth. |
+
+Atomic changes may touch several records. Choose IndexedDB object stores and indexes for actual access patterns during phase 1; avoid serializing every binary asset into every chapter record.
+
+## Canonical chapter document
+
+Represent a document as ordered semantic blocks with IDs. Proposed block types are paragraph, heading, quotation, scene break, picture, and picture placeholder. Paragraph-like blocks contain ordered text runs with explicit emphasis marks. A picture contains caption, alt/decorative choice, and semantic width choice, with a discriminated source: available (a valid asset ID) or omitted by JSON transfer (source metadata, without a live asset reference). This explicit omitted state differs from an empty picture placeholder and from an unexpectedly missing/corrupt asset.
+
+Support a bounded, explicit nesting model. A chapter title is metadata; internal headings are content. Treat empty text, Unicode, line breaks, and scene separators consistently across editor, reader, count calculation, and PDF conversion.
+
+Do not persist rendered HTML, DOM coordinates, editor library objects, or PDF layout boxes as canonical content. Preserve source image bytes even when display/export derivatives are generated. Never replace missing source content with an empty paragraph to make validation pass.
+
+Unknown document types or future versions retain their raw payload. Show a safe diagnostic/read-only representation, allow a full backup, and block destructive editing/export that would omit unknown material. Known migrations may transform them only with preservation fixtures and a prior safety copy.
+
+## Note anchors and edits
+
+Use a discriminated anchor union: chapter, text range, picture block, or detached. Text ranges refer to stable start/end block IDs and offsets, with an excerpt/context retained for recovery. This excerpt remains private and never enters reader projections.
+
+The editor adapter maps ranges through each transaction, including insertion, deletion, splitting, merging, and undo/redo, then returns canonical anchor changes with the content change. Do not rely on raw character offsets staying valid after edits. Partial deletion shortens a valid anchor; total deletion yields detached state while preserving note content and prior context.
+
+Picture removal detaches its targeted notes. Chapter deletion retains the whole chapter, notes, and media references in trash. Restoring a chapter restores those relationships. Reattachment is explicit when the prior location cannot be recovered reliably; fuzzy text matching must not silently attach to the wrong passage.
+
+## Commit protocol
+
+1. Validate the command, expected active dataset/revision, document and anchor changes, and asset references. Prepare hashes/derivatives outside the database transaction.
+2. In one read/write transaction, verify editing ownership and expected revision; persist document/structure/notes plus activity and asset references; increment the book revision.
+3. Resolve success only after commit. If the expected revision changed, return a conflict without overwriting. If storage fails, abort all changes and retain the UI buffer.
+4. Notify other views and enqueue derived calculations only after commit. Reader/count queries use an internally consistent revision.
+
+An operation may carry multiple per-date deltas if a queued buffer spans midnight. Coalescing saves must not coalesce distinct reporting days or lose edit identifiers. Store aggregates only as rebuildable projections of the activity records; this limited progress ledger is not a general event-sourced model.
+
+Structural adjustments contribute to daily net manuscript growth with their operation kind clearly labeled, so restored content is not presented as newly drafted text. A chapter move within the book has zero book-level growth. Historical chapter deltas remain interpretable after chapter deletion through stable identity and retained metadata.
+
+## Backup package
+
+Propose a versioned ZIP package with a custom `.novelway` extension:
+
+```text
+manifest.json          # Format/schema versions, book ID, file hashes, sizes
+book.json              # Current content, notes, board/maps, goals, settings
+activity.json          # Writing and structural adjustment history
+recovery/              # Retained restore manifests and trash
+assets/                # Original/required derivative bytes by stable asset ID
+```
+
+The backup includes all data required to resume authoring and restore retained history. Do not include rebuildable PDF caches, object URLs, browser tab ownership, or executable code. Validate the manifest, unique IDs, references, dimensions, schema versions, hashes, and expanded size before activation. Bound archive entry count/size, reject duplicate or unsafe paths, and reject corrupt/missing required assets without changing the current book.
+
+Do not silently truncate an oversized package. Explain the capacity failure and leave the original book and incoming file untouched. A future schema is preserved as an import candidate but cannot be partially activated by an older app.
+
+## JSON transfer file
+
+Provide an additional standalone UTF-8 `.json` file for moving a book between computers without pictures. It is an authoring transfer format, distinct from reader-facing PDF export and the full `.novelway` backup.
+
+Use an envelope with `format: "the-novel-way-transfer"`, `formatVersion`, document/count versions, export time, `mediaPolicy: "omitted"`, and the validated book snapshot. Include current manuscript structure and formatting, notes/anchors, board/maps, goals/activity, preferences, trash, and retained textual restore points. Preserve stable IDs; keep all asset metadata needed to identify omitted pictures, but no binary/base64 image data, thumbnails, blob URLs, PDF bytes, or tab/session ownership.
+
+Build the transfer from an immutable snapshot. Convert picture sources to explicitly omitted sources throughout live content, trash, and recovery snapshots, retaining block IDs, captions, alt text, width, and source name/dimensions/hash when available. Do not mutate the source book or delete its assets. Never resolve omitted source metadata against coincidentally matching assets in the destination book.
+
+On import, offer reattachment at each omitted picture in the editor; its note anchors remain valid because the picture block survives. Reader/PDF projections omit absent image bytes and keep caption text, while empty unfilled placeholders remain editor-only. Preserve caption word counts; invalidate all print artifacts and recalculate pagination for the transferred content. Reattachment restores an available source without changing block identity.
+
+Parse and validate the entire file before activation, with bounded file/nesting sizes, recognized versions, unique IDs, valid document/graph references, and explicit omitted-media declarations. Do not fetch external resources named in the file. Reject malformed, truncated, unsupported-version, or inconsistent input with an actionable message; do not silently accept partial content. Present the book title, chapter count, and omitted-picture count before import.
+
+Reuse the staged import and active-pointer handoff below. A fresh installation can import without first creating a template book. Existing content requires the same preservation and explicit replacement flow as full backup import. Retain activity history instead of crediting the imported manuscript as new writing. JSON does not satisfy the full-picture backup requirement before replacement.
+
+Test round trips between isolated Chrome and Firefox profiles in both directions, plus notes on omitted pictures, Unicode/formatting, trash/history, unknown versions, quota errors, interrupted imports, and unchanged source pictures. Re-export after import must preserve all non-image authoring content without creating dangling asset references.
+
+## Restore and replacement
+
+1. Capture the current revision and create/pin its safety restore point; if space is insufficient, stop and offer an external backup route without discarding state.
+2. Read and validate the incoming package into a staged dataset. Keep the active book unchanged and ensure staged assets cannot be garbage-collected.
+3. Validate every reference and document, then verify the active revision has not changed while staging. If it has, restart the safety snapshot/handoff rather than dropping intervening edits.
+4. Switch the active pointer in one transaction. Retain the prior dataset for recovery; mark staging complete. Recover or remove incomplete staging safely on restart.
+
+Starting a different book follows the same handoff, with an additional required externally downloaded backup that the author selects back for validation. Only then stage the chosen onboarding template. Canceling or failing onboarding preserves the current book. A restore is a replacement, not an implicit merge.
+
+Restoring an individual earlier chapter also snapshots current state and updates notes/assets consistently. Record its net count change as a recovery adjustment on the current day rather than rewriting earlier drafting activity. Whole-book restoration reinstates the package's activity history.
+
+## Retention and asset lifecycle
+
+Apply the proposed visible retention policy in the implementation plan. Pin safety points separately from rolling automatic history. Protect every asset reachable from active content, notes if asset support is later added, trash, retained snapshots, and staging; delete only verified unreachable assets.
+
+Deleting an entity is initially reversible. Expiring a restore point may remove historical text only according to the visible retention policy; permanent trash removal must be explicit or follow that clearly disclosed policy. Storage pressure must produce a recovery/cleanup choice rather than silently deleting the oldest manuscript content.
+
+## Migration strategy
+
+Database upgrades and document migrations are separate versioned transformations. Additive store changes may use the database upgrade mechanism; perform substantial content conversion using copy-and-validate staging. Dexie supports versioned upgrade transactions. [Dexie migration API](https://dexie.org/docs/Version/Version.upgrade())
+
+Before any destructive migration, create a verified safety copy while the previous schema is still readable. Never delete source fields/stores in an initial upgrade before the safety copy exists. Keep old data until the migrated dataset and all media references pass validation and activation completes.
+
+Include fixtures for every supported prior version, interrupted conversion, future/unknown types, missing images, orphan notes, and rollback. On failure, reopen the preserved version read-only with backup/recovery actions; do not retry a destructive transformation blindly at every launch.
+
+## Required integrity assertions
+
+- Exactly one active book pointer; unique stable IDs and valid chapter order/group membership.
+- Every available picture resolves to retained bytes; a picture omitted by JSON transfer has explicit metadata/state without a live asset reference. Every active note has a valid owner and valid or explicitly detached anchor.
+- Map parents form valid trees; board connections reference existing cards; copied cards have independent identities.
+- A save's content, anchor changes, activity, and revision either all commit or none do.
+- Failed imports/restores/migrations never alter the active book; uncommitted UI work remains available on recoverable failures.
+- A backup round trip preserves text, formatting, media hashes, notes, graphs, settings, goals, activity, and retained recovery data.
+- JSON round trips preserve non-image authoring content and picture metadata without changing the source book's pictures; import regenerates derived page counts.
+- Page artifacts are keyed to all relevant inputs; chapter counts plus front matter equal total pages; reader-facing PDF exports contain no author-only data. Backups and JSON transfers deliberately include private authoring material.

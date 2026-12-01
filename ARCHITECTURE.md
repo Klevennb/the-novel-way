@@ -1,0 +1,126 @@
+# The Novel Way architecture
+
+Status: Proposed implementation architecture, December 1, 2026. This describes the planned system, not existing application code. Product scope and delivery gates are in [the implementation plan](docs/implementation-plan.md).
+
+## Shape and priorities
+
+A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
+
+The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.
+
+## Proposed organization
+
+```text
+src/
+  app/                     # Composition, routes, cross-feature workflows
+  features/
+    book/                  # Metadata, onboarding, templates, chapter order/groups
+    manuscript/            # Canonical chapter documents, transforms, editing
+    notes/                 # Chapter/range/picture notes and anchor state
+    media/                 # Assets, validation, derivatives, reference queries
+    brainstorming/         # Idea board and independent named mind maps
+    reader/                # Scrolling and fixed-page reading, reading position
+    print/                 # Print projection, layout requests, PDF artifacts
+    progress/              # Word counts, activity, goals, chapter summaries
+    recovery/              # Backups, JSON transfer, restore points and trash
+    preferences/           # Writing, reading, print and local app preferences
+  platform/
+    browser/               # IndexedDB adapters, files, workers, lifecycle
+  shared/
+    ui/                    # Domain-neutral controls and design tokens
+    primitives/            # IDs, result types, clock interfaces
+tests/
+  fixtures/
+  integration/
+  e2e/
+```
+
+Inside a feature, use `domain/`, `application/`, `ui/`, and an adapter directory only when actual complexity warrants them. Its `index.ts` exposes intentional types, queries, and commands. Avoid empty scaffolding or a class for each operation.
+
+## Layer and dependency rules
+
+| Layer | Responsibilities | Allowed dependencies |
+| --- | --- | --- |
+| Domain | Validated entities, transformations, invariants, calculations | Pure shared primitives and intentional public domain contracts |
+| Application | Commands, orchestration, save/recovery policy, repository contracts | Domain and injected ports; never concrete browser APIs |
+| UI | Rendering, interaction, hooks, route state | Public application APIs and presentation adapters |
+| Infrastructure/adapters | Database, file access, codecs, editor conversion, PDF generation | Public contracts they implement and third-party libraries |
+| App composition | Dependency wiring, routes, cross-feature atomic workflows | Public feature APIs and platform implementations |
+
+UI components never call IndexedDB or the filesystem. Editor transaction events become application commands through the manuscript adapter. Canvas events become board/map commands through the brainstorming adapter. Renderer-specific structures are not persisted as domain entities.
+
+Shared modules must not import feature modules. Infrastructure is not a catch-all shared domain layer. Enforce feature public imports and forbidden dependencies using lint rules. Dependency cycles fail validation.
+
+Book and manuscript are upstream capabilities. Notes and brainstorming reference stable chapter/block IDs; progress consumes public manuscript/book change data. Print consumes the reader-facing manuscript projection. Reader consumes manuscript and print APIs; progress reads print artifact counts. Print never imports reader or progress. Recovery composes public snapshots; features do not import recovery internals.
+
+For an edit affecting manuscript, note anchors, and activity, the app workflow prepares validated changes and commits them using one injected transaction boundary. Database adapters share that transaction; do not simulate atomicity with successive unrelated repository writes. Avoid a generic event bus or event-sourced architecture for this single-book application.
+
+## Canonical content and projections
+
+Persist the versioned domain document described in [data-model.md](docs/data-model.md). It contains semantic content and stable identities, not HTML or raw editor JSON. Explicit adapters convert between canonical content and the editor's supported schema.
+
+Editor load/save round trips must be lossless for supported elements. Unknown versions/elements preserve their original payload and enter a recovery/read-only state; they must not pass through a schema that silently strips them.
+
+Create a reader-facing projection that contains only manuscript content and reader-facing metadata. Notes, brainstorming, note anchors, planning prompts, and author status information never enter it. Both scrolling HTML and print rendering consume this projection.
+
+```mermaid
+flowchart LR
+  Editor[Chapter editor] --> Adapter[Validated editor adapter]
+  Adapter --> Commands[Application commands]
+  Commands --> Store[Transactional local repositories]
+  Store --> Document[Canonical manuscript]
+  Document --> Projection[Reader-facing projection]
+  Projection --> Scroll[Scrolling reader]
+  Projection --> Print[Print generator]
+  Print --> Artifact[PDF and chapter page ranges]
+  Artifact --> Pages[Paginated reader]
+  Artifact --> Export[PDF download]
+  Artifact --> Counts[Progress page counts]
+```
+
+The diagram shows data flow, not permission to import another feature's internals. Repository results pass validation before application use.
+
+## Platform contracts
+
+Keep interfaces narrow and tied to use cases:
+
+- Book/unit-of-work repositories: load a validated snapshot, read revision, and atomically commit expected-revision changes.
+- Media store: persist/read blobs, inspect referenced assets, and release unreferenced derivatives safely.
+- File gateway: choose a backup/JSON transfer/image, return a downloadable package/JSON/PDF, and report supported operations. Browser downloads are not assumed to prove durable external backup storage.
+- Clock: UTC instant and calendar-day calculations for a chosen reporting timezone.
+- Print service: request an artifact for an immutable content/layout key, report progress/failure, and cancel or supersede requests.
+- Lifecycle/capacity adapter: startup, offline preparation, storage status, and safe update coordination.
+
+Prefer ordinary functions and constructor/factory injection. Test repository behavior through a shared contract suite that the future desktop adapter must also satisfy.
+
+## Save and read behavior
+
+The live buffer is updated immediately and scheduled for persistence. Serialize commits; coalesce superseded queued states only when this preserves activity attribution and note-anchor correctness. A committed revision never overwrites a newer revision. "Saved" means the latest known edit has committed, not that a request was queued.
+
+Use an editing-owner mechanism for tabs and verify expected revisions inside every write transaction. Read-only secondary tabs refresh on revision notifications. Notifications are hints, not the source of consistency. Conflict handling preserves both the saved revision and the losing in-memory work for explicit recovery.
+
+Keep PDF generation out of the save transaction and off the typing path. Its inputs are immutable; old generation results cannot replace current artifacts. Scrolling reading and editing continue when print generation fails.
+
+Feature error boundaries preserve navigation and recovery controls. Show actionable errors without manuscript dumps in logs. Content references are validated before rendering, and external pasted data is treated as input rather than trusted executable markup.
+
+## State and styling
+
+Use local component state for temporary UI, feature-level hooks for active operations, and query/subscription APIs for committed data. Do not duplicate computed word/page totals as independent mutable truth. The editor buffer and its save status are deliberately separate from the committed snapshot.
+
+Centralize palette, typography, spacing, focus, and motion tokens. Keep writing/scrolling preferences independent of print preferences. Print-only layout changes create a new print artifact; they never rewrite manuscript text. Author-only note/card styling never leaks into exported content.
+
+## Offline distribution and future desktop work
+
+Bundle fonts, icons, codecs, workers, and required rendering assets. Cache application versions deliberately; offer safe updates after saving rather than forcing reload mid-session. Database migrations and asset-cache version changes are separate operations.
+
+A stable browser origin matters to local data continuity. Hosting changes require a planned backup-transfer path. Desktop migration uses the portable book backup instead of relying on access to another application's browser profile.
+
+Offer a versioned JSON transfer alongside the full backup for moving non-image authoring content between computers. Both codecs use the same validated snapshot and staged replacement services; JSON marks pictures as intentionally omitted while preserving their metadata and note anchors. Keep both formats platform-independent for the future Windows port.
+
+No desktop-specific dependency is required now. When porting, choose a shell, provide native adapters, and verify Windows shutdown/update/filesystem behavior. Portability reduces duplicated work; it does not eliminate those checks.
+
+## Verification and decision records
+
+Apply AGENTS.md coverage and release checks. Focus contract tests on persistence, document conversion, note transformations, migrations, media references, recovery, and shared pagination. Validate both supported browsers with actual storage and PDF artifacts, not only mocks.
+
+The print and editor adapters remain conditional on the early experiments in the implementation plan. Record short accepted ADRs only after evidence supports the editor-independent schema and shared-PDF approach. This planning document does not claim those experiments have passed.

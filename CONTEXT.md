@@ -1,0 +1,94 @@
+# The Novel Way
+
+The Novel Way is a writing and reading workspace dedicated to a single book, from early ideas through a finished manuscript.
+
+## Language
+
+**Book**:
+The single creative work being developed in The Novel Way, including its manuscript, notes, and brainstorming material.
+_Avoid_: Project, workspace (when referring to the creative work itself)
+
+**Book backup**:
+A restorable copy of the book, including manuscript content, pictures, notes, brainstorming material, and book settings.
+_Avoid_: Manuscript export (which is a reader-facing copy rather than the full authoring material)
+
+**Active book**:
+The single book currently available for writing and reading in the app. Starting another book replaces it after a full backup, rather than adding a book to a library.
+
+**Book transfer**:
+A portable copy of the book's text, formatting, notes, brainstorming, progress, and settings for continuing work on another computer. It retains picture locations and descriptions but excludes picture files.
+_Avoid_: Full backup (which also preserves picture files), manuscript export (which is reader-facing)
+
+**Manuscript**:
+The book's ordered chapters and their reader-facing text and pictures.
+_Avoid_: Document (when referring to the whole manuscript)
+
+**Chapter**:
+A named, ordered division of the manuscript with its own writing surface and associated notes.
+_Avoid_: Page (when referring to a chapter rather than a printed or displayed page)
+
+**Note**:
+Author-only material associated with a whole chapter or a specific passage or picture, excluded from the reader view. A note remains part of the author's material even if its attached content is removed.
+_Avoid_: Footnote (which suggests reader-facing content)
+
+**Editor view**:
+The author-facing presentation of a chapter, where manuscript content and notes can be worked on.
+
+**Reader view**:
+A reading presentation for the author within the app, offered as scrolling chapters or pages, that includes manuscript pictures and excludes author-only notes.
+
+**Brainstorming**:
+The development and organization of ideas for the book outside its manuscript.
+
+**Idea card**:
+A piece of brainstorming material about a character, place, scene, or loose idea. Cards can be connected to one another and linked to chapters.
+_Avoid_: Note (reserved for author-only material associated with chapter writing)
+
+**Idea board**:
+The book's collection of idea cards and their connections, presented spatially or as a list.
+
+**Mind map**:
+A named branching arrangement of ideas for exploring the book, separate from the idea board. A book can contain multiple mind maps for different topics.
+
+**Mind-map node**:
+An idea within the mind map, independent of idea-board cards. Copying a node to the idea board creates a separate card rather than a synchronized counterpart.
+
+**Writing goal**:
+An optional target manuscript word count for a chosen period, defined by a start date and an end date.
+_Avoid_: Deadline (when referring to the whole goal rather than its end date)
+
+**Daily target**:
+The suggested net manuscript growth for a day, adjusted using the writing goal's remaining words and days.
+_Avoid_: Fixed quota (the suggested pace changes as the book progresses)
+
+**Daily growth**:
+The net change in manuscript word count attributed to a day, which can be negative when more words are removed than added. Notes and brainstorming do not contribute to this count.
+_Avoid_: Words written (which can imply gross additions rather than net growth)
+
+**Chapter status**:
+The author's assessment of a chapter as Not started, Drafting, Revising, or Complete, independent of its word count.
+
+**Chapter word target**:
+An optional desired word count for an individual chapter. Reaching it measures length rather than editorial completion.
+
+**Print layout**:
+The intended physical presentation of the manuscript, including page dimensions, typography, margins, spacing, picture sizes, and chapter breaks. It defines the pages used in paginated reading, manuscript export, and page counts.
+_Avoid_: Reader view (which is the in-app reading experience rather than the physical format)
+
+**Estimated page count**:
+The expected number of printed pages occupied by a chapter or the manuscript under the selected print layout, including pictures and chapter breaks. The manuscript total also includes enabled front matter.
+_Avoid_: Screen count, word-count equivalent
+
+**Front matter**:
+The optional title page and generated table of contents preceding the first chapter in the paginated book.
+
+**Starting template**:
+A writing structure chosen during onboarding to begin the book: a blank beginning, a light chapter outline, or a guided three-act outline.
+_Avoid_: Theme (which refers to visual appearance)
+
+**Picture**:
+A reader-facing image placed between manuscript paragraphs, with an optional caption and an accessibility description.
+_Avoid_: Plate (which implies a specific publishing treatment)
+
+**Picture placeholder**:
+An editor-only marker reserving a position for a picture that has not yet been added.
