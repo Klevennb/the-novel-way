@@ -256,3 +256,20 @@ A feature is complete only when:
 - Architectural boundaries are respected.
 - Documentation is updated where necessary.
 - No unexplained temporary workarounds or placeholder implementations remain.
+
+## Agent skills
+
+### Issue tracker
+
+Track work in local Markdown. Before reading or publishing tickets,
+read `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five default triage roles. Before assigning ticket status,
+read `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Use a single-context glossary and ADR directory. Before exploring
+the codebase or drafting tickets, read `docs/agents/domain.md`.

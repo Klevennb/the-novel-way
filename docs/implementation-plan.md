@@ -2,7 +2,7 @@
 
 Status: Implementation plan prepared after the design interview, December 1, 2026. Product decisions below are confirmed; technical choices and explicitly labeled defaults are recommendations to validate during implementation. No application code has been implemented.
 
-Supporting documents: [architecture](../ARCHITECTURE.md), [data model and recovery](data-model.md), and [domain glossary](../CONTEXT.md). [AGENTS.md](../AGENTS.md) remains the engineering standard.
+Supporting documents: [architecture](../ARCHITECTURE.md), [data model and recovery](data-model.md), and [domain glossary](../GLOSSARY.md). [AGENTS.md](../AGENTS.md) remains the engineering standard.
 
 ## Confirmed direction
 
@@ -222,6 +222,6 @@ Two proposed choices warrant short ADRs if adopted: an editor-independent manusc
 ## Existing project material
 
 - AGENTS.md defines architecture, persistence, testing, and delivery standards.
-- CONTEXT.md records agreed domain vocabulary.
+- GLOSSARY.md records agreed domain vocabulary.
 - reference/ contains a design-system reference and five static screen references.
 - There is no application implementation or test harness yet.

@@ -1,0 +1,18 @@
+# 28: Verify the complete browser release
+
+**What to build:** Demonstrate a coherent first browser release of The Novel Way with preserved author content, consistent pagination, and verified offline behavior in Chrome and Firefox.
+
+**Blocked by:** 01: Validate editor fidelity and note anchors; 02: Validate shared PDF pagination; 03: Validate transactional browser storage; 04: Write, save, and reopen a first chapter; 05: Protect writing across tabs and navigation; 06: Download and restore a full book backup; 07: Reopen and write offline; 08: Keep private chapter notes; 09: Create a book from a starting template; 10: Organize and recover chapters; 11: Write formatted prose with personal writing settings; 12: Attach notes to passages; 13: Place and annotate manuscript pictures; 14: Start another book without losing the current one; 15: Transfer a book through JSON; 16: Read responsive scrolling chapters; 17: Generate and export the configured print layout; 18: Include optional front matter; 19: Read fixed pages and switch reading modes; 20: Inspect daily and chapter writing progress; 21: Follow an optional adaptive writing goal; 22: See print page counts in progress; 23: Organize ideas on a board or list; 24: Explore ideas in named mind maps; 25: Copy a mind-map node to the idea board; 26: Recover earlier work and manage retention; 27: Handle storage pressure, migrations, and application updates safely.
+
+**Status:** ready-for-agent
+
+- [ ] Run complete journeys from all templates through writing, formatting, passage/picture notes, chapter organization/recovery, both reader modes, goals/progress, idea board/maps, copy-to-board, full backup/restore, and verified book replacement.
+- [ ] Run JSON transfer between isolated Chrome and Firefox profiles in both directions with every authoring feature, retained history, and omitted pictures; verify source images remain unchanged and imported note anchors stay valid.
+- [ ] Exercise full-backup restoration across browsers, interrupted saves/restores/migrations, simultaneous tabs, storage pressure, stale print races, and unknown content; no unresolved content-loss or PDF-consistency defect is releasable.
+- [ ] Verify production builds offline, including previously unopened reading routes, fonts, image derivatives, editor/PDF workers, recovery actions, and application-update handling.
+- [ ] Check reader/title/contents/settings layouts at 360, 390, 768, and 1024 CSS pixels plus desktop; verify keyboard-only flows, focus, text scaling, contrast, reduced motion, touch targets, and PDF text/annotation layers.
+- [ ] Assert private text is absent from reader projections and PDF text/metadata; confirm viewer/export bytes match and chapter plus front-matter page counts equal the total for each tested layout.
+- [ ] Measure typing responsiveness during pagination, startup/reopen time, memory cleanup, and backup size with the validated 50,000-word illustrated and 150,000-word stress fixtures; fix measured bottlenecks and document actual limits.
+- [ ] Execute formatting, lint, strict type checks, unit/integration suites, full browser journeys, and production build; achieve at least 80% handwritten line coverage and 90% critical domain/persistence coverage with meaningful branch assertions.
+- [ ] Review the final changes for architectural boundaries, duplicated logic, missing error/empty states, and unjustified placeholders; synchronize setup, architecture, data-model, and accepted-decision documentation.
+- [ ] Provide a manual recovery checklist and evidence of actual checks and limitations. Preserve the agreed browser-only scope without adding accounts/cloud sync, a book library, desktop packaging, or unsupported export formats.
