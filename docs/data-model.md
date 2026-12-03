@@ -1,6 +1,6 @@
 # The Novel Way data model and recovery
 
-Status: Proposed schema v1 and persistence design, December 1, 2026. No database or migrations exist yet. See [the plan](implementation-plan.md) for confirmed scope and recommended policy defaults.
+Status: Proposed production schema v1 and persistence design, updated December 2, 2026. Tickets 01–03 add a validated canonical fixture document and a disposable IndexedDB experiment with transactional saves and staged dataset activation. Those contracts validate the approach; they are not the complete records below or production migrations. See [experiment evidence](experiments/phase-0.md) and [the plan](implementation-plan.md).
 
 ## Identity and versions
 

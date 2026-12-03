@@ -1,0 +1,62 @@
+import { Schema, type NodeSpec } from "prosemirror-model";
+
+const textBlock = (tag: string): NodeSpec => ({
+  group: "block",
+  content: "text*",
+  attrs: { id: { default: null } },
+  toDOM: (node) => [tag, { "data-block-id": node.attrs.id }, 0],
+});
+export const editorSchema = new Schema({
+  nodes: {
+    doc: { content: "block*", attrs: { notes: { default: [] } } },
+    text: { group: "inline" },
+    paragraph: textBlock("p"),
+    quotation: textBlock("blockquote"),
+    heading: {
+      ...textBlock("h2"),
+      attrs: { id: { default: null }, level: { default: 2 } },
+      toDOM: (node) => [
+        `h${node.attrs.level}`,
+        { "data-block-id": node.attrs.id },
+        0,
+      ],
+    },
+    "scene-break": {
+      group: "block",
+      atom: true,
+      attrs: { id: {} },
+      toDOM: () => ["hr"],
+    },
+    picture: {
+      group: "block",
+      atom: true,
+      attrs: {
+        id: {},
+        assetId: {},
+        caption: {},
+        alt: {},
+        decorative: {},
+        width: {},
+      },
+      toDOM: (node) => [
+        "figure",
+        { "data-block-id": node.attrs.id },
+        ["figcaption", node.attrs.caption],
+      ],
+    },
+    "picture-placeholder": {
+      group: "block",
+      atom: true,
+      attrs: { id: {}, description: {} },
+      toDOM: (node) => [
+        "div",
+        { "data-block-id": node.attrs.id },
+        node.attrs.description,
+      ],
+    },
+  },
+  marks: {
+    bold: { toDOM: () => ["strong", 0] },
+    italic: { toDOM: () => ["em", 0] },
+  },
+});

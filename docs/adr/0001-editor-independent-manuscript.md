@@ -1,0 +1,7 @@
+# Keep the manuscript independent of the editor
+
+Accepted for the production direction after the phase-0 editor experiment. Keep a versioned semantic manuscript with stable block IDs and separate author-only notes, and convert through a validated ProseMirror adapter rather than persisting editor JSON or HTML as the source of truth. Real editor transactions and browser checks demonstrate supported-content round trips and range mapping through insertion, deletion, splitting, merging, and undo/redo; the additional conversion and validation cost buys safe recovery and a replaceable editor.
+
+The experiment uses ProseMirror directly rather than adding a Tiptap wrapper with no demonstrated benefit for this seam. Private note-anchor changes are included in the same editor transaction as text changes, with reversible document attributes inside the adapter only; those attributes are exported as separate canonical notes. Unknown or malformed source content remains read-only with its original payload available, instead of being sent through a stripping editor schema.
+
+This accepts the boundary, not a complete production document schema. Heading levels, picture sources, paste handling, note reattachment, migrations, and the production editor surface still follow their own tickets. Text-run boundaries and mark order are normalized by the editor; semantic formatting, exact text, block identities, and note content are preserved.

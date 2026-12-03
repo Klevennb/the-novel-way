@@ -1,0 +1,604 @@
+{
+  "recordedAt": "2026-12-03T02:26:50.417Z",
+  "baseline": "720b6fc",
+  "node": "v22.13.1",
+  "platform": "win32",
+  "dependencies": {
+    "@fontsource/noto-serif": "5.3.0",
+    "@react-pdf/renderer": "4.9.2",
+    "dexie": "4.4.7",
+    "pdfjs-dist": "6.5.438",
+    "prosemirror-commands": "1.7.2",
+    "prosemirror-history": "1.5.2",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-model": "1.25.13",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-transform": "1.12.7",
+    "prosemirror-view": "1.44.0",
+    "react": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "playwright": "1.65.2",
+  "installedBrowsers": [
+    {
+      "name": "chromium",
+      "revision": "1255",
+      "installByDefault": true,
+      "browserVersion": "159.0.8154.6",
+      "title": "Chrome for Testing"
+    },
+    {
+      "name": "firefox",
+      "revision": "1572",
+      "installByDefault": true,
+      "browserVersion": "159.0",
+      "title": "Firefox"
+    }
+  ],
+  "measurements": [
+    {
+      "browser": "chromium",
+      "bodyWords": 50000,
+      "beats": 256,
+      "before": 17100000,
+      "after": 17100000,
+      "pages": 164,
+      "front": 2,
+      "chapters": [
+        {
+          "id": "chapter-0",
+          "start": 3,
+          "end": 23
+        },
+        {
+          "id": "chapter-1",
+          "start": 24,
+          "end": 43
+        },
+        {
+          "id": "chapter-2",
+          "start": 44,
+          "end": 63
+        },
+        {
+          "id": "chapter-3",
+          "start": 64,
+          "end": 83
+        },
+        {
+          "id": "chapter-4",
+          "start": 84,
+          "end": 103
+        },
+        {
+          "id": "chapter-5",
+          "start": 104,
+          "end": 123
+        },
+        {
+          "id": "chapter-6",
+          "start": 124,
+          "end": 143
+        },
+        {
+          "id": "chapter-7",
+          "start": 144,
+          "end": 163
+        },
+        {
+          "id": "empty-chapter",
+          "start": 164,
+          "end": 164
+        }
+      ],
+      "elapsedMs": 5125.300000190735,
+      "bytes": 237893,
+      "passes": 2,
+      "tagged": false,
+      "links": 9,
+      "mixed": true,
+      "privateLeak": false,
+      "finalChapter": true
+    },
+    {
+      "browser": "firefox",
+      "bodyWords": 50000,
+      "beats": 331,
+      "before": null,
+      "after": null,
+      "pages": 164,
+      "front": 2,
+      "chapters": [
+        {
+          "id": "chapter-0",
+          "start": 3,
+          "end": 23
+        },
+        {
+          "id": "chapter-1",
+          "start": 24,
+          "end": 43
+        },
+        {
+          "id": "chapter-2",
+          "start": 44,
+          "end": 63
+        },
+        {
+          "id": "chapter-3",
+          "start": 64,
+          "end": 83
+        },
+        {
+          "id": "chapter-4",
+          "start": 84,
+          "end": 103
+        },
+        {
+          "id": "chapter-5",
+          "start": 104,
+          "end": 123
+        },
+        {
+          "id": "chapter-6",
+          "start": 124,
+          "end": 143
+        },
+        {
+          "id": "chapter-7",
+          "start": 144,
+          "end": 163
+        },
+        {
+          "id": "empty-chapter",
+          "start": 164,
+          "end": 164
+        }
+      ],
+      "elapsedMs": 6825,
+      "bytes": 237893,
+      "passes": 2,
+      "tagged": false,
+      "links": 9,
+      "mixed": true,
+      "privateLeak": false,
+      "finalChapter": true
+    },
+    {
+      "browser": "chromium",
+      "bodyWords": 150000,
+      "beats": 672,
+      "before": 17100000,
+      "after": 17100000,
+      "pages": 475,
+      "front": 2,
+      "chapters": [
+        {
+          "id": "chapter-0",
+          "start": 3,
+          "end": 62
+        },
+        {
+          "id": "chapter-1",
+          "start": 63,
+          "end": 120
+        },
+        {
+          "id": "chapter-2",
+          "start": 121,
+          "end": 179
+        },
+        {
+          "id": "chapter-3",
+          "start": 180,
+          "end": 238
+        },
+        {
+          "id": "chapter-4",
+          "start": 239,
+          "end": 297
+        },
+        {
+          "id": "chapter-5",
+          "start": 298,
+          "end": 356
+        },
+        {
+          "id": "chapter-6",
+          "start": 357,
+          "end": 415
+        },
+        {
+          "id": "chapter-7",
+          "start": 416,
+          "end": 474
+        },
+        {
+          "id": "empty-chapter",
+          "start": 475,
+          "end": 475
+        }
+      ],
+      "elapsedMs": 13433.699999809265,
+      "bytes": 666870,
+      "passes": 2,
+      "tagged": false,
+      "links": 9,
+      "mixed": true,
+      "privateLeak": false,
+      "finalChapter": true
+    },
+    {
+      "browser": "firefox",
+      "bodyWords": 150000,
+      "beats": 995,
+      "before": null,
+      "after": null,
+      "pages": 475,
+      "front": 2,
+      "chapters": [
+        {
+          "id": "chapter-0",
+          "start": 3,
+          "end": 62
+        },
+        {
+          "id": "chapter-1",
+          "start": 63,
+          "end": 120
+        },
+        {
+          "id": "chapter-2",
+          "start": 121,
+          "end": 179
+        },
+        {
+          "id": "chapter-3",
+          "start": 180,
+          "end": 238
+        },
+        {
+          "id": "chapter-4",
+          "start": 239,
+          "end": 297
+        },
+        {
+          "id": "chapter-5",
+          "start": 298,
+          "end": 356
+        },
+        {
+          "id": "chapter-6",
+          "start": 357,
+          "end": 415
+        },
+        {
+          "id": "chapter-7",
+          "start": 416,
+          "end": 474
+        },
+        {
+          "id": "empty-chapter",
+          "start": 475,
+          "end": 475
+        }
+      ],
+      "elapsedMs": 20524,
+      "bytes": 666870,
+      "passes": 2,
+      "tagged": false,
+      "links": 9,
+      "mixed": true,
+      "privateLeak": false,
+      "finalChapter": true
+    }
+  ],
+  "cases": [
+    {
+      "title": "Chromium-enforced origin quota aborts a real asset write without replacing the book",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 976
+    },
+    {
+      "title": "a real editor preserves fixture content and notes through typing, splitting, and undo",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 1067
+    },
+    {
+      "title": "a real editor preserves fixture content and notes through typing, splitting, and undo",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1918
+    },
+    {
+      "title": "all supported elements and anchor transformations round-trip in the real browser",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 891
+    },
+    {
+      "title": "all supported elements and anchor transformations round-trip in the real browser",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 615
+    },
+    {
+      "title": "unknown and malformed input is preserved instead of stripped",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 872
+    },
+    {
+      "title": "unknown and malformed input is preserved instead of stripped",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 570
+    },
+    {
+      "title": "keyboard history and remounting preserve canonical writing and release the view",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 1009
+    },
+    {
+      "title": "keyboard history and remounting preserve canonical writing and release the view",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 740
+    },
+    {
+      "title": "unsupported glyphs stop printing instead of silently rendering missing characters",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 1839
+    },
+    {
+      "title": "unsupported glyphs stop printing instead of silently rendering missing characters",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1068
+    },
+    {
+      "title": "many long contents entries converge and each destination resolves to its actual page",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 3258
+    },
+    {
+      "title": "many long contents entries converge and each destination resolves to its actual page",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 2337
+    },
+    {
+      "title": "front matter can be omitted without forcing blank chapter-start pages",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 2030
+    },
+    {
+      "title": "front matter can be omitted without forcing blank chapter-start pages",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1551
+    },
+    {
+      "title": "a paragraph crossing a page boundary retains every word and avoids single-line fragments and clipping",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 2541
+    },
+    {
+      "title": "a paragraph crossing a page boundary retains every word and avoids single-line fragments and clipping",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1736
+    },
+    {
+      "title": "print input rejects author-only data instead of silently accepting it",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 856
+    },
+    {
+      "title": "print input rejects author-only data instead of silently accepting it",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 582
+    },
+    {
+      "title": "wrapped title lines do not overlap in the generated PDF",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 3119
+    },
+    {
+      "title": "wrapped title lines do not overlap in the generated PDF",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 2448
+    },
+    {
+      "title": "fixed page numbers remain finite through a long chapter",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 2651
+    },
+    {
+      "title": "fixed page numbers remain finite through a long chapter",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 2057
+    },
+    {
+      "title": "generates and inspects an illustrated 50000-word book without blocking the main thread",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 6084
+    },
+    {
+      "title": "generates and inspects an illustrated 50000-word book without blocking the main thread",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 7449
+    },
+    {
+      "title": "generates and inspects an illustrated 150000-word book without blocking the main thread",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 14338
+    },
+    {
+      "title": "generates and inspects an illustrated 150000-word book without blocking the main thread",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 21165
+    },
+    {
+      "title": "cancelling generation releases the worker and a subsequent print succeeds",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 2821
+    },
+    {
+      "title": "cancelling generation releases the worker and a subsequent print succeeds",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 3887
+    },
+    {
+      "title": "one local PDF supplies chapter destinations, page totals, text, and viewer bytes",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 2671
+    },
+    {
+      "title": "one local PDF supplies chapter destinations, page totals, text, and viewer bytes",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1986
+    },
+    {
+      "title": "the PDF viewer exposes selectable text, contents links, and keyboard page controls",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 4418
+    },
+    {
+      "title": "the PDF viewer exposes selectable text, contents links, and keyboard page controls",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 3616
+    },
+    {
+      "title": "competing tabs cannot overwrite a newer revision",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 1305
+    },
+    {
+      "title": "competing tabs cannot overwrite a newer revision",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1802
+    },
+    {
+      "title": "a quota failure after writing notes aborts the entire save",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 918
+    },
+    {
+      "title": "a quota failure after writing notes aborts the entire save",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 682
+    },
+    {
+      "title": "a quota failure after writing notes aborts the entire stageRestore",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 896
+    },
+    {
+      "title": "a quota failure after writing notes aborts the entire stageRestore",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 643
+    },
+    {
+      "title": "reopening an interrupted staged restore keeps the original book and incoming candidate",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 932
+    },
+    {
+      "title": "reopening an interrupted staged restore keeps the original book and incoming candidate",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1408
+    },
+    {
+      "title": "failure before-handoff leaves the original active and candidate recoverable",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 927
+    },
+    {
+      "title": "failure before-handoff leaves the original active and candidate recoverable",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 659
+    },
+    {
+      "title": "failure after-handoff leaves the original active and candidate recoverable",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 896
+    },
+    {
+      "title": "failure after-handoff leaves the original active and candidate recoverable",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 678
+    },
+    {
+      "title": "edits committed during staging prevent an outdated restore from activating",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 927
+    },
+    {
+      "title": "edits committed during staging prevent an outdated restore from activating",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 759
+    },
+    {
+      "title": "insufficient admitted capacity leaves the incoming snapshot and active book untouched",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 904
+    },
+    {
+      "title": "insufficient admitted capacity leaves the incoming snapshot and active book untouched",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 704
+    },
+    {
+      "title": "reopens a coherent revision after committing content, notes, activity, and assets",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 894
+    },
+    {
+      "title": "reopens a coherent revision after committing content, notes, activity, and assets",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 625
+    }
+  ]
+}

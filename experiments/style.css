@@ -1,0 +1,73 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #263a30;
+  background: #f6f3eb;
+  line-height: 1.6;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 2rem;
+}
+header {
+  margin-bottom: 2rem;
+}
+h1 {
+  font-family: Georgia, serif;
+}
+#app > section {
+  background: white;
+  border: 1px solid #d3d9d0;
+  padding: 1.5rem;
+  margin-block: 1.5rem;
+  border-radius: 0.5rem;
+}
+button,
+select {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  margin: 0.25rem;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #4b7554;
+  outline-offset: 3px;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24rem;
+  overflow: auto;
+  background: #f6f3eb;
+  padding: 1rem;
+}
+.ProseMirror {
+  border: 1px solid #798a7f;
+  padding: 1rem;
+  min-height: 8rem;
+  font-family: Georgia, serif;
+}
+figure {
+  border: 1px dashed #798a7f;
+  padding: 1rem;
+}
+canvas {
+  max-width: 100%;
+}
+.pdf-frame {
+  position: relative;
+  height: 680px;
+  border: 1px solid #798a7f;
+  margin-top: 1rem;
+}
+#pdf-container {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: #d7dad6;
+}

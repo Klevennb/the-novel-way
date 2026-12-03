@@ -1,6 +1,6 @@
 # The Novel Way implementation plan
 
-Status: Implementation plan prepared after the design interview, December 1, 2026. Product decisions below are confirmed; technical choices and explicitly labeled defaults are recommendations to validate during implementation. No application code has been implemented.
+Status: Implementation plan prepared after the design interview, updated December 2, 2026. Product decisions below are confirmed. Tickets 01–03 now have runnable editor, PDF, and browser transaction experiments; [the evidence report](experiments/phase-0.md) records the accepted boundaries and limitations. Tickets 04–28 remain unimplemented. Technical choices outside those experiments and explicitly labeled defaults remain recommendations to validate.
 
 Supporting documents: [architecture](../ARCHITECTURE.md), [data model and recovery](data-model.md), and [domain glossary](../GLOSSARY.md). [AGENTS.md](../AGENTS.md) remains the engineering standard.
 

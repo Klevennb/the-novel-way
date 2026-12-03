@@ -1,6 +1,6 @@
 # The Novel Way architecture
 
-Status: Proposed implementation architecture, December 1, 2026. This describes the planned system, not existing application code. Product scope and delivery gates are in [the implementation plan](docs/implementation-plan.md).
+Status: Production target architecture, updated December 2, 2026. The fixture-based experiments for tickets 01–03 now exercise the editor, PDF, and browser storage boundaries; see [measured evidence and limits](docs/experiments/phase-0.md). The remaining system below is planned. Product scope and delivery gates are in [the implementation plan](docs/implementation-plan.md).
 
 ## Shape and priorities
 

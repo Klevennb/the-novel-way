@@ -1,0 +1,64 @@
+import { readFile, readdir, mkdir } from "node:fs/promises";
+import path from "node:path";
+import v8ToIstanbul from "v8-to-istanbul";
+import coverageLibrary from "istanbul-lib-coverage";
+import reportLibrary from "istanbul-lib-report";
+import reports from "istanbul-reports";
+
+const unitCoverage = coverageLibrary.createCoverageMap(
+  JSON.parse(await readFile("coverage/coverage-final.json", "utf8")),
+);
+const coverage = coverageLibrary.createCoverageMap({});
+const files = await readdir("test-results", { recursive: true });
+const collected = files.filter((file) =>
+  file.endsWith("browser-coverage.json"),
+);
+if (!collected.length)
+  throw new Error(
+    "No browser coverage found. Run the browser suite with BROWSER_COVERAGE=1.",
+  );
+for (const file of collected) {
+  const entries = JSON.parse(
+    await readFile(path.join("test-results", file), "utf8"),
+  );
+  for (const entry of entries) {
+    if (!entry.source) continue;
+    const url = new URL(entry.url);
+    // Vite's worker imports are generated constructors, not worker coverage.
+    if (url.searchParams.has("worker")) continue;
+    const filename = path.resolve(decodeURIComponent(url.pathname).slice(1));
+    const converter = v8ToIstanbul(filename, 0, { source: entry.source });
+    await converter.load();
+    converter.applyCoverage(entry.functions);
+    coverage.merge(converter.toIstanbul());
+  }
+}
+// Vitest and browser V8 use different statement/function boundaries. Prefer
+// browser coverage for overlapping files instead of double-counting both maps.
+for (const file of unitCoverage.files()) {
+  if (!coverage.files().includes(file))
+    coverage.addFileCoverage(unitCoverage.fileCoverageFor(file));
+}
+const critical = coverageLibrary.createCoverageMap({});
+for (const file of coverage.files()) {
+  if (/[/\\](features[/\\]manuscript|platform[/\\]browser)[/\\]/.test(file))
+    critical.addFileCoverage(coverage.fileCoverageFor(file));
+}
+await mkdir("coverage/combined", { recursive: true });
+const context = reportLibrary.createContext({
+  dir: "coverage/combined",
+  coverageMap: coverage,
+});
+for (const reporter of ["text", "json", "html", "json-summary"])
+  reports.create(reporter).execute(context);
+const summary = critical.getCoverageSummary();
+console.log(
+  "Critical editor/persistence coverage:",
+  JSON.stringify(summary.toJSON()),
+);
+if (
+  summary.lines.pct < 90 ||
+  summary.branches.pct < 80 ||
+  summary.functions.pct < 90
+)
+  process.exitCode = 1;

@@ -1,0 +1,15 @@
+package-lock.json
+reference/
+.scratch/
+AGENTS.md
+GLOSSARY.md
+ARCHITECTURE.md
+docs/agents/
+docs/implementation-plan.md
+docs/data-model.md
+public/fonts/
+docs/evidence/
+dist/
+coverage/
+test-results/
+playwright-report/

@@ -1,0 +1,53 @@
+{
+  "recordedAt": "2026-12-03T03:09:01.702Z",
+  "baseline": "720b6fc",
+  "node": "v22.13.1",
+  "platform": "win32",
+  "dependencies": {
+    "@fontsource/noto-serif": "5.3.0",
+    "@react-pdf/renderer": "4.9.2",
+    "dexie": "4.4.7",
+    "pdfjs-dist": "6.5.438",
+    "prosemirror-commands": "1.7.2",
+    "prosemirror-history": "1.5.2",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-model": "1.25.13",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-transform": "1.12.7",
+    "prosemirror-view": "1.44.0",
+    "react": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "playwright": "1.65.2",
+  "installedBrowsers": [
+    {
+      "name": "chromium",
+      "revision": "1255",
+      "installByDefault": true,
+      "browserVersion": "159.0.8154.6",
+      "title": "Chrome for Testing"
+    },
+    {
+      "name": "firefox",
+      "revision": "1572",
+      "installByDefault": true,
+      "browserVersion": "159.0",
+      "title": "Firefox"
+    }
+  ],
+  "measurements": [],
+  "cases": [
+    {
+      "title": "the loaded production harness generates and reads a PDF and saves a fixture offline",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 1573
+    },
+    {
+      "title": "the loaded production harness generates and reads a PDF and saves a fixture offline",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 3545
+    }
+  ]
+}
