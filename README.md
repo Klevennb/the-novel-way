@@ -1,20 +1,96 @@
-# The Novel Way
+﻿# The Novel Way
 
-A local-first, single-book writing application in development. The current implementation is the **phase-0 experiment harness for tickets 01–03**, not a production writing app. It demonstrates editor fidelity, local PDF pagination, and transactional browser storage using disposable fixtures.
+A local-first writing and reading workspace for a single book—from the first idea to a finished manuscript.
 
-## Run the experiments
+The Novel Way is being built for writers who want to organize chapters, keep notes alongside their prose, and see their work as a readable book. Its design puts preservation of writing first, with core work performed on the author's device rather than through a manuscript-hosting service.
 
-Use Node.js 22.13 or newer and npm. The lockfile pins the evaluated dependencies.
+**Current status: early technical preview.** The repository currently contains working experiments for the editor, PDF generation, and browser storage. It is not yet ready for writing or storing a real manuscript. The demonstrations use disposable sample data; editor changes are not connected to production autosave.
+
+## For writers and curious users
+
+### What you can try today
+
+The preview opens a single page with three demonstrations:
+
+| Demonstration            | What it shows                                                                                                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editing and notes        | Edit sample prose with semantic formatting and inspect how passage and picture attachments behave as content changes. Try undo and redo.                             |
+| Book-style PDF           | Generate a sample or a large illustrated fixture book locally, browse its pages, follow contents links, select text, and download the PDF shown in the viewer.       |
+| Reliable browser storage | Run a disposable save-and-restore demonstration that injects a failed write and checks that the original data survives. Its temporary database is removed afterward. |
+
+The PDF experiments include 50,000- and 150,000-word sample books, long titles, empty chapters, pictures, and Latin, Greek, and Cyrillic text. Results and limitations are documented in the [experiment report](docs/experiments/phase-0.md).
+
+### Where the application is headed
+
+The planned writing experience brings together:
+
+- A chapter-based manuscript with rich text, pictures, and private notes.
+- Chapter organization and optional starter outlines.
+- An idea board and independent mind maps for brainstorming.
+- Scrolling reading and fixed-page reading based on the exported PDF.
+- Writing goals, activity tracking, word counts, and chapter progress.
+- Local autosave, recovery history, full-book backups, and portable book transfer.
+
+These are planned product capabilities, not a list of features already available in the preview. The first release targets Chrome and Firefox. A future Windows application is part of the architectural direction; no desktop package is provided here.
+
+### Data and offline behavior
+
+The experiments run locally in the browser. PDF generation uses bundled fonts and local fixture pictures, without a remote conversion service. The preview does not require an account or provide cloud synchronization.
+
+Offline behavior is tested **after the preview has loaded**. Starting the application while already offline is not implemented. Browser storage is device- and browser-specific, and a finished backup/recovery workflow is still planned.
+
+Current PDF output is untagged and does not claim PDF/UA or screen-reader conformance. The bundled fonts cover the tested Latin, Greek, and Cyrillic characters; unsupported glyphs stop generation with an error.
+
+## Run the preview locally
+
+You will need Node.js 22.13 or newer, npm, and Chrome or Firefox. Initial dependency installation requires internet access.
+
+Download or clone this repository, open a terminal in its root directory, and run:
 
 ```sh
 npm ci
-npx playwright install chromium firefox
 npm run dev
 ```
 
-Open the printed localhost URL. The page provides an editable fixture with canonical content and note anchors, PDF generation/download with a selectable-text viewer, and an isolated storage demonstration. The storage demonstration removes its own fixture database afterward. It never opens a production book database.
+Open the localhost URL printed by Vite. Use sample text while exploring. To stop the local server, press **Ctrl+C** in the terminal.
 
-## Verify
+To build and serve the production bundle locally:
+
+```sh
+npm run build
+npm run preview
+```
+
+The build is written to `dist/`. This experimental bundle includes inline workers and fonts and currently produces a large-chunk warning; it is not the final application's performance target.
+
+## For developers
+
+### Technology and structure
+
+The implementation uses strict TypeScript and Vite, with ProseMirror behind a canonical manuscript boundary, Dexie over IndexedDB for transactional storage, and React PDF plus PDF.js for generation and viewing. Zod validates inputs at boundaries. Vitest and Playwright exercise domain behavior and real browser integrations.
+
+| Location                   | Responsibility                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| `src/features/manuscript/` | Canonical content, editor conversion, commands, and note-anchor mapping.               |
+| `src/features/book/`       | Snapshot and repository contracts for the storage experiment.                          |
+| `src/features/print/`      | Print input validation, bundled fonts, worker generation, PDF inspection, and viewing. |
+| `src/platform/browser/`    | IndexedDB persistence, revision checks, and staged restore activation.                 |
+| `experiments/`             | Runnable demonstrations and deterministic sample data.                                 |
+| `tests/unit/`              | Document and anchor behavior tests.                                                    |
+| `tests/browser/`           | Editor, PDF, storage, and offline browser checks.                                      |
+| `docs/`                    | Architecture decisions, data-model plans, measured evidence, and reviews.              |
+
+The production target is a feature-based modular monolith. Manuscript content remains independent of editor JSON and rendered HTML. A single generated PDF supplies fixed-page viewing, export bytes, and page counts. Storage changes use transactions so related content and metadata commit together.
+
+### Testing and quality checks
+
+Install the test browsers once:
+
+```sh
+npx playwright install chromium firefox
+```
+
+Run the checks in this order:
 
 ```sh
 npm run format:check
@@ -23,31 +99,40 @@ npm run typecheck
 npm run test:coverage
 npm run test:browser
 npm run coverage:merge
-node scripts/record-evidence.mjs
 npm run build
 npm run test:offline
-node scripts/record-evidence.mjs --offline
 ```
 
-Run `coverage:merge` immediately after the browser suite: later browser runs replace `test-results`. It enforces 90% lines/functions and 80% branches for the critical editor/storage adapters. For files exercised in Chromium it uses browser coverage; other files retain unit coverage. This avoids double-counting incompatible statement/function boundaries between Vitest and browser V8. The report is in `coverage/combined`. Firefox executes the same behavioral tests; it does not expose Playwright's V8 coverage API. PDF worker code is checked through real PDF artifacts and browser journeys but is not included in the main-thread coverage measurement. The production implementation must extend coverage to its additional features.
+Run `coverage:merge` immediately after the main browser suite: subsequent browser runs replace `test-results`. The gate requires 90% line/function coverage and 80% branch coverage for the critical editor/storage adapters. It uses Chromium coverage for browser-exercised files and unit coverage for other files, avoiding duplicate instrumentation. Reports appear in `coverage/combined/`.
 
-Run one test file while developing:
+Firefox runs the same behavioral checks but does not provide Playwright's V8 coverage data. Worker rendering is verified through real PDF artifacts and browser journeys; it is excluded from main-thread coverage. The Chromium suite also exercises native origin-quota failures; both browsers test injected transaction failures and capacity rejection. Large fixture tests allow up to five minutes.
+
+For focused development:
 
 ```sh
 npm test -- tests/unit/editor-anchors.test.ts
 npm run test:browser -- tests/browser/storage-restore.spec.ts
+npm run format
 ```
 
-The browser suite covers Chrome for Testing (the Playwright Chromium project) and Firefox. A separate Chromium-only test uses DevTools to enforce an origin quota; Firefox uses injected quota failures inside real IndexedDB transactions plus explicit capacity rejection. Large fixtures have a five-minute test timeout. The offline gate uses the production build and verifies bundled fonts, images, worker code, PDF rendering, and fixture storage after the page has loaded. Offline cold start is not implemented yet.
+Maintainers can refresh the checked-in evidence with `node scripts/record-evidence.mjs` immediately after a successful full browser suite, and `node scripts/record-evidence.mjs --offline` after the offline suite. These commands update files under `docs/evidence/`.
 
-## Scope and decisions
+### Contributing
 
-- [Experiment report](docs/experiments/phase-0.md): evidence, limits, measured print results, and dependency decisions.
-- [Architecture](ARCHITECTURE.md), [data model](docs/data-model.md), and [glossary](GLOSSARY.md).
-- [Implementation plan](docs/implementation-plan.md) and [local tickets](.scratch/the-novel-way/issues).
-- [Editor-independent document decision](docs/adr/0001-editor-independent-manuscript.md).
-- [Shared PDF artifact decision](docs/adr/0002-shared-pdf-artifact.md).
+Read [AGENTS.md](AGENTS.md) for the engineering standards and [ARCHITECTURE.md](ARCHITECTURE.md) for dependency boundaries before changing code. Keep changes focused and add tests for meaningful behavior, especially content preservation, document transformations, and persistence failures.
 
-The existing architecture remains the production target. These experiments deliberately omit onboarding, production autosave, backup archives, JSON transfer, media management, goals, and the other features in tickets 04–28. The small storage experiment is a contract probe, not the final database schema or migration implementation.
+When reporting a problem, include the browser/version, reproduction steps, expected behavior, and any relevant error message. Use a minimal sample rather than private manuscript content. Implementation work is tracked in [local Markdown tickets](.scratch/the-novel-way/issues); check their dependencies and completion markers before starting.
 
-Bundled Noto Serif fonts use the SIL Open Font License; a copy is distributed at `public/fonts/OFL.txt`. No remote fonts, manuscript service, or conversion API is used.
+## Documentation
+
+- [Product and implementation plan](docs/implementation-plan.md)
+- [Architecture](ARCHITECTURE.md) and [data model/recovery design](docs/data-model.md)
+- [Domain glossary](GLOSSARY.md)
+- [Experiment results and known limits](docs/experiments/phase-0.md)
+- [Editor-independent document decision](docs/adr/0001-editor-independent-manuscript.md)
+- [Shared PDF artifact decision](docs/adr/0002-shared-pdf-artifact.md)
+- [Implementation review and resolved findings](docs/reviews/phase-0.md)
+
+## Third-party assets
+
+Bundled Noto Serif fonts use the SIL Open Font License; the license is included in [public/fonts/OFL.txt](public/fonts/OFL.txt). Dependencies retain their respective licenses.
