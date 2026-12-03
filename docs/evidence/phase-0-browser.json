@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-03T02:26:50.417Z",
+  "recordedAt": "2026-12-03T04:19:28.838Z",
   "baseline": "720b6fc",
   "node": "v22.13.1",
   "platform": "win32",
@@ -39,9 +39,9 @@
     {
       "browser": "chromium",
       "bodyWords": 50000,
-      "beats": 256,
-      "before": 17100000,
-      "after": 17100000,
+      "beats": 246,
+      "before": 16100000,
+      "after": 16100000,
       "pages": 164,
       "front": 2,
       "chapters": [
@@ -91,7 +91,7 @@
           "end": 164
         }
       ],
-      "elapsedMs": 5125.300000190735,
+      "elapsedMs": 4920.099999904633,
       "bytes": 237893,
       "passes": 2,
       "tagged": false,
@@ -103,7 +103,7 @@
     {
       "browser": "firefox",
       "bodyWords": 50000,
-      "beats": 331,
+      "beats": 339,
       "before": null,
       "after": null,
       "pages": 164,
@@ -155,7 +155,7 @@
           "end": 164
         }
       ],
-      "elapsedMs": 6825,
+      "elapsedMs": 6975,
       "bytes": 237893,
       "passes": 2,
       "tagged": false,
@@ -167,9 +167,9 @@
     {
       "browser": "chromium",
       "bodyWords": 150000,
-      "beats": 672,
-      "before": 17100000,
-      "after": 17100000,
+      "beats": 663,
+      "before": 16100000,
+      "after": 16100000,
       "pages": 475,
       "front": 2,
       "chapters": [
@@ -219,7 +219,7 @@
           "end": 475
         }
       ],
-      "elapsedMs": 13433.699999809265,
+      "elapsedMs": 13249,
       "bytes": 666870,
       "passes": 2,
       "tagged": false,
@@ -231,7 +231,7 @@
     {
       "browser": "firefox",
       "bodyWords": 150000,
-      "beats": 995,
+      "beats": 1002,
       "before": null,
       "after": null,
       "pages": 475,
@@ -283,7 +283,7 @@
           "end": 475
         }
       ],
-      "elapsedMs": 20524,
+      "elapsedMs": 20571,
       "bytes": 666870,
       "passes": 2,
       "tagged": false,
@@ -298,49 +298,49 @@
       "title": "Chromium-enforced origin quota aborts a real asset write without replacing the book",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 976
+      "durationMs": 1052
     },
     {
       "title": "a real editor preserves fixture content and notes through typing, splitting, and undo",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 1067
+      "durationMs": 1060
     },
     {
       "title": "a real editor preserves fixture content and notes through typing, splitting, and undo",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 1918
+      "durationMs": 1939
     },
     {
       "title": "all supported elements and anchor transformations round-trip in the real browser",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 891
+      "durationMs": 908
     },
     {
       "title": "all supported elements and anchor transformations round-trip in the real browser",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 615
+      "durationMs": 640
     },
     {
       "title": "unknown and malformed input is preserved instead of stripped",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 872
+      "durationMs": 887
     },
     {
       "title": "unknown and malformed input is preserved instead of stripped",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 570
+      "durationMs": 598
     },
     {
       "title": "keyboard history and remounting preserve canonical writing and release the view",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 1009
+      "durationMs": 1037
     },
     {
       "title": "keyboard history and remounting preserve canonical writing and release the view",
@@ -349,256 +349,328 @@
       "durationMs": 740
     },
     {
+      "title": "corrupt picture bytes reject generation instead of silently omitting or distorting the picture",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 1991
+    },
+    {
+      "title": "corrupt picture bytes reject generation instead of silently omitting or distorting the picture",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1190
+    },
+    {
+      "title": "mislabeled picture bytes reject generation instead of silently omitting or distorting the picture",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 1416
+    },
+    {
+      "title": "mislabeled picture bytes reject generation instead of silently omitting or distorting the picture",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1057
+    },
+    {
+      "title": "wrong dimensions picture bytes reject generation instead of silently omitting or distorting the picture",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 1442
+    },
+    {
+      "title": "wrong dimensions picture bytes reject generation instead of silently omitting or distorting the picture",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1028
+    },
+    {
       "title": "unsupported glyphs stop printing instead of silently rendering missing characters",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 1839
+      "durationMs": 1354
     },
     {
       "title": "unsupported glyphs stop printing instead of silently rendering missing characters",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 1068
+      "durationMs": 1072
     },
     {
       "title": "many long contents entries converge and each destination resolves to its actual page",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 3258
+      "durationMs": 3296
     },
     {
       "title": "many long contents entries converge and each destination resolves to its actual page",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 2337
+      "durationMs": 2222
     },
     {
       "title": "front matter can be omitted without forcing blank chapter-start pages",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 2030
+      "durationMs": 2021
     },
     {
       "title": "front matter can be omitted without forcing blank chapter-start pages",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 1551
+      "durationMs": 2280
     },
     {
       "title": "a paragraph crossing a page boundary retains every word and avoids single-line fragments and clipping",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 2541
+      "durationMs": 2537
     },
     {
       "title": "a paragraph crossing a page boundary retains every word and avoids single-line fragments and clipping",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 1736
+      "durationMs": 1770
     },
     {
       "title": "print input rejects author-only data instead of silently accepting it",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 856
+      "durationMs": 871
     },
     {
       "title": "print input rejects author-only data instead of silently accepting it",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 582
+      "durationMs": 613
     },
     {
       "title": "wrapped title lines do not overlap in the generated PDF",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 3119
+      "durationMs": 3046
     },
     {
       "title": "wrapped title lines do not overlap in the generated PDF",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 2448
+      "durationMs": 2060
     },
     {
       "title": "fixed page numbers remain finite through a long chapter",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 2651
+      "durationMs": 2770
     },
     {
       "title": "fixed page numbers remain finite through a long chapter",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 2057
+      "durationMs": 2092
     },
     {
       "title": "generates and inspects an illustrated 50000-word book without blocking the main thread",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 6084
+      "durationMs": 5819
     },
     {
       "title": "generates and inspects an illustrated 50000-word book without blocking the main thread",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 7449
+      "durationMs": 7566
     },
     {
       "title": "generates and inspects an illustrated 150000-word book without blocking the main thread",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 14338
+      "durationMs": 14181
     },
     {
       "title": "generates and inspects an illustrated 150000-word book without blocking the main thread",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 21165
+      "durationMs": 21258
     },
     {
       "title": "cancelling generation releases the worker and a subsequent print succeeds",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 2821
+      "durationMs": 2700
     },
     {
       "title": "cancelling generation releases the worker and a subsequent print succeeds",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 3887
+      "durationMs": 3891
     },
     {
       "title": "one local PDF supplies chapter destinations, page totals, text, and viewer bytes",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 2671
+      "durationMs": 2625
     },
     {
       "title": "one local PDF supplies chapter destinations, page totals, text, and viewer bytes",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 1986
+      "durationMs": 1964
     },
     {
       "title": "the PDF viewer exposes selectable text, contents links, and keyboard page controls",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 4418
+      "durationMs": 4406
     },
     {
       "title": "the PDF viewer exposes selectable text, contents links, and keyboard page controls",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 3616
+      "durationMs": 3560
     },
     {
       "title": "competing tabs cannot overwrite a newer revision",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 1305
+      "durationMs": 1351
     },
     {
       "title": "competing tabs cannot overwrite a newer revision",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 1802
+      "durationMs": 2470
     },
     {
       "title": "a quota failure after writing notes aborts the entire save",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 918
+      "durationMs": 889
     },
     {
       "title": "a quota failure after writing notes aborts the entire save",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 682
+      "durationMs": 709
     },
     {
       "title": "a quota failure after writing notes aborts the entire stageRestore",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 896
+      "durationMs": 901
     },
     {
       "title": "a quota failure after writing notes aborts the entire stageRestore",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 683
+    },
+    {
+      "title": "infinite revision cannot permit an unsafe save",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 899
+    },
+    {
+      "title": "infinite revision cannot permit an unsafe save",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 700
+    },
+    {
+      "title": "exhausted revision cannot permit an unsafe save",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 869
+    },
+    {
+      "title": "exhausted revision cannot permit an unsafe save",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 689
+    },
+    {
+      "title": "inactive target cannot permit an unsafe save",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 891
+    },
+    {
+      "title": "inactive target cannot permit an unsafe save",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 692
+    },
+    {
+      "title": "reopening an interrupted staged restore keeps the original book and incoming candidate",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 883
+    },
+    {
+      "title": "reopening an interrupted staged restore keeps the original book and incoming candidate",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 665
+    },
+    {
+      "title": "failure before-handoff leaves the original active and candidate recoverable",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 959
+    },
+    {
+      "title": "failure before-handoff leaves the original active and candidate recoverable",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 600
+    },
+    {
+      "title": "failure after-handoff leaves the original active and candidate recoverable",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 934
+    },
+    {
+      "title": "failure after-handoff leaves the original active and candidate recoverable",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 668
+    },
+    {
+      "title": "edits committed during staging prevent an outdated restore from activating",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 917
+    },
+    {
+      "title": "edits committed during staging prevent an outdated restore from activating",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 621
+    },
+    {
+      "title": "insufficient admitted capacity leaves the incoming snapshot and active book untouched",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 860
+    },
+    {
+      "title": "insufficient admitted capacity leaves the incoming snapshot and active book untouched",
+      "browser": "firefox",
+      "status": "passed",
+      "durationMs": 1598
+    },
+    {
+      "title": "reopens a coherent revision after committing content, notes, activity, and assets",
+      "browser": "chromium",
+      "status": "passed",
+      "durationMs": 887
+    },
+    {
+      "title": "reopens a coherent revision after committing content, notes, activity, and assets",
       "browser": "firefox",
       "status": "passed",
       "durationMs": 643
-    },
-    {
-      "title": "reopening an interrupted staged restore keeps the original book and incoming candidate",
-      "browser": "chromium",
-      "status": "passed",
-      "durationMs": 932
-    },
-    {
-      "title": "reopening an interrupted staged restore keeps the original book and incoming candidate",
-      "browser": "firefox",
-      "status": "passed",
-      "durationMs": 1408
-    },
-    {
-      "title": "failure before-handoff leaves the original active and candidate recoverable",
-      "browser": "chromium",
-      "status": "passed",
-      "durationMs": 927
-    },
-    {
-      "title": "failure before-handoff leaves the original active and candidate recoverable",
-      "browser": "firefox",
-      "status": "passed",
-      "durationMs": 659
-    },
-    {
-      "title": "failure after-handoff leaves the original active and candidate recoverable",
-      "browser": "chromium",
-      "status": "passed",
-      "durationMs": 896
-    },
-    {
-      "title": "failure after-handoff leaves the original active and candidate recoverable",
-      "browser": "firefox",
-      "status": "passed",
-      "durationMs": 678
-    },
-    {
-      "title": "edits committed during staging prevent an outdated restore from activating",
-      "browser": "chromium",
-      "status": "passed",
-      "durationMs": 927
-    },
-    {
-      "title": "edits committed during staging prevent an outdated restore from activating",
-      "browser": "firefox",
-      "status": "passed",
-      "durationMs": 759
-    },
-    {
-      "title": "insufficient admitted capacity leaves the incoming snapshot and active book untouched",
-      "browser": "chromium",
-      "status": "passed",
-      "durationMs": 904
-    },
-    {
-      "title": "insufficient admitted capacity leaves the incoming snapshot and active book untouched",
-      "browser": "firefox",
-      "status": "passed",
-      "durationMs": 704
-    },
-    {
-      "title": "reopens a coherent revision after committing content, notes, activity, and assets",
-      "browser": "chromium",
-      "status": "passed",
-      "durationMs": 894
-    },
-    {
-      "title": "reopens a coherent revision after committing content, notes, activity, and assets",
-      "browser": "firefox",
-      "status": "passed",
-      "durationMs": 625
     }
   ]
 }

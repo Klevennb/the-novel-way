@@ -1,5 +1,39 @@
 import { test, expect } from "./fixtures";
 
+for (const damage of ["corrupt", "mislabeled", "wrong dimensions"] as const) {
+  test(`${damage} picture bytes reject generation instead of silently omitting or distorting the picture`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const error = await page.evaluate(async (damage) => {
+      const fixture = window.experiments.printFixture(0);
+      const asset = fixture.assets[0];
+      if (!asset) throw new Error("Missing fixture asset");
+      if (damage === "corrupt") asset.data = "data:image/png;base64,YmFk";
+      else if (damage === "wrong dimensions") asset.width++;
+      else {
+        const canvas = document.createElement("canvas");
+        canvas.width = asset.width;
+        canvas.height = asset.height;
+        asset.data = canvas
+          .toDataURL("image/jpeg")
+          .replace("image/jpeg", "image/png");
+      }
+      try {
+        await window.experiments.generatePdf(fixture);
+        return "";
+      } catch (error) {
+        return String(error);
+      }
+    }, damage);
+    expect(error).toContain(
+      damage === "wrong dimensions"
+        ? "dimensions do not match"
+        : "Picture tall cannot be decoded",
+    );
+  });
+}
+
 test("unsupported glyphs stop printing instead of silently rendering missing characters", async ({
   page,
 }) => {

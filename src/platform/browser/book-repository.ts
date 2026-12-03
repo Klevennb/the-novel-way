@@ -6,6 +6,11 @@ import type {
 } from "../../features/book";
 import { BookDatabase, type Dataset } from "./book-database";
 import { validateSnapshot } from "./snapshot-validation";
+import {
+  activePointerSchema,
+  datasetSchema,
+  headSchema,
+} from "./metadata-validation";
 
 export type WritePoint =
   | "after-document"
@@ -85,12 +90,21 @@ export class BrowserBookRepository implements BookRepository {
   }
 
   private async active(): Promise<Dataset> {
-    const pointer = await this.db.heads.get("active");
-    const dataset = pointer
-      ? await this.db.datasets.get(pointer.datasetId)
-      : undefined;
-    if (!dataset) throw new Error("No active book is available.");
+    const raw = await this.db.heads.get("active");
+    if (!raw) throw new Error("No active book is available.");
+    const pointer = activePointerSchema.parse(raw);
+    const dataset = await this.dataset(pointer.datasetId);
+    if (dataset.status !== "active")
+      throw new Error(
+        "The active pointer does not reference an active dataset.",
+      );
     return dataset;
+  }
+
+  private async dataset(id: string): Promise<Dataset> {
+    const raw = await this.db.datasets.get(id);
+    if (!raw) throw new Error("Dataset is unavailable.");
+    return datasetSchema.parse(raw);
   }
 
   private async snapshot(dataset: Dataset): Promise<BookSnapshot> {
@@ -122,16 +136,21 @@ export class BrowserBookRepository implements BookRepository {
   }
 
   async save(expected: Head, raw: BookSnapshot): Promise<Head> {
+    const baseline = headSchema.parse(expected);
     const snapshot = this.admit(raw);
     return this.db.transaction("rw", this.db.tables, async () => {
       const dataset = await this.active();
       if (
-        dataset.id !== expected.datasetId ||
-        dataset.revision !== expected.revision
+        dataset.id !== baseline.datasetId ||
+        dataset.revision !== baseline.revision
       )
         throw new Error("Revision conflict: the saved book changed.");
       if (snapshot.bookId !== dataset.bookId)
         throw new Error("Saving cannot replace a different book.");
+      if (dataset.revision === Number.MAX_SAFE_INTEGER)
+        throw new Error(
+          "Revision limit reached; preserve this book before continuing.",
+        );
       const revision = dataset.revision + 1;
       await this.write(
         { ...dataset, title: snapshot.title, revision },
@@ -142,13 +161,14 @@ export class BrowserBookRepository implements BookRepository {
   }
 
   async stageRestore(raw: BookSnapshot, expected: Head): Promise<string> {
+    const baseline = headSchema.parse(expected);
     const snapshot = this.admit(raw);
     const id = crypto.randomUUID();
     await this.db.transaction("rw", this.db.tables, async () => {
       const current = await this.active();
       if (
-        current.id !== expected.datasetId ||
-        current.revision !== expected.revision
+        current.id !== baseline.datasetId ||
+        current.revision !== baseline.revision
       )
         throw new Error(
           "Revision conflict: preserve the latest book before staging.",
@@ -160,7 +180,7 @@ export class BrowserBookRepository implements BookRepository {
           title: snapshot.title,
           revision: 0,
           status: "staged",
-          basedOn: expected,
+          basedOn: baseline,
         },
         snapshot,
       );
@@ -171,8 +191,8 @@ export class BrowserBookRepository implements BookRepository {
   async activateRestore(stagedId: string): Promise<Head> {
     return this.db.transaction("rw", this.db.tables, async () => {
       const current = await this.active();
-      const staged = await this.db.datasets.get(stagedId);
-      if (!staged || staged.status !== "staged")
+      const staged = await this.dataset(stagedId);
+      if (staged.status !== "staged")
         throw new Error("No staged restore candidate is available.");
       if (
         staged.basedOn?.datasetId !== current.id ||
@@ -193,8 +213,7 @@ export class BrowserBookRepository implements BookRepository {
 
   async readDataset(id: string): Promise<SavedBook> {
     return this.db.transaction("r", this.db.tables, async () => {
-      const dataset = await this.db.datasets.get(id);
-      if (!dataset) throw new Error("Dataset is unavailable.");
+      const dataset = await this.dataset(id);
       return {
         datasetId: id,
         revision: dataset.revision,
@@ -210,7 +229,9 @@ export class BrowserBookRepository implements BookRepository {
         .equals("staged")
         .toArray();
       return Promise.all(
-        candidates.map((dataset) => this.readDataset(dataset.id)),
+        candidates.map((dataset) =>
+          this.readDataset(datasetSchema.parse(dataset).id),
+        ),
       );
     });
   }

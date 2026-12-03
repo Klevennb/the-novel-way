@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-03T03:09:01.702Z",
+  "recordedAt": "2026-12-03T04:45:08.416Z",
   "baseline": "720b6fc",
   "node": "v22.13.1",
   "platform": "win32",
@@ -41,13 +41,13 @@
       "title": "the loaded production harness generates and reads a PDF and saves a fixture offline",
       "browser": "chromium",
       "status": "passed",
-      "durationMs": 1573
+      "durationMs": 1480
     },
     {
       "title": "the loaded production harness generates and reads a PDF and saves a fixture offline",
       "browser": "firefox",
       "status": "passed",
-      "durationMs": 3545
+      "durationMs": 3012
     }
   ]
 }

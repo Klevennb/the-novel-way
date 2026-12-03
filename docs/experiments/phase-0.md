@@ -54,7 +54,9 @@ Use the verification commands in the root README. The lockfile is the authoritat
 
 Browser results and fixture measurements are recorded with the final verification run. Unit/browser coverage is combined for the editor and persistence adapters; the separate worker renderer is verified through actual generated artifacts rather than counted in main-thread coverage. Production coverage must grow with the remaining application.
 
-The recorded run passes 14 unit tests and 51 browser cases. The critical editor/storage coverage gate reports 96.68% lines, 100% functions, and 86.41% branches. Chromium generated the 50,000/150,000-word fixtures in 5.13/13.43 seconds; Firefox took 6.83/20.52 seconds on this Windows machine. These are measured runs, not performance guarantees. Formatting, lint, TypeScript checking, and the production build also passed; the build retains its documented large-chunk warning.
+The recorded run passes 15 unit tests and 63 browser cases. The critical editor/storage coverage gate reports 97.79% lines, 100% functions, and 89.08% branches. Chromium generated the 50,000/150,000-word fixtures in 4.92/13.25 seconds; Firefox took 6.98/20.57 seconds on this Windows machine. These are measured runs, not performance guarantees. Formatting, lint, TypeScript checking, and the production build also passed; the build retains its documented large-chunk warning.
+
+The [post-commit review](../reviews/phase-0.md) found and resolved additional integrity defects. Empty structural boundaries no longer keep a fully deleted passage attached. Persisted dataset/pointer metadata and expected revisions are validated, and revision overflow is rejected. The worker checks PNG signatures, actual decoding, and dimensions before rendering because React PDF can otherwise warn and omit malformed pictures. All defects have regressions, including real IndexedDB corruption scenarios and mislabeled image bytes.
 
 - [Browser cases, dependency/browser versions, and measurements](../evidence/phase-0-browser.json)
 - [Production offline checks](../evidence/phase-0-offline.json)

@@ -47,16 +47,14 @@ export function mapNotes(notes: Note[], transaction: Transaction): Note[] {
       );
       const from = semanticPosition(transaction.doc, start);
       const to = semanticPosition(transaction.doc, end);
-      if (from && to && start < end)
+      if (
+        from &&
+        to &&
+        start < end &&
+        transaction.doc.textBetween(start, end, "", "").length > 0
+      )
         return { ...note, anchor: { ...anchor, from, to } };
-      return {
-        ...note,
-        anchor: {
-          kind: "detached",
-          previous: anchor,
-          reason: "content-removed",
-        },
-      };
+      return detach(note, anchor);
     }
     if (anchor.kind === "picture") {
       let exists = false;
@@ -64,18 +62,20 @@ export function mapNotes(notes: Note[], transaction: Transaction): Note[] {
         if (node.type.name === "picture" && node.attrs.id === anchor.blockId)
           exists = true;
       });
-      if (!exists)
-        return {
-          ...note,
-          anchor: {
-            kind: "detached",
-            previous: anchor,
-            reason: "content-removed",
-          },
-        };
+      if (!exists) return detach(note, anchor);
     }
     return note;
   });
+}
+
+function detach(
+  note: Note,
+  previous: Extract<Note["anchor"], { kind: "range" | "picture" }>,
+): Note {
+  return {
+    ...note,
+    anchor: { kind: "detached", previous, reason: "content-removed" },
+  };
 }
 
 export function validateAnchors(doc: Node, notes: Note[]): void {
