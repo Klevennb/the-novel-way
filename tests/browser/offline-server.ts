@@ -4,11 +4,26 @@ import path from "node:path";
 
 /** Real HTTP failures/updates also reach service-worker requests in Firefox. */
 export async function offlineServer() {
-  const state = { missing: false, update: false };
+  const state = {
+    missing: false,
+    update: false,
+    stalled: false,
+    stallJavascript: false,
+    unavailable: false,
+    resume: () => {},
+  };
   const server = createServer(async (request, response) => {
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
     const file = pathname === "/" ? "/index.html" : pathname;
-    if (state.missing && file === "/fonts/OFL.txt") {
+    if (
+      state.stalled &&
+      (file === "/fonts/OFL.txt" ||
+        (state.stallJavascript && /\/writing-[^/]+\.js$/.test(file)))
+    )
+      await new Promise<void>((resolve) => {
+        state.resume = resolve;
+      });
+    if (state.unavailable || (state.missing && file === "/fonts/OFL.txt")) {
       response.writeHead(503).end("Unavailable");
       return;
     }

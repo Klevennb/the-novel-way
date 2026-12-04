@@ -103,7 +103,9 @@ Development mode does not install a service worker.
 If preparation fails, reconnect, check browser storage space/permissions, and
 choose **Prepare offline use**. Preparation does not change the book. The very
 first visit requires a connection; if essential cached files or site data are
-removed, reconnect to load the app again. Keep full book backups separately.
+removed, reconnect to load the app again. If essential HTML or JavaScript is
+missing while the worker remains installed, an independent recovery page offers
+retry instructions. Keep full book backups separately.
 
 Application updates wait while existing app tabs remain open. Save your writing,
 then close all app tabs and reopen to use an available update. No update forces

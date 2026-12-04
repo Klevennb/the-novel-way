@@ -13,8 +13,14 @@ The writing screen reports preparation, resource counts, readiness, unsupported
 environments, and retryable failure independently of book loading. Preparation
 is automatic on the production writing screen; development remains uncached.
 The adapter only accesses service workers and asset caches. It never opens or
-changes IndexedDB. A missing resource can prevent offline startup entirely;
-when the screen can still load it reports the failure and offers online repair.
+changes IndexedDB. Registration, installation, and verification share a
+two-minute deadline and expose retry after a timeout. Worker errors retain
+resource diagnostics in the console without logging manuscript content.
+When essential HTML, JavaScript, or CSS is missing, the installed worker attempts
+repair for at most fifteen seconds and then serves a self-contained recovery
+page. This page needs no cached scripts or styles and offers online reopening.
+When the ordinary screen can still load, it reports the failure and offers
+online repair. Removing the worker/site data itself still requires an online visit.
 The first visit needs a connection, and clearing browser site data revokes the
 offline installation as well as potentially removing the book.
 

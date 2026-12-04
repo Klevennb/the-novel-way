@@ -4,9 +4,23 @@ export type OfflineState =
   | { kind: "failed" }
   | { kind: "unsupported" };
 
-function installed(worker: ServiceWorker): Promise<void> {
+const PREPARATION_TIMEOUT_MS = 120_000;
+
+function abortable<T>(operation: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
-    const changed = () => {
+    const aborted = () => reject(signal.reason);
+    signal.addEventListener("abort", aborted, { once: true });
+    void operation
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", aborted));
+    if (signal.aborted) aborted();
+  });
+}
+
+function installed(worker: ServiceWorker, signal: AbortSignal): Promise<void> {
+  let changed = () => {};
+  const operation = new Promise<void>((resolve, reject) => {
+    changed = () => {
       if (worker.state === "redundant") {
         worker.removeEventListener("statechange", changed);
         reject(new Error("Offline installation failed"));
@@ -20,24 +34,30 @@ function installed(worker: ServiceWorker): Promise<void> {
     worker.addEventListener("statechange", changed);
     changed();
   });
+  return abortable(operation, signal).finally(() =>
+    worker.removeEventListener("statechange", changed),
+  );
 }
 
 function verify(
   worker: ServiceWorker,
   report: (state: OfflineState) => void,
+  signal: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();
     const finish = (error?: Error) => {
-      clearTimeout(timer);
+      signal.removeEventListener("abort", aborted);
       channel.port1.close();
       if (error) reject(error);
       else resolve();
     };
-    const timer = setTimeout(
-      () => finish(new Error("Offline preparation timed out")),
-      120_000,
-    );
+    const aborted = () => finish(new Error("Offline preparation timed out"));
+    signal.addEventListener("abort", aborted, { once: true });
+    if (signal.aborted) {
+      aborted();
+      return;
+    }
     channel.port1.onmessage = ({ data }) => {
       if (data?.kind === "progress") {
         report({
@@ -52,6 +72,30 @@ function verify(
   });
 }
 
+function watchUpdates(
+  registration: ServiceWorkerRegistration,
+  worker: ServiceWorker,
+  report: (state: OfflineState) => void,
+): void {
+  const watchUpdate = () => {
+    const update = registration.installing;
+    if (!update) return;
+    void installed(update, AbortSignal.timeout(PREPARATION_TIMEOUT_MS)).then(
+      () => report({ kind: "ready", updateWaiting: !!registration.waiting }),
+      (error: unknown) => {
+        console.warn(
+          "Offline update installation failed",
+          error instanceof Error ? error.message : "Unknown error",
+        );
+        report({ kind: "ready", updateWaiting: false });
+      },
+    );
+  };
+  registration.addEventListener("updatefound", watchUpdate);
+  if (registration.installing && registration.installing !== worker)
+    watchUpdate();
+}
+
 /** Asset caches only; this adapter never opens book storage or reloads pages. */
 export async function prepareOffline(
   report: (state: OfflineState) => void,
@@ -61,49 +105,35 @@ export async function prepareOffline(
     return;
   }
   report({ kind: "preparing" });
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new Error("Offline preparation timed out")),
+    PREPARATION_TIMEOUT_MS,
+  );
   try {
-    const registration = await navigator.serviceWorker.register(
-      "/offline-worker.js",
-      {
+    const registration = await abortable(
+      navigator.serviceWorker.register("/offline-worker.js", {
         scope: "/",
         updateViaCache: "none",
-      },
+      }),
+      controller.signal,
     );
     // An installed controller is sufficient offline, even if checking for an
     // update cannot reach the server. Verify its assets before reporting ready.
     const worker =
       registration.active ?? registration.waiting ?? registration.installing;
     if (!worker) throw new Error("No offline worker available");
-    await installed(worker);
-    await verify(worker, report);
+    await installed(worker, controller.signal);
+    await verify(worker, report, controller.signal);
     report({ kind: "ready", updateWaiting: !!registration.waiting });
-    const watchUpdate = () => {
-      const update = registration.installing;
-      if (!update) return;
-      void installed(update).then(
-        () => {
-          report({ kind: "ready", updateWaiting: !!registration.waiting });
-        },
-        (error: unknown) => {
-          // The current version was verified; a failed update must not revoke it.
-          console.warn(
-            "Offline update installation failed",
-            error instanceof Error ? error.message : "Unknown error",
-          );
-          report({ kind: "ready", updateWaiting: false });
-        },
-      );
-    };
-    registration.addEventListener("updatefound", watchUpdate);
-    // Registration may have started an update before the current cache was
-    // verified. Observe that worker too, rather than losing its state change.
-    if (registration.installing && registration.installing !== worker)
-      watchUpdate();
+    watchUpdates(registration, worker, report);
   } catch (error) {
     console.error(
       "Offline preparation failed",
       error instanceof Error ? error.message : "Unknown error",
     );
     report({ kind: "failed" });
+  } finally {
+    clearTimeout(timer);
   }
 }

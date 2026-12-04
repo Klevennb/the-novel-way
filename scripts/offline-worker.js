@@ -2,14 +2,22 @@
 const version = "__VERSION__";
 const assets = ["__ASSETS__"];
 const cacheName = `novel-way-assets-${version}`;
+const PREPARATION_TIMEOUT_MS = 120_000;
+const STARTUP_REPAIR_TIMEOUT_MS = 15_000;
 
-async function prepare(progress = () => {}) {
+async function prepare(
+  progress = () => {},
+  signal = AbortSignal.timeout(PREPARATION_TIMEOUT_MS),
+) {
   const cache = await caches.open(cacheName);
   let completed = 0;
   for (const asset of assets) {
+    signal.throwIfAborted();
     let response = await cache.match(asset.url);
     if (!response) {
-      response = await fetch(new Request(asset.url, { cache: "reload" }));
+      response = await fetch(
+        new Request(asset.url, { cache: "reload", signal }),
+      );
       if (!response.ok || response.redirected || response.type === "opaque")
         throw new Error(`Could not cache ${asset.url}`);
     }
@@ -54,7 +62,8 @@ self.addEventListener("message", (event) => {
           port.postMessage({ kind: "progress", completed, total }),
         );
         port.postMessage({ kind: "ready", version });
-      } catch {
+      } catch (error) {
+        console.error("Offline asset preparation failed", error);
         port.postMessage({ kind: "failed" });
       }
     })(),
@@ -68,7 +77,33 @@ self.addEventListener("fetch", (event) => {
   if (!assets.some((entry) => entry.url === asset)) return;
   event.respondWith(
     (async () => {
-      const cached = await (await caches.open(cacheName)).match(asset);
+      const cache = await caches.open(cacheName);
+      if (event.request.mode === "navigate") {
+        const required = assets.filter((entry) =>
+          /\.(html|js|css)$/.test(entry.url),
+        );
+        const present = await Promise.all(
+          required.map((entry) => cache.match(entry.url)),
+        );
+        if (present.some((response) => !response)) {
+          try {
+            await prepare(
+              undefined,
+              AbortSignal.timeout(STARTUP_REPAIR_TIMEOUT_MS),
+            );
+          } catch (error) {
+            console.error("Offline startup assets unavailable", error);
+            return new Response(
+              `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Novel Way — Offline recovery</title><main><h1>Reconnect to reopen your book</h1><p>Required application files are missing. Your book storage has not been changed. Connect to the internet, then reopen this page to repair offline use. If an update is waiting, save any writing in other tabs, close all app tabs, and reopen.</p><a href="/writing.html">Retry opening the writing app</a></main></html>`,
+              {
+                status: 503,
+                headers: { "Content-Type": "text/html; charset=utf-8" },
+              },
+            );
+          }
+        }
+      }
+      const cached = await cache.match(asset);
       // Missing cache entries may be repaired online, but never disguised as a
       // successful offline preparation. Startup verifies the whole manifest.
       return cached ?? fetch(event.request);
