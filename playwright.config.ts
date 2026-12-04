@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const developmentOnly =
-  process.env.EXPERIMENT_PRODUCTION === "1" ? [] : ["**/offline.spec.ts"];
+  process.env.EXPERIMENT_PRODUCTION === "1" ? [] : ["**/offline*.spec.ts"];
 
 export default defineConfig({
   testDir: "./tests/browser",

@@ -16,6 +16,10 @@ import { downloadBackup } from "../platform/browser/backup-download";
 import { mountBackupView } from "../features/recovery";
 import type { WritingView } from "../features/book";
 import "./writing.css";
+import { mountOffline } from "./offline";
+
+const offlineRoot = document.querySelector<HTMLElement>("#offline");
+if (offlineRoot && import.meta.env.PROD) mountOffline(offlineRoot);
 
 const root = document.querySelector<HTMLElement>("#app");
 if (!root) throw new Error("Writing mount is missing.");

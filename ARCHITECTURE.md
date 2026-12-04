@@ -117,6 +117,8 @@ Centralize palette, typography, spacing, focus, and motion tokens. Keep writing/
 
 ## Offline distribution and future desktop work
 
+Ticket 07 implements complete-build asset manifests, integrity-checked versioned service-worker caches, independent offline preparation status and retry controls, and waiting updates that never reload existing tabs. Book storage is outside this boundary. See [the offline asset decision](docs/adr/0006-versioned-offline-assets.md). Production offline journeys include browser restarts with the server stopped; later routes and resources must extend those journeys.
+
 Bundle fonts, icons, codecs, workers, and required rendering assets. Cache application versions deliberately; offer safe updates after saving rather than forcing reload mid-session. Database migrations and asset-cache version changes are separate operations.
 
 A stable browser origin matters to local data continuity. Hosting changes require a planned backup-transfer path. Desktop migration uses the portable book backup instead of relying on access to another application's browser profile.

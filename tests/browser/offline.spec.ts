@@ -67,7 +67,7 @@ test("the loaded production harness generates and reads a PDF and saves a fixtur
   page,
   context,
 }) => {
-  // Offline application startup is ticket 07; this gate tests bundled print resources.
+  // This gate covers the loaded harness; offline-startup also covers cold startup.
   await page.goto("/");
   await expect(page.locator('script[src="/@vite/client"]')).toHaveCount(0);
   await expect(

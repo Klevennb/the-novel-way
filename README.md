@@ -92,6 +92,28 @@ The production target is a feature-based modular monolith. Manuscript content re
 
 Word-count algorithm v1 counts contiguous Unicode letters and numerals, including combining marks. Internal apostrophes and hyphens join words; emoji and punctuation do not count. Unspaced scripts count a contiguous sequence as one word, consistently across browsers rather than depending on installed language dictionaries. Only semantic manuscript text and picture captions count; titles, notes, descriptions and other metadata do not.
 
+### Offline writing
+
+Open `/writing.html` online from HTTPS or localhost and wait for **Ready to
+reopen offline on this device**. The production build prepares all bundled
+routes, fonts, dependencies, and worker resources automatically. You can then
+close and reopen the app, write, save, and use local backups without a connection.
+Development mode does not install a service worker.
+
+If preparation fails, reconnect, check browser storage space/permissions, and
+choose **Prepare offline use**. Preparation does not change the book. The very
+first visit requires a connection; if essential cached files or site data are
+removed, reconnect to load the app again. Keep full book backups separately.
+
+Application updates wait while existing app tabs remain open. Save your writing,
+then close all app tabs and reopen to use an available update. No update forces
+a reload. Deploy complete builds at the same origin and root path; see the
+[offline asset decision](docs/adr/0006-versioned-offline-assets.md).
+
+Every later feature must extend `tests/browser/offline*.spec.ts` for its new
+routes, assets, and persisted data (including applicable backup, transfer, and
+recovery checks). The build manifest automatically includes all emitted files.
+
 ### Testing and quality checks
 
 Install the test browsers once:

@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
+import { offlineBuild } from "./scripts/offline-build.js";
 
 export default defineConfig({
+  plugins: [offlineBuild()],
   build: {
     rollupOptions: {
       input: { experiments: "index.html", writing: "writing.html" },
