@@ -12,6 +12,14 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     .getByRole("textbox", { name: "Chapter text" })
     .fill("A portable chapter — café 星");
   await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByRole("button", { name: "Add chapter note" }).click();
+  await page
+    .getByRole("textbox", { name: "Note title (optional)", exact: true })
+    .fill("Private cross-browser title");
+  await page
+    .getByRole("textbox", { name: "Note text", exact: true })
+    .fill("Portable private note — café 星");
+  await expect(page.getByRole("status")).toHaveText("Saved");
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full backup" }).click();
   const download = await downloading;
@@ -39,9 +47,22 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     await expect(
       target.getByRole("textbox", { name: "Chapter text" }),
     ).toHaveValue("A portable chapter — café 星");
+    await expect(
+      target.getByRole("textbox", { name: "Note text", exact: true }),
+    ).toHaveValue("Portable private note — café 星");
+    await expect(
+      target.getByRole("textbox", {
+        name: "Note title (optional)",
+        exact: true,
+      }),
+    ).toHaveValue("Private cross-browser title");
     await target
       .getByRole("textbox", { name: "Chapter text" })
       .fill("Keep this replaced chapter");
+    await expect(target.getByRole("status")).toHaveText("Saved");
+    await target
+      .getByRole("textbox", { name: "Note text", exact: true })
+      .fill("Retain this replaced private note");
     await expect(target.getByRole("status")).toHaveText("Saved");
     await target.getByLabel("Choose full backup").setInputFiles(file);
     await target
@@ -51,6 +72,9 @@ test("downloaded backup restores across browsers on a fresh installation and pre
       target.getByRole("textbox", { name: "Chapter text" }),
     ).toHaveValue("A portable chapter — café 星");
     await target.reload();
+    await expect(
+      target.getByRole("textbox", { name: "Note text", exact: true }),
+    ).toHaveValue("Portable private note — café 星");
     await expect(
       target.getByRole("textbox", { name: "Chapter text" }),
     ).toHaveValue("A portable chapter — café 星");

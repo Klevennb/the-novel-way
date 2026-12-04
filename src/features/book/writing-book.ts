@@ -3,6 +3,7 @@ import {
   WORD_COUNT_VERSION,
   type ManuscriptDocument,
 } from "../manuscript/content";
+import type { ChapterNote } from "../notes";
 
 export interface WritingPorts {
   id(): string;
@@ -18,7 +19,7 @@ export interface WritingActivity {
   countVersion: 1;
 }
 export interface WritingBook {
-  schemaVersion: 1;
+  schemaVersion: 2;
   countVersion: 1;
   id: string;
   title: string;
@@ -26,6 +27,7 @@ export interface WritingBook {
   reportingTimeZone: string;
   chapter: { id: string; title: string; document: ManuscriptDocument };
   activity: WritingActivity[];
+  notes: ChapterNote[];
 }
 export interface SavedWritingBook {
   revision: number;
@@ -56,7 +58,7 @@ export function createWritingBook(
   const createdAt = ports.now();
   reportingDate(createdAt, timeZone);
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     countVersion: WORD_COUNT_VERSION,
     id: ports.id(),
     title: "My book",
@@ -71,6 +73,7 @@ export function createWritingBook(
       },
     },
     activity: [],
+    notes: [],
   };
 }
 
@@ -112,4 +115,18 @@ export function chapterText(book: WritingBook): string {
       "runs" in block ? block.runs.map((run) => run.text).join("") : "",
     )
     .join("\n");
+}
+
+/** Reader and export inputs are an explicit whitelist of manuscript fields. */
+export function manuscriptProjection(book: WritingBook) {
+  return {
+    title: book.title,
+    chapters: [
+      {
+        id: book.chapter.id,
+        title: book.chapter.title,
+        document: structuredClone(book.chapter.document),
+      },
+    ],
+  };
 }

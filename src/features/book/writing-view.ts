@@ -2,6 +2,7 @@ import { chapterText } from "./writing-book";
 import type { EditingWorkspace } from "./editing-workspace";
 import { countWords } from "../manuscript/content";
 import { mountWritingDialogs } from "./writing-dialogs";
+import { mountChapterNotesView } from "../notes";
 
 export interface WritingDownloads {
   download(text: string): void;
@@ -21,7 +22,7 @@ export function mountWritingView(
   const session = workspace.session;
   root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/">Open experiments</a></nav></header>
     <section aria-label="Writing controls"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button><button id="release">Release editing control</button><button id="refresh">Check for changes</button><button id="download">Download recovery copy</button><button id="download-saved" hidden>Download saved version</button></section>
-    <section id="editor-region"></section>
+    <div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
     <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
     <section id="conflict" hidden aria-labelledby="conflict-title"><h2 id="conflict-title" tabindex="-1">Your draft needs recovery</h2><p>The saved version and your draft are separate. Download your draft before continuing with the saved version.</p><label for="draft-copy">Your unsaved draft</label><textarea id="draft-copy" readonly></textarea><label for="committed-copy">Committed chapter</label><textarea id="committed-copy" readonly></textarea><button id="use-saved">Download draft and use saved version</button><p id="conflict-message" aria-live="polite"></p></section>
     <p class="help">Writing is stored in this browser on this device. Keep recovery copies. Browser warnings cannot protect against every crash or shutdown.</p>`;
@@ -39,6 +40,30 @@ export function mountWritingView(
   let rawDraft: string | undefined;
   let leaving = false;
   let hadConflict = false;
+  const scheduleSave = () => {
+    clearTimeout(timer);
+    if (session.state.status !== "failed")
+      timer = setTimeout(() => {
+        void session.flush();
+      }, 300);
+  };
+  const notes = mountChapterNotesView(element("#notes-region"), {
+    read: () => {
+      const state = session.state;
+      return {
+        notes: state.book.notes,
+        editable: state.access === "editable" && !state.conflict,
+        status: state.status,
+        error: state.error,
+        canUndo: session.canUndoNoteRemoval,
+      };
+    },
+    add: () => session.addNote(),
+    edit: (id, title, body) => session.editNote(id, title, body),
+    remove: (id) => session.removeNote(id),
+    undo: () => session.undoNoteRemoval(),
+    scheduleSave,
+  });
   const hasUnsafeWork = () =>
     !leaving &&
     (rawDraft !== undefined ||
@@ -81,6 +106,7 @@ export function mountWritingView(
     showError,
   });
   const render = () => {
+    notes.render();
     const state = session.state;
     const editor = region.querySelector<HTMLTextAreaElement>("#chapter-text");
     if (editor) {
@@ -144,11 +170,7 @@ export function mountWritingView(
           showError(error);
           return;
         }
-        clearTimeout(timer);
-        if (session.state.status !== "failed")
-          timer = setTimeout(() => {
-            void session.flush();
-          }, 300);
+        scheduleSave();
       });
       element<HTMLButtonElement>("#retry").addEventListener("click", () => {
         void session.flush();

@@ -36,6 +36,14 @@ test("the loaded writing app commits canonical prose and activity without a netw
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Writing with offline ownership.");
   await expect(second.getByRole("status")).toHaveText("Saved");
+  await second.getByRole("button", { name: "Add chapter note" }).click();
+  await second
+    .getByRole("textbox", { name: "Note title (optional)", exact: true })
+    .fill("Private offline title");
+  await second
+    .getByRole("textbox", { name: "Note text", exact: true })
+    .fill("Private notes saved and restored offline.");
+  await expect(second.getByRole("status")).toHaveText("Saved");
   const download = second.waitForEvent("download");
   await second.getByRole("button", { name: "Download recovery copy" }).click();
   expect((await download).suggestedFilename()).toBe(
@@ -55,8 +63,17 @@ test("the loaded writing app commits canonical prose and activity without a netw
   await expect(
     second.getByRole("textbox", { name: "Chapter text" }),
   ).toHaveValue("Writing with offline ownership.");
+  await expect(
+    second.getByRole("textbox", { name: "Note text", exact: true }),
+  ).toHaveValue("Private notes saved and restored offline.");
   await context.setOffline(false);
   await second.reload();
+  await expect(
+    second.getByRole("textbox", { name: "Note title (optional)", exact: true }),
+  ).toHaveValue("Private offline title");
+  await expect(
+    second.getByRole("textbox", { name: "Note text", exact: true }),
+  ).toHaveValue("Private notes saved and restored offline.");
   await expect(
     second.getByRole("textbox", { name: "Chapter text" }),
   ).toHaveValue("Writing with offline ownership.");

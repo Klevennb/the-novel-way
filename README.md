@@ -92,6 +92,16 @@ The production target is a feature-based modular monolith. Manuscript content re
 
 Word-count algorithm v1 counts contiguous Unicode letters and numerals, including combining marks. Internal apostrophes and hyphens join words; emoji and punctuation do not count. Unspaced scripts count a contiguous sequence as one word, consistently across browsers rather than depending on installed language dictionaries. Only semantic manuscript text and picture captions count; titles, notes, descriptions and other metadata do not.
 
+### Private chapter notes
+
+Use **Add chapter note** in the private notes panel to keep plain-text authoring
+material beside a chapter. Titles are optional. Notes autosave with the book,
+stay outside manuscript counts and reader/print projections, and are included
+in full backups and draft recovery downloads. A failed save retains new edits
+until **Retry save** succeeds. Removal can be undone with **Undo last note
+removal** during the current session; this undo history ends when the page closes.
+Existing books and full backups from schema version 1 remain readable.
+
 ### Offline writing
 
 Open `/writing.html` online from HTTPS or localhost and wait for **Ready to

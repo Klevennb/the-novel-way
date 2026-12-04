@@ -14,6 +14,8 @@ The browser implementation targets Chrome and Firefox. A later Windows applicati
 
 ## Proposed organization
 
+Ticket 08 adds the notes feature's strict chapter-note contract and injected presentation. Note commands share the book's fenced save queue and atomic snapshot transaction, with schema-version-one compatibility and explicit manuscript-only projections. Full backups and offline journeys include notes. See [the private chapter notes decision](docs/adr/0007-private-chapter-notes.md).
+
 Ticket 06 adds the recovery feature's validated portable snapshot/ZIP codec and injected backup presentation, plus browser file and staged-restore adapters. Production database version 3 adds an active dataset pointer, pinned recovery copies and durable staging without rewriting existing book content. Restore fences prior writers and retains both the old book and interrupted candidates. See [the backup and restore decision](docs/adr/0005-portable-backups-and-staged-restore.md) for the implemented subset, limits and preservation protocol.
 
 ```text

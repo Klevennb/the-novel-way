@@ -8,6 +8,7 @@ import {
 } from "./writing-book";
 import { openWritingBook } from "./writing-validation";
 import { WritingConflictError } from "./writing-control";
+import { createChapterNote, type ChapterNote } from "../notes";
 
 export type SaveStatus = "saved" | "unsaved" | "saving" | "failed";
 export interface WritingState {
@@ -25,6 +26,7 @@ export class WritingSession {
   private running?: Promise<void>;
   private readonly listeners = new Set<() => void>();
   private readonly recoveredDrafts: WritingBook[] = [];
+  private readonly removedNotes: ChapterNote[] = [];
 
   constructor(
     saved: SavedWritingBook,
@@ -32,14 +34,15 @@ export class WritingSession {
     private readonly ports: WritingPorts,
     editable = true,
   ) {
-    if (openWritingBook(saved).kind !== "editable")
+    const opened = openWritingBook(saved);
+    if (opened.kind !== "editable")
       throw new Error(
         "This book cannot be edited safely. Preserve a recovery copy before continuing.",
       );
     this.revision = saved.revision;
     this.current = {
       status: "saved",
-      book: structuredClone(saved.book),
+      book: structuredClone(opened.saved.book),
       access: editable ? "editable" : "read-only",
     };
   }
@@ -58,6 +61,9 @@ export class WritingSession {
     if (this.current.access !== "editable" || this.current.conflict) return;
     if (text === chapterText(this.current.book)) return;
     const book = editWritingBook(this.current.book, text, this.ports);
+    this.enqueue(book);
+  }
+  private enqueue(book: WritingBook): void {
     this.queue.push(book);
     this.publish({
       ...this.current,
@@ -69,6 +75,65 @@ export class WritingSession {
             ? "saving"
             : "unsaved",
     });
+  }
+  addNote(): string | undefined {
+    if (this.current.access !== "editable" || this.current.conflict) return;
+    const note = createChapterNote(
+      this.ports.id(),
+      this.current.book.chapter.id,
+    );
+    if (this.current.book.notes.some((item) => item.id === note.id))
+      throw new Error("Note identity already exists.");
+    this.enqueue({
+      ...this.current.book,
+      notes: [...this.current.book.notes, note],
+    });
+    return note.id;
+  }
+  editNote(id: string, title: string, body: string): void {
+    if (this.current.access !== "editable" || this.current.conflict) return;
+    const note = this.current.book.notes.find((item) => item.id === id);
+    if (!note) throw new Error("This note is no longer available.");
+    if (note.title === title && note.body === body) return;
+    this.enqueue({
+      ...this.current.book,
+      notes: this.current.book.notes.map((item) =>
+        item.id === id ? { ...item, title, body } : item,
+      ),
+    });
+  }
+  removeNote(id: string): void {
+    if (this.current.access !== "editable" || this.current.conflict) return;
+    const note = this.current.book.notes.find((item) => item.id === id);
+    if (!note) throw new Error("This note is no longer available.");
+    this.removedNotes.push(structuredClone(note));
+    this.enqueue({
+      ...this.current.book,
+      notes: this.current.book.notes.filter((item) => item.id !== id),
+    });
+  }
+  get canUndoNoteRemoval(): boolean {
+    const note = this.removedNotes.at(-1);
+    return (
+      !!note &&
+      note.chapterId === this.current.book.chapter.id &&
+      !this.current.book.notes.some((item) => item.id === note.id)
+    );
+  }
+  undoNoteRemoval(): string | undefined {
+    if (
+      this.current.access !== "editable" ||
+      this.current.conflict ||
+      !this.canUndoNoteRemoval
+    )
+      return;
+    const note = this.removedNotes.pop();
+    if (!note) return;
+    this.enqueue({
+      ...this.current.book,
+      notes: [...this.current.book.notes, note],
+    });
+    return note.id;
   }
   flush(): Promise<void> {
     if (this.running) return this.running;
@@ -171,6 +236,7 @@ export class WritingSession {
         book: this.current.book,
         committed: this.current.conflict,
         recoveredDrafts: this.recoveredDrafts,
+        removedNotes: this.removedNotes,
       },
       null,
       2,

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { documentSchema, countWords } from "../manuscript/content";
 import { reportingDate, type SavedWritingBook } from "./writing-book";
+import { chapterNotesSchema } from "../notes";
 
 const id = z.string().min(1);
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -23,25 +24,45 @@ const activitySchema = z.strictObject({
   after: count,
   countVersion: z.literal(1),
 });
+const bookFields = {
+  countVersion: z.literal(1),
+  id,
+  title: z.string(),
+  createdAt: instant,
+  reportingTimeZone: timeZone,
+  chapter: z.strictObject({
+    id,
+    title: z.string(),
+    document: documentSchema,
+  }),
+  activity: z.array(activitySchema),
+};
+const legacyBookSchema = z.strictObject({
+  ...bookFields,
+  schemaVersion: z.literal(1),
+});
+const currentBookSchema = z.strictObject({
+  ...bookFields,
+  schemaVersion: z.literal(2),
+  notes: chapterNotesSchema,
+});
 export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .strictObject({
     revision: count,
-    book: z.strictObject({
-      schemaVersion: z.literal(1),
-      countVersion: z.literal(1),
-      id,
-      title: z.string(),
-      createdAt: instant,
-      reportingTimeZone: timeZone,
-      chapter: z.strictObject({
-        id,
-        title: z.string(),
-        document: documentSchema,
-      }),
-      activity: z.array(activitySchema),
-    }),
+    book: z
+      .union([legacyBookSchema, currentBookSchema])
+      .transform((book) =>
+        book.schemaVersion === 1
+          ? { ...book, schemaVersion: 2 as const, notes: [] }
+          : book,
+      ),
   })
   .superRefine(({ book }, context) => {
+    if (book.notes.some((note) => note.chapterId !== book.chapter.id))
+      context.addIssue({
+        code: "custom",
+        message: "A note belongs to an unavailable chapter.",
+      });
     if (!validTimeZone(book.reportingTimeZone)) return;
     let previous = 0;
     const ids = new Set<string>();

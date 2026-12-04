@@ -44,6 +44,10 @@ test("prepared production app reopens and saves across offline navigation", asyn
       .click();
   }
   await editor.fill("An offline chapter survives reopening.");
+  await page.getByRole("button", { name: "Add chapter note" }).click();
+  await page
+    .getByRole("textbox", { name: "Note text", exact: true })
+    .fill("A private note written without a connection.");
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.getByRole("link", { name: "Open experiments" }).click();
   await expect(
@@ -55,6 +59,9 @@ test("prepared production app reopens and saves across offline navigation", asyn
   await expect(page.locator("#pdf-status")).toContainText("Page 1 of");
   await page.getByRole("link", { name: "Open the writing app" }).click();
   await expect(editor).toHaveValue("An offline chapter survives reopening.");
+  await expect(
+    page.getByRole("textbox", { name: "Note text", exact: true }),
+  ).toHaveValue("A private note written without a connection.");
   expect(
     requests.every((url) => new URL(url).origin === "http://127.0.0.1:4173"),
   ).toBe(true);

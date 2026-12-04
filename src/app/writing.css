@@ -104,3 +104,34 @@ button:disabled {
   opacity: 0.6;
   cursor: default;
 }
+.writing-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space);
+  align-items: start;
+}
+.writing-columns section {
+  min-width: 0;
+}
+.writing-columns section + section {
+  margin-top: 0;
+}
+#notes-region textarea {
+  min-height: 12rem;
+  font-size: 1rem;
+}
+#notes-region input,
+#notes-region select {
+  width: 100%;
+  padding: 0.5rem;
+  margin-bottom: var(--space);
+  font: inherit;
+  color: inherit;
+  background: inherit;
+  border: 1px solid var(--border);
+}
+@media (max-width: 48rem) {
+  .writing-columns {
+    grid-template-columns: 1fr;
+  }
+}

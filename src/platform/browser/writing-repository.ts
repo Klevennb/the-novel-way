@@ -39,6 +39,7 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
     const saved = this.validate({ revision: 0, book });
     if (
       saved.book.activity.length ||
+      saved.book.notes.length ||
       saved.book.chapter.document.blocks.some(
         (block) => block.kind !== "paragraph" || block.runs.length,
       )
@@ -87,10 +88,17 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         throw new Error(
           "Book identity and reporting timezone cannot change during writing.",
         );
+      const unchangedManuscript =
+        JSON.stringify(candidate.chapter.document) ===
+        JSON.stringify(current.book.chapter.document);
+      const unchangedActivity =
+        JSON.stringify(candidate.activity) ===
+        JSON.stringify(current.book.activity);
       if (
-        candidate.activity.length !== current.book.activity.length + 1 ||
-        JSON.stringify(candidate.activity.slice(0, -1)) !==
-          JSON.stringify(current.book.activity)
+        !(unchangedManuscript && unchangedActivity) &&
+        (candidate.activity.length !== current.book.activity.length + 1 ||
+          JSON.stringify(candidate.activity.slice(0, -1)) !==
+            JSON.stringify(current.book.activity))
       )
         throw new Error(
           "Writing activity must preserve the committed history.",

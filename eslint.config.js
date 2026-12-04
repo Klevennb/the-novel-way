@@ -58,6 +58,7 @@ export default ts.config(
       "src/features/recovery/backup-codec.ts",
       "src/features/recovery/backup-archive.ts",
       "src/features/manuscript/word-count.ts",
+      "src/features/notes/chapter-notes.ts",
     ],
     rules: {
       "no-restricted-imports": [

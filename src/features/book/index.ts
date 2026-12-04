@@ -6,7 +6,12 @@ export type {
   Activity,
   StoredAsset,
 } from "./experiment-contract";
-export { createWritingBook, chapterText, reportingDate } from "./writing-book";
+export {
+  createWritingBook,
+  chapterText,
+  reportingDate,
+  manuscriptProjection,
+} from "./writing-book";
 export type {
   WritingBook,
   WritingActivity,

@@ -12,7 +12,7 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 const manifestSchema = z.strictObject({
   format: z.literal("the-novel-way-backup"),
   formatVersion: z.literal(1),
-  schemaVersion: z.literal(1),
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   bookId: z.string().min(1),
   files: z.array(
     z.strictObject({
@@ -50,7 +50,7 @@ export async function encodeBackup(
   entries["manifest.json"] = jsonBytes({
     format: "the-novel-way-backup",
     formatVersion: 1,
-    schemaVersion: 1,
+    schemaVersion: snapshot.active.book.schemaVersion,
     bookId: snapshot.active.book.id,
     files,
   });
@@ -83,7 +83,13 @@ export async function decodeBackup(input: Uint8Array): Promise<BackupSnapshot> {
         "Backup hash or size check failed. Keep the file and try another backup.",
       );
   }
-  const active = savedWritingBookSchema.parse(parse("book.json"));
+  const rawActive = parse("book.json");
+  const declared = z
+    .object({ book: z.object({ schemaVersion: z.number() }) })
+    .parse(rawActive);
+  if (declared.book.schemaVersion !== manifest.schemaVersion)
+    throw new Error("Backup schema version does not match its book.");
+  const active = savedWritingBookSchema.parse(rawActive);
   if (active.book.id !== manifest.bookId)
     throw new Error("Backup book identity does not match.");
   const recovery = Object.keys(entries)
