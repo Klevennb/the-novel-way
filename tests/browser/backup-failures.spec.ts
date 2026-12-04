@@ -1,5 +1,64 @@
 import { test, expect } from "./fixtures";
 
+test("concurrent restore previews cannot poison recovery history with conflicting identities", async ({
+  page,
+}) => {
+  await page.goto("/writing.html");
+  const result = await page.evaluate(async () => {
+    const writingPath = "/src/platform/browser/writing-repository.ts";
+    const backupPath = "/src/platform/browser/backup-repository.ts";
+    const bookPath = "/src/features/book/index.ts";
+    const {
+      BrowserWritingRepository,
+    }: typeof import("../../src/platform/browser/writing-repository") =
+      await import(writingPath);
+    const {
+      BrowserBackupRepository,
+    }: typeof import("../../src/platform/browser/backup-repository") =
+      await import(backupPath);
+    const { createWritingBook }: typeof import("../../src/features/book") =
+      await import(bookPath);
+    const name = `concurrent-restores-${crypto.randomUUID()}`;
+    const writer = new BrowserWritingRepository(name);
+    const first = new BrowserBackupRepository(name);
+    const second = new BrowserBackupRepository(name);
+    const saved = await writer.create(
+      createWritingBook("UTC", {
+        id: () => crypto.randomUUID(),
+        now: () => "2026-12-04T12:00:00.000Z",
+      }),
+    );
+    const record = {
+      id: crypto.randomUUID(),
+      createdAt: "2026-12-04T12:00:00.000Z",
+      saved,
+    };
+    const altered = structuredClone(record);
+    altered.saved.book.title = "Conflicting recovery payload";
+    const results = await Promise.allSettled([
+      first.stage({ active: saved, recovery: [record] }),
+      second.stage({ active: saved, recovery: [altered] }),
+    ]);
+    let portable = false;
+    try {
+      portable = (await first.snapshot()) !== null;
+    } catch {
+      /* Observe corrupted-history rejection. */
+    }
+    const unchanged =
+      JSON.stringify(await writer.load()) === JSON.stringify(saved);
+    first.close();
+    second.close();
+    await writer.destroy();
+    return {
+      accepted: results.filter((item) => item.status === "fulfilled").length,
+      portable,
+      unchanged,
+    };
+  });
+  expect(result).toEqual({ accepted: 1, portable: true, unchanged: true });
+});
+
 test("interrupted restore stages and quota failures preserve both the current book and recoverable candidates", async ({
   page,
 }) => {

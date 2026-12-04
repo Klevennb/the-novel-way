@@ -69,6 +69,29 @@ export class BrowserBackupRepository implements BackupRepository {
       return backupSnapshotSchema.parse({ active, recovery });
     });
   }
+  private async admitHistory(
+    snapshot: BackupSnapshot,
+    reservedRecords: number,
+  ): Promise<void> {
+    const recovery = await this.retained();
+    for (const record of snapshot.recovery) {
+      const existing = recovery.find((item) => item.id === record.id);
+      if (existing && JSON.stringify(existing) !== JSON.stringify(record))
+        throw new Error(
+          "Recovery identity collision. The current book and package are preserved.",
+        );
+    }
+    const incomingCount = snapshot.recovery.filter(
+      (item) => !recovery.some((existing) => existing.id === item.id),
+    ).length;
+    if (
+      recovery.length + incomingCount + reservedRecords >
+      MAX_RECOVERY_RECORDS
+    )
+      throw new Error(
+        "The recovery history exceeds this backup format's entry limit. Download existing copies before continuing; no history was removed.",
+      );
+  }
   async stage(raw: BackupSnapshot): Promise<string> {
     const snapshot = backupSnapshotSchema.parse(raw);
     // Pin a separate immutable safety copy before allocating incoming storage.
@@ -78,26 +101,9 @@ export class BrowserBackupRepository implements BackupRepository {
       async () => {
         const raw = await this.db.readActive();
         const saved = raw === null ? null : savedWritingBookSchema.parse(raw);
-        const recovery = await this.retained();
-        for (const record of snapshot.recovery) {
-          const existing = recovery.find((item) => item.id === record.id);
-          if (existing && JSON.stringify(existing) !== JSON.stringify(record))
-            throw new Error(
-              "Recovery identity collision. The current book and package are preserved.",
-            );
-        }
         // Never prune history to make a package fit this format's entry limit.
         // Reserve room for the safety copy and incoming stage itself.
-        const incomingCount = snapshot.recovery.filter(
-          (item) => !recovery.some((existing) => existing.id === item.id),
-        ).length;
-        if (
-          recovery.length + incomingCount + (saved ? 2 : 0) >
-          MAX_RECOVERY_RECORDS
-        )
-          throw new Error(
-            "The recovery history exceeds this backup format's entry limit. Download existing copies before continuing; no history was removed.",
-          );
+        await this.admitHistory(snapshot, saved ? 2 : 0);
         if (saved) {
           const id = crypto.randomUUID();
           await this.db.recovery.add({
@@ -112,6 +118,9 @@ export class BrowserBackupRepository implements BackupRepository {
     const id = crypto.randomUUID();
     await this.db.transaction("rw", this.db.tables, async () => {
       await this.checkBaseline(baseline.saved, baseline.control);
+      // A competing restore may have staged different history after our safety
+      // transaction. Recheck admission atomically with this stage insertion.
+      await this.admitHistory(snapshot, baseline.saved ? 1 : 0);
       await this.db.stages.add({
         id,
         payload: {

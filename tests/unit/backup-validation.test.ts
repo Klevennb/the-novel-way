@@ -83,7 +83,12 @@ test.each([
   [
     "hash mismatch",
     (entries: Record<string, Uint8Array>) => {
-      entries["book.json"] = strToU8("{}");
+      const original = entries["book.json"];
+      if (!original) throw new Error("Fixture entry missing");
+      // Same-length, valid JSON: only the digest can detect this title change.
+      entries["book.json"] = strToU8(
+        new TextDecoder().decode(original).replace('"My book"', '"By book"'),
+      );
     },
   ],
   [
