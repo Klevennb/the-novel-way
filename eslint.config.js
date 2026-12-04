@@ -52,6 +52,8 @@ export default ts.config(
       "src/features/book/writing-book.ts",
       "src/features/book/writing-validation.ts",
       "src/features/book/writing-session.ts",
+      "src/features/book/writing-control.ts",
+      "src/features/book/editing-workspace.ts",
       "src/features/manuscript/word-count.ts",
     ],
     rules: {
@@ -78,7 +80,11 @@ export default ts.config(
     },
   },
   {
-    files: ["src/**/*view.ts", "src/shared/**/*.ts"],
+    files: [
+      "src/**/*view.ts",
+      "src/features/book/writing-dialogs.ts",
+      "src/shared/**/*.ts",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",

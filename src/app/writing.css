@@ -79,3 +79,27 @@ button {
     0.9rem/1.5 system-ui,
     sans-serif;
 }
+dialog {
+  max-width: 36rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  color: inherit;
+  background: #fffefa;
+  padding: 2rem;
+}
+dialog::backdrop {
+  background: #292d2580;
+}
+nav {
+  margin-bottom: var(--space);
+}
+section + section {
+  margin-top: var(--space);
+}
+#conflict textarea {
+  min-height: 8rem;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

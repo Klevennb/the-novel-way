@@ -84,6 +84,10 @@ test("writing transactions roll back, retry idempotently, and reject stale revis
     const failing = new BrowserWritingRepository(name, () => {
       throw new DOMException("No space", "QuotaExceededError");
     });
+    await failing.claim({
+      revision: 1,
+      control: (await failing.inspect()).control,
+    });
     const failedSession = new WritingSession(
       { revision: 1, book: committed },
       failing,
@@ -92,6 +96,10 @@ test("writing transactions roll back, retry idempotently, and reject stale revis
     failedSession.edit("Uncommitted latest text");
     await failedSession.flush();
     const afterFailure = await repository.load();
+    await repository.claim({
+      revision: 1,
+      control: (await repository.inspect()).control,
+    });
     for (const book of [
       { ...committed, id: "other" },
       { ...committed, reportingTimeZone: "America/Chicago" },

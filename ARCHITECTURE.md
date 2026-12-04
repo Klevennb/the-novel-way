@@ -6,6 +6,8 @@ Status: Production target architecture, updated December 2, 2026. The fixture-ba
 
 Ticket 04 implements the first writing slice at `/writing.html`: pure book/count rules, an injected save-session application boundary, DOM presentation, and an IndexedDB adapter. `src/features/manuscript/content.ts` is the public editor-independent domain contract; `src/features/book/index.ts` exposes writing commands and presentation. Domain/application files do not import React, editor libraries, or browser storage. ESLint and `scripts/check-boundaries.mjs` enforce imports and runtime cycles. See [the first-chapter persistence decision](docs/adr/0003-first-chapter-persistence.md).
 
+Ticket 05 adds `EditingWorkspace` over an injected controlled repository, ownership-aware save sessions, guarded navigation/dialogs and an editor presentation boundary. Browser adapters own lifecycle events and notification/polling behavior. Ownership is fenced by a per-page ID and generation inside every write transaction; notification delivery never authorizes a save. See [the editing-control decision](docs/adr/0004-fenced-editing-control.md).
+
 A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
 
 The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.

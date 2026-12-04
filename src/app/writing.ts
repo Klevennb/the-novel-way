@@ -1,10 +1,15 @@
 import {
   createWritingBook,
   openWritingBook,
-  WritingSession,
+  EditingWorkspace,
   mountWritingView,
 } from "../features/book";
-import { BrowserWritingRepository } from "../platform/browser/writing-repository";
+import {
+  BrowserWritingRepository,
+  WRITING_DATABASE_NAME,
+} from "../platform/browser/writing-repository";
+import { watchWritingChanges } from "../platform/browser/writing-signals";
+import { protectWritingLifecycle } from "../platform/browser/writing-lifecycle";
 import { downloadRecovery } from "../platform/browser/recovery-download";
 import "./writing.css";
 
@@ -15,6 +20,24 @@ const ports = {
   id: () => crypto.randomUUID(),
   now: () => new Date().toISOString(),
 };
+let cleanup = () => {};
+async function openWorkspace(root: HTMLElement): Promise<void> {
+  cleanup();
+  const workspace = await EditingWorkspace.open(repository, ports);
+  const view = mountWritingView(root, workspace, {
+    download: downloadRecovery,
+    navigate: (href) => location.assign(href),
+  });
+  const unwatch = watchWritingChanges(WRITING_DATABASE_NAME, () => {
+    void workspace.refresh();
+  });
+  const unprotect = protectWritingLifecycle(workspace, view);
+  cleanup = () => {
+    unwatch();
+    unprotect();
+    view.dispose();
+  };
+}
 
 async function start(root: HTMLElement): Promise<void> {
   try {
@@ -27,15 +50,13 @@ async function start(root: HTMLElement): Promise<void> {
       button?.addEventListener("click", async () => {
         button.disabled = true;
         try {
-          const saved = await repository.create(
+          await repository.create(
             createWritingBook(
               Intl.DateTimeFormat().resolvedOptions().timeZone,
               ports,
             ),
           );
-          mountWritingView(root, new WritingSession(saved, repository, ports), {
-            download: downloadRecovery,
-          });
+          await openWorkspace(root);
         } catch {
           const error = root.querySelector('[role="alert"]');
           if (error)
@@ -52,11 +73,7 @@ async function start(root: HTMLElement): Promise<void> {
           downloadRecovery(JSON.stringify(opened.raw, null, 2)),
         );
     } else {
-      mountWritingView(
-        root,
-        new WritingSession(opened.saved, repository, ports),
-        { download: downloadRecovery },
-      );
+      await openWorkspace(root);
     }
   } catch {
     root.innerHTML = `<h1>Could not open your book</h1><p role="alert">Browser storage is unavailable. Your stored data has not been replaced. Check browser storage permissions and reload to retry.</p><button>Retry opening</button>`;

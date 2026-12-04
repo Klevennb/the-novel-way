@@ -1,63 +1,225 @@
 import { chapterText } from "./writing-book";
-import { WritingSession, type WritingState } from "./writing-session";
-import { countWords } from "../manuscript";
+import type { EditingWorkspace } from "./editing-workspace";
+import { countWords } from "../manuscript/content";
+import { mountWritingDialogs } from "./writing-dialogs";
 
 export interface WritingDownloads {
   download(text: string): void;
+  navigate(href: string): void;
+}
+export interface WritingView {
+  hasUnsafeWork(): boolean;
+  dispose(): void;
 }
 
 export function mountWritingView(
   root: HTMLElement,
-  session: WritingSession,
+  workspace: EditingWorkspace,
   files: WritingDownloads,
-): void {
-  root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1></header>
-    <section aria-labelledby="chapter-heading"><h2 id="chapter-heading">Chapter 1</h2>
-    <div class="writing-meta"><p role="status" aria-live="polite"></p><p id="word-count"></p></div>
-    <label for="chapter-text">Chapter text</label><textarea id="chapter-text" spellcheck="true"></textarea>
-    <p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>
-    <button id="download">Download recovery copy</button>
-    <p class="help">Writing is saved in this browser on this device. Keep a recovery copy before clearing browser data.</p></section>`;
-  const editor = root.querySelector<HTMLTextAreaElement>("textarea");
-  const status = root.querySelector<HTMLElement>('[role="status"]');
-  const words = root.querySelector<HTMLElement>("#word-count");
-  const error = root.querySelector<HTMLElement>("#save-error");
-  const retry = root.querySelector<HTMLButtonElement>("#retry");
-  if (!editor || !status || !words || !error || !retry)
-    throw new Error("Writing controls are missing.");
-  editor.value = chapterText(session.state.book);
+): WritingView {
+  const session = workspace.session;
+  root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/">Open experiments</a></nav></header>
+    <section aria-label="Writing controls"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button><button id="release">Release editing control</button><button id="refresh">Check for changes</button><button id="download">Download recovery copy</button><button id="download-saved" hidden>Download saved version</button></section>
+    <section id="editor-region"></section>
+    <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
+    <section id="conflict" hidden aria-labelledby="conflict-title"><h2 id="conflict-title" tabindex="-1">Your draft needs recovery</h2><p>The saved version and your draft are separate. Download your draft before continuing with the saved version.</p><label for="draft-copy">Your unsaved draft</label><textarea id="draft-copy" readonly></textarea><label for="committed-copy">Committed chapter</label><textarea id="committed-copy" readonly></textarea><button id="use-saved">Download draft and use saved version</button><p id="conflict-message" aria-live="polite"></p></section>
+    <p class="help">Writing is stored in this browser on this device. Keep recovery copies. Browser warnings cannot protect against every crash or shutdown.</p>`;
+  function element<T extends HTMLElement>(selector: string): T {
+    const value = root.querySelector<T>(selector);
+    if (!value) throw new Error(`Writing control is missing: ${selector}`);
+    return value;
+  }
+  const region = element<HTMLElement>("#editor-region");
+  const fallback = element<HTMLElement>("#feature-error");
+  const takeover = element<HTMLButtonElement>("#takeover");
+  const release = element<HTMLButtonElement>("#release");
+  const recovery = element<HTMLButtonElement>("#download");
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const refresh = () => {
-    const state: WritingState = session.state;
-    status.textContent = {
-      saved: "Saved",
-      unsaved: "Unsaved",
-      saving: "Saving…",
-      failed: "Save failed",
-    }[state.status];
-    words.textContent = `${countWords(state.book.chapter.document)} words`;
-    error.textContent =
-      state.status === "failed"
-        ? `${state.error} Your latest text is still here. Retry saving or download a recovery copy.`
-        : "";
-    retry.hidden = state.status !== "failed";
-  };
-  session.subscribe(refresh);
-  editor.addEventListener("input", () => {
-    session.edit(editor.value);
-    clearTimeout(timer);
-    if (session.state.status !== "failed")
-      timer = setTimeout(() => {
-        void session.flush();
-      }, 300);
-  });
-  retry.addEventListener("click", () => {
-    void session.flush();
-  });
-  root
-    .querySelector("#download")
-    ?.addEventListener("click", () =>
-      files.download(session.recoveryDownload()),
+  let rawDraft: string | undefined;
+  let leaving = false;
+  let hadConflict = false;
+  const hasUnsafeWork = () =>
+    !leaving &&
+    (rawDraft !== undefined ||
+      session.state.status !== "saved" ||
+      !!session.state.conflict);
+  const recover = () =>
+    files.download(
+      rawDraft === undefined
+        ? session.recoveryDownload()
+        : JSON.stringify(
+            {
+              ...JSON.parse(session.recoveryDownload()),
+              unprocessedText: rawDraft,
+            },
+            null,
+            2,
+          ),
     );
-  refresh();
+  const showError = (error: unknown) => {
+    console.error(
+      "Writing view failed",
+      error instanceof Error ? error.name : "Unknown error",
+    );
+    region.hidden = true;
+    fallback.hidden = false;
+    recovery.focus();
+  };
+  const dialogs = mountWritingDialogs(root, workspace, {
+    hasUnsafeWork,
+    recover,
+    navigate: (href) => {
+      leaving = true;
+      try {
+        files.navigate(href);
+      } catch (error) {
+        leaving = false;
+        throw error;
+      }
+    },
+    showError,
+  });
+  const render = () => {
+    const state = session.state;
+    const editor = region.querySelector<HTMLTextAreaElement>("#chapter-text");
+    if (editor) {
+      editor.readOnly = state.access !== "editable" || !!state.conflict;
+      if (rawDraft === undefined && editor.value !== chapterText(state.book))
+        editor.value = chapterText(state.book);
+      element<HTMLElement>("#save-status").textContent = {
+        saved: "Saved",
+        unsaved: "Unsaved",
+        saving: "Saving…",
+        failed: "Save failed",
+      }[state.status];
+      element<HTMLElement>("#word-count").textContent =
+        `${countWords(state.book.chapter.document)} words`;
+      element<HTMLElement>("#save-error").textContent = state.error ?? "";
+      element<HTMLButtonElement>("#retry").hidden =
+        state.status !== "failed" ||
+        state.access !== "editable" ||
+        !!state.conflict;
+    }
+    element<HTMLElement>("#ownership").textContent =
+      state.access === "editable"
+        ? "This tab controls editing."
+        : "Read-only. Take editing control to write here; another tab may own editing.";
+    takeover.hidden = state.access === "editable" || !!state.conflict;
+    release.hidden = state.access !== "editable";
+    release.disabled = hasUnsafeWork();
+    element<HTMLButtonElement>("#download-saved").hidden =
+      !state.conflict && !state.error;
+    element<HTMLElement>("#conflict").hidden = !state.conflict;
+    if (state.conflict) {
+      element<HTMLTextAreaElement>("#draft-copy").value = chapterText(
+        state.book,
+      );
+      element<HTMLTextAreaElement>("#committed-copy").value = chapterText(
+        state.conflict.book,
+      );
+      if (!hadConflict && !dialogs.navigationOpen())
+        element<HTMLElement>("#conflict-title").focus();
+    }
+    hadConflict = !!state.conflict;
+  };
+  const refresh = () => {
+    try {
+      render();
+    } catch (error) {
+      showError(error);
+    }
+  };
+  const buildEditor = () => {
+    try {
+      region.innerHTML = `<h2>Chapter 1</h2><div class="writing-meta"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p></div><label for="chapter-text">Chapter text</label><textarea id="chapter-text" spellcheck="true"></textarea><p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>`;
+      const editor = element<HTMLTextAreaElement>("#chapter-text");
+      editor.value = rawDraft ?? chapterText(session.state.book);
+      editor.addEventListener("input", () => {
+        rawDraft = editor.value;
+        try {
+          session.edit(rawDraft);
+          rawDraft = undefined;
+        } catch (error) {
+          showError(error);
+          return;
+        }
+        clearTimeout(timer);
+        if (session.state.status !== "failed")
+          timer = setTimeout(() => {
+            void session.flush();
+          }, 300);
+      });
+      element<HTMLButtonElement>("#retry").addEventListener("click", () => {
+        void session.flush();
+      });
+      region.hidden = false;
+      fallback.hidden = true;
+      refresh();
+    } catch (error) {
+      showError(error);
+    }
+  };
+  const unsubscribe = session.subscribe(refresh);
+  recovery.addEventListener("click", () => {
+    try {
+      recover();
+    } catch (error) {
+      showError(error);
+    }
+  });
+  element<HTMLButtonElement>("#download-saved").addEventListener(
+    "click",
+    () => {
+      try {
+        files.download(workspace.savedRecoveryDownload());
+      } catch (error) {
+        showError(error);
+      }
+    },
+  );
+  takeover.addEventListener("click", () => dialogs.takeover(takeover));
+  release.addEventListener("click", () => {
+    void workspace.release();
+  });
+  element<HTMLButtonElement>("#refresh").addEventListener("click", () => {
+    void workspace.refresh();
+  });
+  element<HTMLButtonElement>("#retry-editor").addEventListener("click", () => {
+    try {
+      buildEditor();
+      element<HTMLTextAreaElement>("#chapter-text").focus();
+    } catch (error) {
+      showError(error);
+    }
+  });
+  element<HTMLButtonElement>("#use-saved").addEventListener("click", () => {
+    try {
+      recover();
+      if (session.useCommittedAfterRecovery()) takeover.focus();
+      else
+        element<HTMLElement>("#conflict-message").textContent =
+          "A save is still finishing. Try again when it settles.";
+    } catch (error) {
+      showError(error);
+    }
+  });
+  const link = element<HTMLAnchorElement>("nav a");
+  link.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    try {
+      dialogs.navigate(link.href, link);
+    } catch (error) {
+      showError(error);
+    }
+  });
+  buildEditor();
+  return {
+    hasUnsafeWork,
+    dispose: () => {
+      clearTimeout(timer);
+      unsubscribe();
+    },
+  };
 }

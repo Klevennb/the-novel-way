@@ -1,0 +1,13 @@
+# Fence tab ownership inside writing transactions
+
+Accepted for ticket 05. Keep one editing owner in a separate `control` object store. Database version 2 adds this store without rewriting the version 1 book row. Its active record contains a random per-page owner ID (or null) and a monotonically increasing generation. These fields coordinate browser sessions; they are not book content and do not belong in recovery downloads or future portable backups/transfers.
+
+Creation assigns ownership atomically with the book. Claiming or taking over editing compares the observed owner, generation, and committed book revision inside one transaction, then increments the generation. Every save checks its captured owner/generation before idempotency or revision checks. A queued write from an earlier ownership generation cannot become valid after its tab reacquires editing. Release only affects the owner's current generation.
+
+Ownership does not expire on a timer. Suspended tabs and throttled browser timers are not reliable clocks for deciding that a writer has disappeared. A clean page attempts release on pagehide, but shutdown may prevent completion. Explicit takeover remains available after a crash or closed owner. Takeover cannot preserve a crashed process's uncommitted memory; it preserves losing drafts in still-running tabs and protects committed records transactionally.
+
+BroadcastChannel carries change hints only, without manuscript payloads. Polling every two seconds, focus, visibility, and pageshow checks reread authoritative storage; browser throttling can delay these reads. Missing or failed notifications do not affect write correctness. Secondary tabs show committed content read-only. An ownership or revision conflict retains the draft and a committed snapshot separately; there is no automatic merge or replacement.
+
+The save-session API owns draft preservation. After downloading a conflict draft, the author can explicitly switch to the saved version; the old draft also remains in that session's recovery envelope. Internal navigation offers Stay, Save and continue, or Download draft and continue. Canceling a pending save-and-continue invalidates that navigation request. Native beforeunload warnings supplement this flow and cannot guarantee protection against crashes, forced shutdown, or browser suppression.
+
+The editor has a guarded presentation region. Navigation and recovery controls remain outside it; rendering failures retain the canonical draft, and conversion failures also retain the raw textarea value for recovery. Native dialogs provide modal focus containment, safe initial focus, and return focus to their invoking controls.

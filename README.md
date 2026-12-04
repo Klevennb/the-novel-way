@@ -8,7 +8,11 @@ The Novel Way is being built for writers who want to organize chapters, keep not
 
 The writing screen shows Unsaved, Saving, Saved, and Save failed. Saved means the latest text and its dated word-count activity committed together. Failed saves retain the latest text; use Retry save or Download recovery copy. Closing after Saved and reopening the same browser profile restores the committed chapter. Keep the same origin, browser, and profile: browser storage is not an external backup.
 
-Recovery downloads include the latest in-memory chapter, identities, versions, reporting timezone, and activity. Unsupported stored content opens in recovery mode with its original payload downloadable. Recovery import, full-book backups, rich-text writing, navigation protection, and offline startup remain future tickets. The downloads currently preserve data for recovery; there is no import UI yet.
+Recovery downloads include the latest in-memory chapter, identities, versions, reporting timezone, and activity. Unsupported stored content opens in recovery mode with its original payload downloadable. Recovery import, full-book backups, rich-text writing, and offline startup remain future tickets. The downloads currently preserve data for recovery; there is no import UI yet.
+
+One tab controls editing. Additional tabs are read-only and refresh committed text. Use Take editing control to transfer ownership, or Release editing control after saving. If a closed or crashed tab still owns editing, explicit takeover is available. Ownership and revision checks inside each save prevent stale tabs from overwriting newer work, even when notifications are missed.
+
+Conflicts show the committed chapter and the losing draft separately. Download the draft before explicitly continuing with the saved version; no automatic merge occurs. Internal navigation offers Stay, Save and continue, or Download draft and continue. The editor's recovery/navigation controls remain reachable if its presentation fails. Browser unload warnings are a best-effort supplement: unsaved in-memory writing cannot be guaranteed to survive every crash or forced shutdown.
 
 ## For writers and curious users
 

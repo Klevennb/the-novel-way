@@ -7,12 +7,15 @@ import {
   type WritingRepository,
 } from "./writing-book";
 import { openWritingBook } from "./writing-validation";
+import { WritingConflictError } from "./writing-control";
 
 export type SaveStatus = "saved" | "unsaved" | "saving" | "failed";
 export interface WritingState {
   status: SaveStatus;
   book: WritingBook;
   error?: string;
+  access: "editable" | "read-only";
+  conflict?: SavedWritingBook;
 }
 
 export class WritingSession {
@@ -21,18 +24,24 @@ export class WritingSession {
   private readonly queue: WritingBook[] = [];
   private running?: Promise<void>;
   private readonly listeners = new Set<() => void>();
+  private readonly recoveredDrafts: WritingBook[] = [];
 
   constructor(
     saved: SavedWritingBook,
     private readonly repository: WritingRepository,
     private readonly ports: WritingPorts,
+    editable = true,
   ) {
     if (openWritingBook(saved).kind !== "editable")
       throw new Error(
         "This book cannot be edited safely. Preserve a recovery copy before continuing.",
       );
     this.revision = saved.revision;
-    this.current = { status: "saved", book: structuredClone(saved.book) };
+    this.current = {
+      status: "saved",
+      book: structuredClone(saved.book),
+      access: editable ? "editable" : "read-only",
+    };
   }
   get state(): WritingState {
     return structuredClone(this.current);
@@ -46,6 +55,7 @@ export class WritingSession {
     this.listeners.forEach((listener) => listener());
   }
   edit(text: string): void {
+    if (this.current.access !== "editable" || this.current.conflict) return;
     if (text === chapterText(this.current.book)) return;
     const book = editWritingBook(this.current.book, text, this.ports);
     this.queue.push(book);
@@ -62,8 +72,10 @@ export class WritingSession {
   }
   flush(): Promise<void> {
     if (this.running) return this.running;
+    if (this.current.access !== "editable" || this.current.conflict)
+      return Promise.resolve();
     if (!this.queue.length) return Promise.resolve();
-    this.publish({ status: "saving", book: this.current.book });
+    this.publish({ ...this.current, status: "saving", error: undefined });
     this.running = this.drain().finally(() => {
       this.running = undefined;
     });
@@ -72,21 +84,83 @@ export class WritingSession {
   private async drain(): Promise<void> {
     try {
       while (this.queue.length) {
+        if (this.current.access !== "editable" || this.current.conflict) return;
         const next = this.queue[0];
         if (!next) break;
         const saved = await this.repository.save(this.revision, next);
         this.revision = saved.revision;
         this.queue.shift();
       }
-      this.publish({ status: "saved", book: this.current.book });
+      if (!this.current.conflict)
+        this.publish({ ...this.current, status: "saved", error: undefined });
     } catch (error) {
       this.publish({
+        ...this.current,
         status: "failed",
         book: this.current.book,
+        ...(error instanceof WritingConflictError
+          ? {
+              access: "read-only" as const,
+              conflict: structuredClone(error.committed),
+            }
+          : {}),
         error:
           error instanceof Error ? error.message : "Storage is unavailable.",
       });
     }
+  }
+  observe(saved: SavedWritingBook, editable: boolean): void {
+    if (openWritingBook(saved).kind !== "editable") {
+      this.pause(
+        "The committed book needs recovery. Your current draft is preserved.",
+      );
+      return;
+    }
+    if (
+      this.current.status !== "saved" ||
+      this.queue.length ||
+      this.current.conflict
+    ) {
+      if (!editable)
+        this.publish({
+          ...this.current,
+          access: "read-only",
+          status: "failed",
+          conflict: structuredClone(saved),
+          error:
+            "Editing control or the saved revision changed. Recover your draft before continuing.",
+        });
+      else if (!this.current.conflict && this.current.access !== "editable")
+        this.publish({ ...this.current, access: "editable" });
+      return;
+    }
+    this.revision = saved.revision;
+    this.publish({
+      status: "saved",
+      book: structuredClone(saved.book),
+      access: editable ? "editable" : "read-only",
+    });
+  }
+  pause(error: string): void {
+    this.publish({
+      ...this.current,
+      access: "read-only",
+      error,
+      status: this.current.status === "saved" ? "saved" : "failed",
+    });
+  }
+  useCommittedAfterRecovery(): boolean {
+    const committed = this.current.conflict;
+    if (!committed || this.running) return false;
+    this.recoveredDrafts.push(structuredClone(this.current.book));
+    this.queue.length = 0;
+    this.revision = committed.revision;
+    this.publish({
+      status: "saved",
+      access: "read-only",
+      book: structuredClone(committed.book),
+    });
+    return true;
   }
   recoveryDownload(): string {
     return JSON.stringify(
@@ -95,6 +169,8 @@ export class WritingSession {
         formatVersion: 1,
         committedRevision: this.revision,
         book: this.current.book,
+        committed: this.current.conflict,
+        recoveredDrafts: this.recoveredDrafts,
       },
       null,
       2,

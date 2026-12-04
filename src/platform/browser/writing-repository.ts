@@ -1,25 +1,29 @@
-import Dexie, { type EntityTable } from "dexie";
 import {
   savedWritingBookSchema,
   type SavedWritingBook,
   type WritingBook,
-  type WritingRepository,
+  WritingConflictError,
+  type ControlledWritingRepository,
+  type ControlExpectation,
+  type WritingObservation,
 } from "../../features/book";
-
-export const WRITING_DATABASE_VERSION = 1;
-export const WRITING_DATABASE_NAME = "the-novel-way-writing";
-class WritingDatabase extends Dexie {
-  declare books: EntityTable<{ id: string; payload: unknown }, "id">;
-  constructor(name: string) {
-    super(name);
-    this.version(WRITING_DATABASE_VERSION).stores({ books: "id" });
-  }
-}
+import {
+  WritingDatabase,
+  WRITING_DATABASE_NAME,
+  expectationSchema,
+} from "./writing-database";
+import { publishWritingChange } from "./writing-signals";
+export {
+  WRITING_DATABASE_NAME,
+  WRITING_DATABASE_VERSION,
+} from "./writing-database";
 
 // A single snapshot row makes content, activity, metadata and revision atomic.
 // This database is separate from disposable phase-0 experiment databases.
-export class BrowserWritingRepository implements WritingRepository {
+export class BrowserWritingRepository implements ControlledWritingRepository {
   private readonly db: WritingDatabase;
+  readonly ownerId = crypto.randomUUID();
+  private generation?: number;
   constructor(
     name = WRITING_DATABASE_NAME,
     private readonly afterWrite?: () => void,
@@ -39,15 +43,22 @@ export class BrowserWritingRepository implements WritingRepository {
       )
     )
       throw new Error("A new book must start with an empty chapter.");
-    return this.db.transaction("rw", this.db.books, async () => {
+    const result = await this.db.transaction("rw", this.db.tables, async () => {
       if (await this.db.books.get("active"))
         throw new Error(
           "A book already exists. Reopen it to continue writing.",
         );
       await this.db.books.add({ id: "active", payload: saved });
+      await this.db.control.put({
+        id: "active",
+        payload: { owner: this.ownerId, generation: 1 },
+      });
       this.afterWrite?.();
       return saved;
     });
+    this.generation = 1;
+    publishWritingChange(this.db.name);
+    return result;
   }
   async save(
     expectedRevision: number,
@@ -55,14 +66,16 @@ export class BrowserWritingRepository implements WritingRepository {
   ): Promise<SavedWritingBook> {
     const incoming = this.validate({ revision: expectedRevision + 1, book });
     const candidate = incoming.book;
-    return this.db.transaction("rw", this.db.books, async () => {
+    const generation = this.generation;
+    const result = await this.db.transaction("rw", this.db.tables, async () => {
       const current = this.validate(await this.load());
+      const control = await this.db.readControl();
+      if (control.owner !== this.ownerId || control.generation !== generation)
+        throw new WritingConflictError("ownership", current);
       if (JSON.stringify(current.book) === JSON.stringify(candidate))
         return current;
       if (current.revision !== expectedRevision)
-        throw new Error(
-          "The saved book changed in another session. Download your recovery copy before reopening.",
-        );
+        throw new WritingConflictError("revision", current);
       if (
         candidate.id !== current.book.id ||
         candidate.chapter.id !== current.book.chapter.id ||
@@ -84,6 +97,54 @@ export class BrowserWritingRepository implements WritingRepository {
       this.afterWrite?.();
       return incoming;
     });
+    publishWritingChange(this.db.name);
+    return result;
+  }
+  async inspect(): Promise<WritingObservation> {
+    return this.db.transaction("r", this.db.tables, async () => ({
+      raw: await this.load(),
+      control: await this.db.readControl(),
+    }));
+  }
+  async claim(expected: ControlExpectation): Promise<WritingObservation> {
+    const baseline = expectationSchema.parse(expected);
+    const result = await this.db.transaction("rw", this.db.tables, async () => {
+      const saved = this.validate(await this.load());
+      const current = await this.db.readControl();
+      if (saved.revision !== baseline.revision)
+        throw new WritingConflictError("revision", saved);
+      if (
+        current.owner !== baseline.control.owner ||
+        current.generation !== baseline.control.generation
+      )
+        throw new WritingConflictError("ownership", saved);
+      if (current.generation === Number.MAX_SAFE_INTEGER)
+        throw new Error(
+          "Editing control limit reached. Download a recovery copy before continuing.",
+        );
+      const control = {
+        owner: this.ownerId,
+        generation: current.generation + 1,
+      };
+      await this.db.control.put({ id: "active", payload: control });
+      return { raw: saved, control };
+    });
+    this.generation = result.control.generation;
+    publishWritingChange(this.db.name);
+    return result;
+  }
+  async release(): Promise<void> {
+    const generation = this.generation;
+    await this.db.transaction("rw", this.db.control, async () => {
+      const control = await this.db.readControl();
+      if (control.owner === this.ownerId && control.generation === generation)
+        await this.db.control.put({
+          id: "active",
+          payload: { ...control, owner: null },
+        });
+    });
+    this.generation = undefined;
+    publishWritingChange(this.db.name);
   }
   private validate(raw: unknown): SavedWritingBook {
     const parsed = savedWritingBookSchema.safeParse(raw);

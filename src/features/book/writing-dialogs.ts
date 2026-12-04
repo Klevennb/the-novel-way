@@ -1,0 +1,115 @@
+import type { EditingWorkspace } from "./editing-workspace";
+
+export interface WritingActions {
+  hasUnsafeWork(): boolean;
+  recover(): void;
+  navigate(href: string): void;
+  showError(error: unknown): void;
+}
+
+export function mountWritingDialogs(
+  root: HTMLElement,
+  workspace: EditingWorkspace,
+  actions: WritingActions,
+) {
+  const navigation = document.createElement("dialog");
+  navigation.setAttribute("aria-labelledby", "navigation-title");
+  navigation.innerHTML = `<h2 id="navigation-title">Keep your writing before leaving</h2><p>Your draft has not been safely committed. Stay here, save it, or download a recovery copy before continuing.</p><p class="dialog-message" aria-live="polite"></p><button data-stay autofocus>Stay here</button><button data-save>Save and continue</button><button data-recover>Download draft and continue</button>`;
+  const takeover = document.createElement("dialog");
+  takeover.setAttribute("aria-labelledby", "takeover-title");
+  takeover.innerHTML = `<h2 id="takeover-title">Take editing control</h2><p>This will make the current owner read-only. Its unsaved draft will remain available there for explicit recovery. The latest owner and revision must still match.</p><p class="dialog-message" aria-live="polite"></p><button data-cancel autofocus>Cancel</button><button data-take>Take control</button>`;
+  root.append(navigation, takeover);
+  let returnFocus: HTMLElement | undefined;
+  let destination = "/";
+  let navigationRequest = 0;
+  let takingControl = false;
+  const restoreFocus = () => {
+    if (returnFocus?.isConnected) returnFocus.focus();
+  };
+  navigation.addEventListener("close", () => {
+    ++navigationRequest;
+    const save = navigation.querySelector<HTMLButtonElement>("[data-save]");
+    if (save) save.disabled = false;
+    restoreFocus();
+  });
+  takeover.addEventListener("close", restoreFocus);
+  takeover.addEventListener("cancel", (event) => {
+    if (takingControl) event.preventDefault();
+  });
+  navigation
+    .querySelector("[data-stay]")
+    ?.addEventListener("click", () => navigation.close());
+  takeover
+    .querySelector("[data-cancel]")
+    ?.addEventListener("click", () => takeover.close());
+  navigation.querySelector("[data-recover]")?.addEventListener("click", () => {
+    try {
+      actions.recover();
+      actions.navigate(destination);
+    } catch (error) {
+      actions.showError(error);
+    }
+  });
+  navigation
+    .querySelector<HTMLButtonElement>("[data-save]")
+    ?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      if (!(button instanceof HTMLButtonElement)) return;
+      button.disabled = true;
+      const request = navigationRequest;
+      await workspace.session.flush();
+      if (!navigation.open || request !== navigationRequest) return;
+      if (!actions.hasUnsafeWork()) actions.navigate(destination);
+      else {
+        const message = navigation.querySelector(".dialog-message");
+        if (message)
+          message.textContent =
+            "Saving could not finish safely. Stay here or download your draft to continue.";
+        button.disabled = false;
+        navigation.querySelector<HTMLButtonElement>("[data-stay]")?.focus();
+      }
+    });
+  takeover
+    .querySelector<HTMLButtonElement>("[data-take]")
+    ?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      if (!(button instanceof HTMLButtonElement)) return;
+      button.disabled = true;
+      takingControl = true;
+      const cancel = takeover.querySelector<HTMLButtonElement>("[data-cancel]");
+      if (cancel) cancel.disabled = true;
+      await workspace.takeControl();
+      takingControl = false;
+      if (cancel) cancel.disabled = false;
+      button.disabled = false;
+      if (workspace.session.state.access === "editable") {
+        takeover.close();
+        root.querySelector<HTMLTextAreaElement>("#chapter-text")?.focus();
+      } else {
+        const message = takeover.querySelector(".dialog-message");
+        if (message)
+          message.textContent =
+            workspace.session.state.error ??
+            "Recover your draft before taking control.";
+      }
+    });
+  return {
+    navigationOpen: () => navigation.open || takeover.open,
+    navigate(href: string, trigger: HTMLElement) {
+      if (!actions.hasUnsafeWork()) {
+        actions.navigate(href);
+        return;
+      }
+      destination = href;
+      ++navigationRequest;
+      returnFocus = trigger;
+      navigation.showModal();
+      navigation.querySelector<HTMLButtonElement>("[data-stay]")?.focus();
+    },
+    takeover(trigger: HTMLElement) {
+      returnFocus = trigger;
+      takeover.showModal();
+      takeover.querySelector<HTMLButtonElement>("[data-cancel]")?.focus();
+    },
+  };
+}
