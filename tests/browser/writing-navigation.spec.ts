@@ -1,5 +1,150 @@
 import { test, expect } from "./fixtures";
 
+test("a cached-page resume event restores draft navigation protection", async ({
+  page,
+}) => {
+  await page.goto("/writing.html");
+  await expect(page.getByRole("button", { name: "Create book" })).toBeVisible();
+  await page.evaluate(async () => {
+    const repoPath = "/src/platform/browser/writing-repository.ts";
+    const bookPath = "/src/features/book/index.ts";
+    const lifecyclePath = "/src/platform/browser/writing-lifecycle.ts";
+    const {
+      BrowserWritingRepository,
+    }: typeof import("../../src/platform/browser/writing-repository") =
+      await import(repoPath);
+    const {
+      EditingWorkspace,
+      createWritingBook,
+      mountWritingView,
+    }: typeof import("../../src/features/book") = await import(bookPath);
+    const {
+      protectWritingLifecycle,
+    }: typeof import("../../src/platform/browser/writing-lifecycle") =
+      await import(lifecyclePath);
+    const repository = new BrowserWritingRepository(
+      `resume-${crypto.randomUUID()}`,
+    );
+    const ports = {
+      id: () => crypto.randomUUID(),
+      now: () => "2026-12-04T12:00:00.000Z",
+    };
+    await repository.create(createWritingBook("UTC", ports));
+    const workspace = await EditingWorkspace.open(repository, ports);
+    const root = document.querySelector<HTMLElement>("#app");
+    if (!root) throw new Error("Missing root");
+    // Keep the page alive at the navigation port, then deliver the persisted
+    // pageshow event. This does not depend on test-browser BFCache eligibility.
+    const view = mountWritingView(root, workspace, {
+      download: () => {},
+      navigate: () => {},
+    });
+    protectWritingLifecycle(workspace, view);
+    root.querySelector<HTMLAnchorElement>("nav a")?.click();
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
+    workspace.session.edit("Recovered cached-page draft");
+  });
+  await page.getByRole("link", { name: "Open experiments" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Keep your writing before leaving" }),
+  ).toBeVisible();
+});
+
+test("canceling browser navigation restores protection for later unsaved writing", async ({
+  page,
+}) => {
+  await page.goto("/writing.html");
+  await page.getByRole("button", { name: "Create book" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.evaluate(() =>
+    window.addEventListener(
+      "beforeunload",
+      (event) => {
+        event.preventDefault();
+        event.returnValue = "";
+      },
+      { once: true },
+    ),
+  );
+  const prompted = page.waitForEvent("dialog", { timeout: 10000 });
+  const navigating = page
+    .getByRole("link", { name: "Open experiments" })
+    .click();
+  await (await prompted).dismiss();
+  await navigating;
+  await page.evaluate(() => {
+    const original = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (
+      ...args: Parameters<IDBObjectStore["put"]>
+    ) {
+      if (this.name === "books")
+        throw new DOMException("Storage full", "QuotaExceededError");
+      return original.apply(this, args);
+    };
+  });
+  await page
+    .getByRole("textbox", { name: "Chapter text", exact: true })
+    .fill("Protected after canceling navigation");
+  await expect(page.getByRole("status")).toHaveText("Save failed");
+  await page.getByRole("link", { name: "Open experiments" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Keep your writing before leaving" }),
+  ).toBeVisible();
+});
+
+test("save-and-continue navigation failures reach the recovery boundary", async ({
+  page,
+}) => {
+  await page.goto("/writing.html");
+  await expect(page.getByRole("button", { name: "Create book" })).toBeVisible();
+  await page.evaluate(async () => {
+    const repoPath = "/src/platform/browser/writing-repository.ts";
+    const bookPath = "/src/features/book/index.ts";
+    const {
+      BrowserWritingRepository,
+    }: typeof import("../../src/platform/browser/writing-repository") =
+      await import(repoPath);
+    const {
+      EditingWorkspace,
+      createWritingBook,
+      mountWritingView,
+    }: typeof import("../../src/features/book") = await import(bookPath);
+    const repository = new BrowserWritingRepository(
+      `navigation-failure-${crypto.randomUUID()}`,
+    );
+    const ports = {
+      id: () => crypto.randomUUID(),
+      now: () => "2026-12-04T12:00:00.000Z",
+    };
+    await repository.create(createWritingBook("UTC", ports));
+    const workspace = await EditingWorkspace.open(repository, ports);
+    const root = document.querySelector<HTMLElement>("#app");
+    if (!root) throw new Error("Missing app root");
+    mountWritingView(root, workspace, {
+      download: () => {},
+      navigate: () => {
+        throw new Error("Navigation unavailable");
+      },
+    });
+  });
+  await page
+    .getByRole("textbox", { name: "Chapter text", exact: true })
+    .fill("Committed before navigation error");
+  await page.evaluate(() =>
+    document.querySelector<HTMLAnchorElement>("nav a")?.click(),
+  );
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(
+    page.getByRole("heading", { name: "The editor could not be displayed" }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download recovery copy", exact: true }),
+  ).toBeFocused();
+});
+
 test("browser unload warnings retain failed drafts when the author cancels leaving", async ({
   page,
 }) => {

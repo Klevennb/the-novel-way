@@ -51,29 +51,48 @@ test("secondary sessions refresh committed content but never replace a losing dr
   expect(loser.recoveryDownload()).toContain("Losing draft");
 });
 
-test("an authoritative save conflict exposes the committed book without discarding the draft", async () => {
-  const { ports, saved, repository } = fixture();
-  const remote = { ...saved, revision: 1 };
-  const session = new WritingSession(
-    saved,
-    {
-      ...repository,
-      save: async () => {
-        throw new WritingConflictError("ownership", remote);
+test.each(["ownership", "revision"] as const)(
+  "an authoritative %s conflict exposes the committed book without discarding the draft",
+  async (reason) => {
+    const { ports, saved, repository } = fixture();
+    const remote = { ...saved, revision: 1 };
+    const session = new WritingSession(
+      saved,
+      {
+        ...repository,
+        save: async () => {
+          throw new WritingConflictError(reason, remote);
+        },
       },
-    },
-    ports,
+      ports,
+    );
+    session.edit("Keep this draft");
+    await session.flush();
+    expect(session.state).toMatchObject({
+      access: "read-only",
+      status: "failed",
+      conflict: remote,
+    });
+    expect(chapterText(session.state.book)).toBe("Keep this draft");
+    await session.flush();
+    expect(session.state.conflict).toEqual(remote);
+  },
+);
+
+test("unsupported remote content pauses writing without replacing the local draft", () => {
+  const { ports, saved, repository } = fixture();
+  const session = new WritingSession(saved, repository, ports);
+  session.edit("Retain this local draft");
+  session.observe(
+    { ...saved, book: { ...saved.book, reportingTimeZone: "invalid" } },
+    false,
   );
-  session.edit("Keep this draft");
-  await session.flush();
   expect(session.state).toMatchObject({
     access: "read-only",
     status: "failed",
-    conflict: remote,
+    error: expect.stringContaining("recovery"),
   });
-  expect(chapterText(session.state.book)).toBe("Keep this draft");
-  await session.flush();
-  expect(session.state.conflict).toEqual(remote);
+  expect(session.recoveryDownload()).toContain("Retain this local draft");
 });
 
 test("workspace claims unowned books, refreshes readers, and refuses to take over a retained draft", async () => {

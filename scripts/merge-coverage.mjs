@@ -28,7 +28,7 @@ for (const file of collected) {
     if (url.searchParams.has("worker")) continue;
     const filename = path.resolve(decodeURIComponent(url.pathname).slice(1));
     if (
-      /[/\\]features[/\\](book[/\\]writing-(book|session|validation)|manuscript[/\\]word-count)\.ts$/.test(
+      /[/\\]features[/\\](book[/\\](writing-(book|session|validation|control)|editing-workspace)|manuscript[/\\]word-count)\.ts$/.test(
         filename,
       ) &&
       unitCoverage.files().includes(filename)

@@ -9,6 +9,7 @@ export interface WritingDownloads {
 }
 export interface WritingView {
   hasUnsafeWork(): boolean;
+  resume(): void;
   dispose(): void;
 }
 
@@ -217,6 +218,9 @@ export function mountWritingView(
   buildEditor();
   return {
     hasUnsafeWork,
+    resume: () => {
+      leaving = false;
+    },
     dispose: () => {
       clearTimeout(timer);
       unsubscribe();

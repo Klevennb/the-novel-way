@@ -45,6 +45,7 @@ export function mountWritingDialogs(
   navigation.querySelector("[data-recover]")?.addEventListener("click", () => {
     try {
       actions.recover();
+      navigation.close();
       actions.navigate(destination);
     } catch (error) {
       actions.showError(error);
@@ -57,16 +58,25 @@ export function mountWritingDialogs(
       if (!(button instanceof HTMLButtonElement)) return;
       button.disabled = true;
       const request = navigationRequest;
-      await workspace.session.flush();
-      if (!navigation.open || request !== navigationRequest) return;
-      if (!actions.hasUnsafeWork()) actions.navigate(destination);
-      else {
-        const message = navigation.querySelector(".dialog-message");
-        if (message)
-          message.textContent =
-            "Saving could not finish safely. Stay here or download your draft to continue.";
+      try {
+        await workspace.session.flush();
+        if (!navigation.open || request !== navigationRequest) return;
+        if (!actions.hasUnsafeWork()) {
+          navigation.close();
+          actions.navigate(destination);
+        } else {
+          const message = navigation.querySelector(".dialog-message");
+          if (message)
+            message.textContent =
+              "Saving could not finish safely. Stay here or download your draft to continue.";
+          navigation.querySelector<HTMLButtonElement>("[data-stay]")?.focus();
+        }
+      } catch (error) {
+        returnFocus = undefined;
+        navigation.close();
+        actions.showError(error);
+      } finally {
         button.disabled = false;
-        navigation.querySelector<HTMLButtonElement>("[data-stay]")?.focus();
       }
     });
   takeover
@@ -78,19 +88,26 @@ export function mountWritingDialogs(
       takingControl = true;
       const cancel = takeover.querySelector<HTMLButtonElement>("[data-cancel]");
       if (cancel) cancel.disabled = true;
-      await workspace.takeControl();
-      takingControl = false;
-      if (cancel) cancel.disabled = false;
-      button.disabled = false;
-      if (workspace.session.state.access === "editable") {
+      try {
+        await workspace.takeControl();
+        if (workspace.session.state.access === "editable") {
+          takeover.close();
+          root.querySelector<HTMLTextAreaElement>("#chapter-text")?.focus();
+        } else {
+          const message = takeover.querySelector(".dialog-message");
+          if (message)
+            message.textContent =
+              workspace.session.state.error ??
+              "Recover your draft before taking control.";
+        }
+      } catch (error) {
+        returnFocus = undefined;
         takeover.close();
-        root.querySelector<HTMLTextAreaElement>("#chapter-text")?.focus();
-      } else {
-        const message = takeover.querySelector(".dialog-message");
-        if (message)
-          message.textContent =
-            workspace.session.state.error ??
-            "Recover your draft before taking control.";
+        actions.showError(error);
+      } finally {
+        takingControl = false;
+        if (cancel) cancel.disabled = false;
+        button.disabled = false;
       }
     });
   return {

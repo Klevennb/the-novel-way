@@ -5,7 +5,11 @@ export function protectWritingLifecycle(
   view: WritingView,
 ): () => void {
   const warn = (event: BeforeUnloadEvent) => {
-    if (!view.hasUnsafeWork()) return;
+    const unsafe = view.hasUnsafeWork();
+    // A deliberate navigation permit applies to this unload attempt only.
+    // Another listener/browser may cancel it, leaving this page alive.
+    view.resume();
+    if (!unsafe) return;
     event.preventDefault();
     event.returnValue = "";
   };
@@ -16,6 +20,7 @@ export function protectWritingLifecycle(
     if (!view.hasUnsafeWork()) void workspace.release();
   };
   const resume = () => {
+    view.resume();
     void workspace.refresh();
   };
   window.addEventListener("beforeunload", warn);

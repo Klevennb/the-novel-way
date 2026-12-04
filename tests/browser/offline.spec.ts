@@ -10,21 +10,43 @@ test("the loaded writing app commits canonical prose and activity without a netw
   await expect(
     page.getByRole("textbox", { name: "Chapter text" }),
   ).toBeVisible();
+  const second = await context.newPage();
+  await second.goto("/writing.html");
+  await expect(
+    second.getByRole("textbox", { name: "Chapter text", exact: true }),
+  ).not.toBeEditable();
   await context.setOffline(true);
   await page
     .getByRole("textbox", { name: "Chapter text" })
     .fill("Writing while offline.");
   await expect(page.getByRole("status")).toHaveText("Saved");
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download recovery copy" }).click();
+  await expect(
+    second.getByRole("textbox", { name: "Chapter text", exact: true }),
+  ).toHaveValue("Writing while offline.");
+  await second
+    .getByRole("button", { name: "Take editing control", exact: true })
+    .click();
+  await second
+    .getByRole("button", { name: "Take control", exact: true })
+    .click();
+  await expect(
+    page.getByRole("textbox", { name: "Chapter text", exact: true }),
+  ).not.toBeEditable();
+  await second
+    .getByRole("textbox", { name: "Chapter text", exact: true })
+    .fill("Writing with offline ownership.");
+  await expect(second.getByRole("status")).toHaveText("Saved");
+  const download = second.waitForEvent("download");
+  await second.getByRole("button", { name: "Download recovery copy" }).click();
   expect((await download).suggestedFilename()).toBe(
     "the-novel-way-recovery.json",
   );
   await context.setOffline(false);
-  await page.reload();
-  await expect(page.getByRole("textbox", { name: "Chapter text" })).toHaveValue(
-    "Writing while offline.",
-  );
+  await second.reload();
+  await expect(
+    second.getByRole("textbox", { name: "Chapter text" }),
+  ).toHaveValue("Writing with offline ownership.");
+  await second.close();
 });
 
 test("the loaded production harness generates and reads a PDF and saves a fixture offline", async ({
