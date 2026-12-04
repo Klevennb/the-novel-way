@@ -13,7 +13,7 @@
     "coverage:merge": "node scripts/merge-coverage.mjs",
     "test:browser": "node scripts/browser-tests.mjs",
     "test:offline": "node scripts/browser-tests.mjs --offline",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-boundaries.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

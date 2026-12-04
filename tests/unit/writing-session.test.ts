@@ -1,0 +1,262 @@
+import { expect, test } from "vitest";
+import {
+  createWritingBook,
+  WritingSession,
+  openWritingBook,
+  reportingDate,
+  type WritingRepository,
+  type SavedWritingBook,
+} from "../../src/features/book";
+
+function fixture() {
+  let sequence = 0;
+  const ports = {
+    id: () => `id-${++sequence}`,
+    now: () => "2026-12-04T05:59:59.000Z",
+  };
+  let saved: SavedWritingBook = {
+    revision: 0,
+    book: createWritingBook("America/Chicago", ports),
+  };
+  const repository: WritingRepository = {
+    load: async () => structuredClone(saved),
+    create: async (book) => (saved = { revision: 0, book }),
+    save: async (revision, book) => {
+      if (revision !== saved.revision) throw new Error("Revision conflict");
+      saved = structuredClone({ revision: revision + 1, book });
+      return saved;
+    },
+  };
+  return { ports, repository, saved };
+}
+
+test("creates stable identities and commits text and dated activity together", async () => {
+  const { ports, repository, saved } = fixture();
+  expect(saved.book.chapter.id).not.toBe(saved.book.id);
+  expect(saved.book).toMatchObject({
+    schemaVersion: 1,
+    countVersion: 1,
+    reportingTimeZone: "America/Chicago",
+    chapter: { document: { version: 1 } },
+  });
+  const session = new WritingSession(saved, repository, ports);
+  expect(session.state.status).toBe("saved");
+  session.edit("A first chapter");
+  expect(session.state.status).toBe("unsaved");
+  const flushing = session.flush();
+  expect(session.state.status).toBe("saving");
+  await flushing;
+  expect(session.state.status).toBe("saved");
+  expect(await repository.load()).toMatchObject({
+    revision: 1,
+    book: {
+      activity: [
+        {
+          chapterId: saved.book.chapter.id,
+          date: "2026-12-03",
+          before: 0,
+          after: 3,
+          countVersion: 1,
+        },
+      ],
+    },
+  });
+  expect(session.state.book.chapter.document.blocks).toMatchObject([
+    { runs: [{ text: "A first chapter" }] },
+  ]);
+});
+
+test("preserves unsupported stored data for recovery and rejects inconsistent activity", () => {
+  const { saved } = fixture();
+  expect(openWritingBook(saved)).toMatchObject({ kind: "editable" });
+  const future = {
+    ...saved,
+    book: {
+      ...saved.book,
+      chapter: {
+        ...saved.book.chapter,
+        document: {
+          version: 99,
+          blocks: [{ kind: "future", text: "Keep me" }],
+        },
+      },
+    },
+  };
+  expect(openWritingBook(future)).toEqual({ kind: "recovery", raw: future });
+  expect(openWritingBook(null)).toEqual({ kind: "empty" });
+  expect(
+    openWritingBook({
+      ...saved,
+      book: { ...saved.book, reportingTimeZone: "invalid" },
+    }),
+  ).toMatchObject({ kind: "recovery" });
+  expect(
+    openWritingBook({
+      ...saved,
+      book: {
+        ...saved.book,
+        activity: [
+          {
+            id: "op",
+            chapterId: "other",
+            before: 0,
+            after: 5,
+            occurredAt: "2026-12-04T05:59:59.000Z",
+            date: "2026-12-04",
+            countVersion: 1,
+          },
+        ],
+      },
+    }),
+  ).toMatchObject({ kind: "recovery" });
+});
+
+test("serializes edits across midnight, retaining the latest buffer and original dates after failure", async () => {
+  const { ports, repository, saved } = fixture();
+  let instant = "2026-12-04T05:59:59.000Z";
+  let release = () => {};
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let fail = true;
+  const boundary: WritingRepository = {
+    ...repository,
+    save: async (revision, book) => {
+      await blocked;
+      if (fail) throw new Error("Disk full");
+      return repository.save(revision, book);
+    },
+  };
+  const session = new WritingSession(saved, boundary, {
+    ...ports,
+    now: () => instant,
+  });
+  const statuses: string[] = [];
+  const unsubscribe = session.subscribe(() =>
+    statuses.push(session.state.status),
+  );
+  session.edit("one");
+  const first = session.flush();
+  expect(session.flush()).toBe(first);
+  instant = "2026-12-04T06:00:01.000Z";
+  session.edit("one two");
+  release();
+  await first;
+  expect(session.state).toMatchObject({ status: "failed", error: "Disk full" });
+  session.edit("one two three");
+  expect(session.state.status).toBe("failed");
+  expect(JSON.parse(session.recoveryDownload())).toMatchObject({
+    committedRevision: 0,
+    book: {
+      activity: [
+        { date: "2026-12-03", before: 0, after: 1 },
+        { date: "2026-12-04", before: 1, after: 2 },
+        { date: "2026-12-04", before: 2, after: 3 },
+      ],
+    },
+  });
+  expect(await repository.load()).toEqual(saved);
+  fail = false;
+  await session.flush();
+  expect(await repository.load()).toMatchObject({
+    revision: 3,
+    book: { activity: [{ after: 1 }, { after: 2 }, { after: 3 }] },
+  });
+  expect(session.state.status).toBe("saved");
+  session.edit("one two three");
+  await session.flush();
+  expect(statuses).toEqual([
+    "unsaved",
+    "saving",
+    "saving",
+    "failed",
+    "failed",
+    "saving",
+    "saved",
+  ]);
+  unsubscribe();
+  const copy = session.state;
+  copy.book.title = "mutated";
+  expect(session.state.book.title).toBe("My book");
+});
+
+test("refuses a session that would strip unsupported content or has an invalid timezone", () => {
+  const { ports, repository, saved } = fixture();
+  expect(
+    () =>
+      new WritingSession(
+        { ...saved, book: { ...saved.book, reportingTimeZone: "invalid" } },
+        repository,
+        ports,
+      ),
+  ).toThrow();
+  expect(
+    () =>
+      new WritingSession(
+        {
+          ...saved,
+          book: {
+            ...saved.book,
+            chapter: {
+              ...saved.book.chapter,
+              document: {
+                version: 1,
+                blocks: [{ id: "scene", kind: "scene-break" }],
+              },
+            },
+          },
+        },
+        repository,
+        ports,
+      ),
+  ).toThrow();
+});
+
+test("activity validates identities, dates, count continuity, and deletion without counting metadata", async () => {
+  const { ports, repository, saved } = fixture();
+  const session = new WritingSession(saved, repository, ports);
+  session.edit("first\nsecond");
+  session.edit("");
+  await session.flush();
+  const current = { revision: 2, book: session.state.book };
+  expect(openWritingBook(current).kind).toBe("editable");
+  expect(
+    current.book.activity.map(({ before, after }) => ({ before, after })),
+  ).toEqual([
+    { before: 0, after: 2 },
+    { before: 2, after: 0 },
+  ]);
+  expect(new Set(current.book.activity.map(({ id }) => id)).size).toBe(2);
+  const first = current.book.activity[0];
+  const last = current.book.activity[1];
+  if (!first || !last) throw new Error("Missing activity");
+  for (const book of [
+    { ...current.book, reportingTimeZone: "invalid" },
+    { ...current.book, activity: [first, { ...last, id: first.id }] },
+    { ...current.book, activity: [first, { ...last, date: "2026-12-04" }] },
+    { ...current.book, activity: [first, { ...last, before: 0 }] },
+    { ...current.book, activity: [first, { ...last, chapterId: "unknown" }] },
+  ])
+    expect(openWritingBook({ revision: 2, book }).kind).toBe("recovery");
+  expect(reportingDate("2026-03-08T07:59:59.000Z", "America/Chicago")).toBe(
+    "2026-03-08",
+  );
+  expect(reportingDate("2026-12-03T12:00:00.000Z", "Pacific/Auckland")).toBe(
+    "2026-12-04",
+  );
+});
+
+test("storage errors without Error objects still produce an actionable failed state", async () => {
+  const { ports, repository, saved } = fixture();
+  const session = new WritingSession(
+    saved,
+    { ...repository, save: () => Promise.reject("unavailable") },
+    ports,
+  );
+  session.edit("Do not lose this");
+  await session.flush();
+  expect(session.state).toMatchObject({
+    status: "failed",
+    error: "Storage is unavailable.",
+  });
+});

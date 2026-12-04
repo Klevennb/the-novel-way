@@ -27,6 +27,13 @@ for (const file of collected) {
     // Vite's worker imports are generated constructors, not worker coverage.
     if (url.searchParams.has("worker")) continue;
     const filename = path.resolve(decodeURIComponent(url.pathname).slice(1));
+    if (
+      /[/\\]features[/\\](book[/\\]writing-(book|session|validation)|manuscript[/\\]word-count)\.ts$/.test(
+        filename,
+      ) &&
+      unitCoverage.files().includes(filename)
+    )
+      continue;
     const converter = v8ToIstanbul(filename, 0, { source: entry.source });
     await converter.load();
     converter.applyCoverage(entry.functions);
@@ -41,7 +48,9 @@ for (const file of unitCoverage.files()) {
 }
 const critical = coverageLibrary.createCoverageMap({});
 for (const file of coverage.files()) {
-  if (/[/\\](features[/\\]manuscript|platform[/\\]browser)[/\\]/.test(file))
+  if (
+    /[/\\](features[/\\](manuscript|book)|platform[/\\]browser)[/\\]/.test(file)
+  )
     critical.addFileCoverage(coverage.fileCoverageFor(file));
 }
 await mkdir("coverage/combined", { recursive: true });
@@ -52,6 +61,7 @@ const context = reportLibrary.createContext({
 for (const reporter of ["text", "json", "html", "json-summary"])
   reports.create(reporter).execute(context);
 const summary = critical.getCoverageSummary();
+const overall = coverage.getCoverageSummary();
 console.log(
   "Critical editor/persistence coverage:",
   JSON.stringify(summary.toJSON()),
@@ -59,6 +69,7 @@ console.log(
 if (
   summary.lines.pct < 90 ||
   summary.branches.pct < 80 ||
-  summary.functions.pct < 90
+  summary.functions.pct < 90 ||
+  overall.lines.pct < 80
 )
   process.exitCode = 1;

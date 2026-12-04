@@ -7,6 +7,7 @@ export type { Note, Position } from "./notes";
 export type { EditorCommand } from "./commands";
 export { documentSchema } from "./validation";
 export { notesSchema } from "./notes";
+export { countWords, WORD_COUNT_VERSION } from "./word-count";
 
 export function openEditor(raw: unknown, rawNotes: unknown = []) {
   const parsed = documentSchema.safeParse(raw);

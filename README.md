@@ -4,7 +4,11 @@ A local-first writing and reading workspace for a single book—from the first i
 
 The Novel Way is being built for writers who want to organize chapters, keep notes alongside their prose, and see their work as a readable book. Its design puts preservation of writing first, with core work performed on the author's device rather than through a manuscript-hosting service.
 
-**Current status: early technical preview.** The repository currently contains working experiments for the editor, PDF generation, and browser storage. It is not yet ready for writing or storing a real manuscript. The demonstrations use disposable sample data; editor changes are not connected to production autosave.
+**Current status: early writing preview.** Open `/writing.html` (or the “Open the writing app” link) to create one book and write its first plain-text chapter with local autosave. The original editor, PDF, and storage demonstrations remain at `/` and use disposable sample data.
+
+The writing screen shows Unsaved, Saving, Saved, and Save failed. Saved means the latest text and its dated word-count activity committed together. Failed saves retain the latest text; use Retry save or Download recovery copy. Closing after Saved and reopening the same browser profile restores the committed chapter. Keep the same origin, browser, and profile: browser storage is not an external backup.
+
+Recovery downloads include the latest in-memory chapter, identities, versions, reporting timezone, and activity. Unsupported stored content opens in recovery mode with its original payload downloadable. Recovery import, full-book backups, rich-text writing, navigation protection, and offline startup remain future tickets. The downloads currently preserve data for recovery; there is no import UI yet.
 
 ## For writers and curious users
 
@@ -37,7 +41,7 @@ These are planned product capabilities, not a list of features already available
 
 The experiments run locally in the browser. PDF generation uses bundled fonts and local fixture pictures, without a remote conversion service. The preview does not require an account or provide cloud synchronization.
 
-Offline behavior is tested **after the preview has loaded**. Starting the application while already offline is not implemented. Browser storage is device- and browser-specific, and a finished backup/recovery workflow is still planned.
+Offline behavior is tested **after the preview has loaded**, including writing, saving, and recovery downloads. Starting the application while already offline is not implemented. Browser storage is device- and browser-specific, and a finished backup/restore workflow is still planned.
 
 Current PDF output is untagged and does not claim PDF/UA or screen-reader conformance. The bundled fonts cover the tested Latin, Greek, and Cyrillic characters; unsupported glyphs stop generation with an error.
 
@@ -69,18 +73,20 @@ The build is written to `dist/`. This experimental bundle includes inline worker
 
 The implementation uses strict TypeScript and Vite, with ProseMirror behind a canonical manuscript boundary, Dexie over IndexedDB for transactional storage, and React PDF plus PDF.js for generation and viewing. Zod validates inputs at boundaries. Vitest and Playwright exercise domain behavior and real browser integrations.
 
-| Location                   | Responsibility                                                                         |
-| -------------------------- | -------------------------------------------------------------------------------------- |
-| `src/features/manuscript/` | Canonical content, editor conversion, commands, and note-anchor mapping.               |
-| `src/features/book/`       | Snapshot and repository contracts for the storage experiment.                          |
-| `src/features/print/`      | Print input validation, bundled fonts, worker generation, PDF inspection, and viewing. |
-| `src/platform/browser/`    | IndexedDB persistence, revision checks, and staged restore activation.                 |
-| `experiments/`             | Runnable demonstrations and deterministic sample data.                                 |
-| `tests/unit/`              | Document and anchor behavior tests.                                                    |
-| `tests/browser/`           | Editor, PDF, storage, and offline browser checks.                                      |
-| `docs/`                    | Architecture decisions, data-model plans, measured evidence, and reviews.              |
+| Location                   | Responsibility                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/features/manuscript/` | Canonical content, editor conversion, commands, and note-anchor mapping.                   |
+| `src/features/book/`       | Writing model, validation, save session and screen; separate storage experiment contracts. |
+| `src/features/print/`      | Print input validation, bundled fonts, worker generation, PDF inspection, and viewing.     |
+| `src/platform/browser/`    | IndexedDB persistence, revision checks, and staged restore activation.                     |
+| `experiments/`             | Runnable demonstrations and deterministic sample data.                                     |
+| `tests/unit/`              | Document and anchor behavior tests.                                                        |
+| `tests/browser/`           | Editor, PDF, storage, and offline browser checks.                                          |
+| `docs/`                    | Architecture decisions, data-model plans, measured evidence, and reviews.                  |
 
-The production target is a feature-based modular monolith. Manuscript content remains independent of editor JSON and rendered HTML. A single generated PDF supplies fixed-page viewing, export bytes, and page counts. Storage changes use transactions so related content and metadata commit together.
+The production target is a feature-based modular monolith. Manuscript content remains independent of editor JSON and rendered HTML. A single generated PDF supplies fixed-page viewing, export bytes, and page counts. Storage changes use transactions so related content and metadata commit together. The minimal writing screen uses DOM controls with injected application and file ports; React-based presentation can consume the same session without changing business rules.
+
+Word-count algorithm v1 counts contiguous Unicode letters and numerals, including combining marks. Internal apostrophes and hyphens join words; emoji and punctuation do not count. Unspaced scripts count a contiguous sequence as one word, consistently across browsers rather than depending on installed language dictionaries. Only semantic manuscript text and picture captions count; titles, notes, descriptions and other metadata do not.
 
 ### Testing and quality checks
 
@@ -103,7 +109,7 @@ npm run build
 npm run test:offline
 ```
 
-Run `coverage:merge` immediately after the main browser suite: subsequent browser runs replace `test-results`. The gate requires 90% line/function coverage and 80% branch coverage for the critical editor/storage adapters. It uses Chromium coverage for browser-exercised files and unit coverage for other files, avoiding duplicate instrumentation. Reports appear in `coverage/combined/`.
+Run `coverage:merge` immediately after the main browser suite: subsequent browser runs replace `test-results`. The gate requires 90% line/function coverage and 80% branch coverage for critical manuscript/book/persistence code, plus 80% overall line coverage. It uses unit coverage for the pure writing rules and session, Chromium coverage for browser-exercised adapters, and unit coverage for remaining files, avoiding duplicate instrumentation. Reports appear in `coverage/combined/`. Lint also checks public feature imports, domain/platform boundaries, and runtime dependency cycles.
 
 Firefox runs the same behavioral checks but does not provide Playwright's V8 coverage data. Worker rendering is verified through real PDF artifacts and browser journeys; it is excluded from main-thread coverage. The Chromium suite also exercises native origin-quota failures; both browsers test injected transaction failures and capacity rejection. Large fixture tests allow up to five minutes.
 

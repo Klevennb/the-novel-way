@@ -39,6 +39,10 @@ window.experiments = experiments;
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("Experiment mount is missing.");
+const writingLink = document.createElement("a");
+writingLink.href = "/writing.html";
+writingLink.textContent = "Open the writing app";
+document.body.prepend(writingLink);
 app.innerHTML = `<header><p>THE NOVEL WAY · PHASE 0</p><h1>Content preservation experiments</h1><p>Fixture data only. This is a technical demonstration, not the writing application.</p></header>
 <section><h2>01 · Editor fidelity</h2><p>Edit the fixture and inspect its canonical content and private note anchors.</p><div id="editor"></div><button id="undo">Undo</button> <button id="redo">Redo</button><pre id="editor-result" aria-live="polite"></pre></section>
 <section id="print"><h2>02 · Shared PDF pagination</h2></section>

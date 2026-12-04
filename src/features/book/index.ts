@@ -6,3 +6,15 @@ export type {
   Activity,
   StoredAsset,
 } from "./experiment-contract";
+export { createWritingBook, chapterText, reportingDate } from "./writing-book";
+export type {
+  WritingBook,
+  WritingActivity,
+  WritingRepository,
+  WritingPorts,
+  SavedWritingBook,
+} from "./writing-book";
+export { WritingSession } from "./writing-session";
+export type { WritingState } from "./writing-session";
+export { openWritingBook, savedWritingBookSchema } from "./writing-validation";
+export { mountWritingView } from "./writing-view";

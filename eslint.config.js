@@ -23,4 +23,74 @@ export default ts.config(
       "@typescript-eslint/no-non-null-assertion": "error",
     },
   },
+  {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/features/*/*",
+                "../manuscript/*",
+                "../book/*",
+                "../print/*",
+                "../*/domain/*",
+              ],
+              allowTypeImports: false,
+              message: "Import a feature's public contract.",
+            },
+          ],
+          paths: [],
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      "src/features/book/writing-book.ts",
+      "src/features/book/writing-validation.ts",
+      "src/features/book/writing-session.ts",
+      "src/features/manuscript/word-count.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "react",
+                "react/*",
+                "dexie",
+                "prosemirror-*",
+                "**/platform/**",
+                "**/app/**",
+                "./writing-view",
+              ],
+              message:
+                "Domain and application logic must stay independent of UI and platform adapters.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/**/*view.ts", "src/shared/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["dexie", "**/platform/**"],
+              message: "UI uses injected persistence and file ports.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

@@ -4,6 +4,10 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Implemented first-chapter subset (ticket 04): database `the-novel-way-writing`, database version 1, `books` store, one `{ id: "active", payload: { revision, book } }` record. `book` has `schemaVersion`, `countVersion`, `id`, `title`, `createdAt`, `reportingTimeZone`, one `{ id, title, document }` chapter, and activity entries `{ id, chapterId, occurredAt, date, before, after, countVersion }`. Database, book, document, and count versions are separate even though each currently equals 1. The timezone is fixed at creation; dates are captured at edit time, never recalculated at save time. Validation checks activity identity, chapter references, date attribution, count continuity and the final manuscript count.
+
+Each expected-revision transaction writes the entire validated envelope atomically. Identical retries return the committed revision; stale differing content fails. Unsupported records remain unchanged and downloadable. The dedicated production database has no prior supported production schema to migrate; fixture databases remain unchanged. Before introducing a new version, follow the preservation and staging migration strategy below. Recovery JSON currently preserves the live buffer and its committed baseline revision; it is not yet an importable book backup or JSON transfer. See [ADR 0003](adr/0003-first-chapter-persistence.md).
+
 Use opaque stable identifiers for books, chapters, groups, blocks, notes, assets, cards, maps, nodes, connections, restore points, and activity operations. Display order is never encoded in an ID.
 
 Keep database schema version, document schema version, backup format version, JSON transfer format version, and word-count algorithm version distinct. Maintain a monotonic book revision for atomic updates and a manuscript/print-input revision for derived artifacts. Any field influencing printed content must invalidate the print-input key.
