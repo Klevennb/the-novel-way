@@ -1,5 +1,49 @@
 import { test, expect } from "./fixtures";
 
+test("the writing boundary checks the same immutable snapshot that it persists", async ({
+  page,
+}) => {
+  await page.goto("/writing.html");
+  const result = await page.evaluate(async () => {
+    const repositoryModule = "/src/platform/browser/writing-repository.ts";
+    const bookModule = "/src/features/book/index.ts";
+    const {
+      BrowserWritingRepository,
+    }: typeof import("../../src/platform/browser/writing-repository") =
+      await import(repositoryModule);
+    const {
+      createWritingBook,
+      WritingSession,
+    }: typeof import("../../src/features/book") = await import(bookModule);
+    const repository = new BrowserWritingRepository(
+      `immutable-writing-${crypto.randomUUID()}`,
+    );
+    const ports = {
+      id: () => crypto.randomUUID(),
+      now: () => "2026-12-03T12:00:00.000Z",
+    };
+    const saved = await repository.create(createWritingBook("UTC", ports));
+    const session = new WritingSession(saved, repository, ports);
+    session.edit("Different candidate");
+    const mutable = { ...session.state.book, id: "wrong-book" };
+    const pending = repository.save(0, mutable);
+    mutable.id = saved.book.id;
+    let rejected = false;
+    try {
+      await pending;
+    } catch {
+      rejected = true;
+    }
+    const after = await repository.load();
+    await repository.destroy();
+    return {
+      rejected,
+      unchanged: JSON.stringify(after) === JSON.stringify(saved),
+    };
+  });
+  expect(result).toEqual({ rejected: true, unchanged: true });
+});
+
 test("writing transactions roll back, retry idempotently, and reject stale revisions", async ({
   page,
 }) => {

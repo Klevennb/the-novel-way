@@ -33,8 +33,8 @@ export class BrowserWritingRepository implements WritingRepository {
   async create(book: WritingBook): Promise<SavedWritingBook> {
     const saved = this.validate({ revision: 0, book });
     if (
-      book.activity.length ||
-      book.chapter.document.blocks.some(
+      saved.book.activity.length ||
+      saved.book.chapter.document.blocks.some(
         (block) => block.kind !== "paragraph" || block.runs.length,
       )
     )
@@ -54,25 +54,27 @@ export class BrowserWritingRepository implements WritingRepository {
     book: WritingBook,
   ): Promise<SavedWritingBook> {
     const incoming = this.validate({ revision: expectedRevision + 1, book });
+    const candidate = incoming.book;
     return this.db.transaction("rw", this.db.books, async () => {
       const current = this.validate(await this.load());
-      if (JSON.stringify(current.book) === JSON.stringify(book)) return current;
+      if (JSON.stringify(current.book) === JSON.stringify(candidate))
+        return current;
       if (current.revision !== expectedRevision)
         throw new Error(
           "The saved book changed in another session. Download your recovery copy before reopening.",
         );
       if (
-        book.id !== current.book.id ||
-        book.chapter.id !== current.book.chapter.id ||
-        book.reportingTimeZone !== current.book.reportingTimeZone ||
-        book.createdAt !== current.book.createdAt
+        candidate.id !== current.book.id ||
+        candidate.chapter.id !== current.book.chapter.id ||
+        candidate.reportingTimeZone !== current.book.reportingTimeZone ||
+        candidate.createdAt !== current.book.createdAt
       )
         throw new Error(
           "Book identity and reporting timezone cannot change during writing.",
         );
       if (
-        book.activity.length !== current.book.activity.length + 1 ||
-        JSON.stringify(book.activity.slice(0, -1)) !==
+        candidate.activity.length !== current.book.activity.length + 1 ||
+        JSON.stringify(candidate.activity.slice(0, -1)) !==
           JSON.stringify(current.book.activity)
       )
         throw new Error(

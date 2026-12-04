@@ -61,3 +61,18 @@ test("counts semantic text and captions without counting metadata or placeholder
   ).toBe(5);
   expect(countWords({ version: 1, blocks: [] })).toBe(0);
 });
+
+test("excludes keycap emoji while counting ordinary numerals", () => {
+  expect(
+    countWords({
+      version: 1,
+      blocks: [
+        {
+          id: "p",
+          kind: "paragraph",
+          runs: [{ text: "1️⃣ 2⃣ 2026 42", marks: [] }],
+        },
+      ],
+    }),
+  ).toBe(2);
+});

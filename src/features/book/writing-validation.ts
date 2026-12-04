@@ -13,10 +13,11 @@ function validTimeZone(value: string): boolean {
   }
 }
 const timeZone = z.string().refine(validTimeZone);
+const instant = z.iso.datetime();
 const activitySchema = z.strictObject({
   id,
   chapterId: id,
-  occurredAt: z.iso.datetime(),
+  occurredAt: instant,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   before: count,
   after: count,
@@ -30,7 +31,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       countVersion: z.literal(1),
       id,
       title: z.string(),
-      createdAt: z.iso.datetime(),
+      createdAt: instant,
       reportingTimeZone: timeZone,
       chapter: z.strictObject({
         id,
@@ -45,6 +46,9 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
     let previous = 0;
     const ids = new Set<string>();
     for (const operation of book.activity) {
+      // Zod format issues do not stop object refinements. Never format a date
+      // until its boundary validation succeeds; malformed records need recovery.
+      if (!instant.safeParse(operation.occurredAt).success) continue;
       if (
         ids.has(operation.id) ||
         operation.chapterId !== book.chapter.id ||

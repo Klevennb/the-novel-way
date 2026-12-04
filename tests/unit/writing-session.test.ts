@@ -260,3 +260,25 @@ test("storage errors without Error objects still produce an actionable failed st
     error: "Storage is unavailable.",
   });
 });
+
+test("malformed persisted activity timestamps remain downloadable recovery data", () => {
+  const { saved } = fixture();
+  const raw = {
+    ...saved,
+    book: {
+      ...saved.book,
+      activity: [
+        {
+          id: "broken",
+          chapterId: saved.book.chapter.id,
+          occurredAt: "garbage",
+          date: "2026-12-03",
+          before: 0,
+          after: 0,
+          countVersion: 1,
+        },
+      ],
+    },
+  };
+  expect(openWritingBook(raw)).toEqual({ kind: "recovery", raw });
+});

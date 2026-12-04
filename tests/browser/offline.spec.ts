@@ -5,6 +5,7 @@ test("the loaded writing app commits canonical prose and activity without a netw
   context,
 }) => {
   await page.goto("/writing.html");
+  await expect(page.locator('script[src="/@vite/client"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Create book" }).click();
   await expect(
     page.getByRole("textbox", { name: "Chapter text" }),
@@ -32,6 +33,7 @@ test("the loaded production harness generates and reads a PDF and saves a fixtur
 }) => {
   // Offline application startup is ticket 07; this gate tests bundled print resources.
   await page.goto("/");
+  await expect(page.locator('script[src="/@vite/client"]')).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Generate sample PDF", exact: true }),
   ).toBeVisible();

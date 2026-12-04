@@ -15,9 +15,11 @@ export function countWords(document: ManuscriptDocument): number {
           : "";
     return (
       total +
-      (text.match(
-        /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’\-‐‑][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu,
-      )?.length ?? 0)
+      (text
+        .replace(/[0-9#*]\uFE0F?\u20E3/gu, " ")
+        .match(
+          /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’\-‐‑][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu,
+        )?.length ?? 0)
     );
   }, 0);
 }
