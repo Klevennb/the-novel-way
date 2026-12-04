@@ -31,8 +31,9 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
     this.db = new WritingDatabase(name);
   }
   async load(): Promise<unknown> {
-    const record = await this.db.books.get("active");
-    return record ? record.payload : null;
+    return this.db.transaction("r", this.db.heads, this.db.books, () =>
+      this.db.readActive(),
+    );
   }
   async create(book: WritingBook): Promise<SavedWritingBook> {
     const saved = this.validate({ revision: 0, book });
@@ -44,11 +45,12 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
     )
       throw new Error("A new book must start with an empty chapter.");
     const result = await this.db.transaction("rw", this.db.tables, async () => {
-      if (await this.db.books.get("active"))
+      if (await this.db.activeId())
         throw new Error(
           "A book already exists. Reopen it to continue writing.",
         );
       await this.db.books.add({ id: "active", payload: saved });
+      await this.db.heads.add({ id: "active", datasetId: "active" });
       await this.db.control.put({
         id: "active",
         payload: { owner: this.ownerId, generation: 1 },
@@ -93,7 +95,7 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         throw new Error(
           "Writing activity must preserve the committed history.",
         );
-      await this.db.books.put({ id: "active", payload: incoming });
+      await this.db.writeActive(incoming);
       this.afterWrite?.();
       return incoming;
     });

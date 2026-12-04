@@ -11,6 +11,10 @@ import {
 import { watchWritingChanges } from "../platform/browser/writing-signals";
 import { protectWritingLifecycle } from "../platform/browser/writing-lifecycle";
 import { downloadRecovery } from "../platform/browser/recovery-download";
+import { BrowserBackupRepository } from "../platform/browser/backup-repository";
+import { downloadBackup } from "../platform/browser/backup-download";
+import { mountBackupView } from "../features/recovery";
+import type { WritingView } from "../features/book";
 import "./writing.css";
 
 const root = document.querySelector<HTMLElement>("#app");
@@ -21,6 +25,8 @@ const ports = {
   now: () => new Date().toISOString(),
 };
 let cleanup = () => {};
+let currentWorkspace: EditingWorkspace | undefined;
+let currentView: WritingView | undefined;
 async function openWorkspace(root: HTMLElement): Promise<void> {
   cleanup();
   const workspace = await EditingWorkspace.open(repository, ports);
@@ -28,6 +34,8 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
     download: downloadRecovery,
     navigate: (href) => location.assign(href),
   });
+  currentWorkspace = workspace;
+  currentView = view;
   const unwatch = watchWritingChanges(WRITING_DATABASE_NAME, () => {
     void workspace.refresh();
   });
@@ -83,3 +91,38 @@ async function start(root: HTMLElement): Promise<void> {
   }
 }
 void start(root);
+const backupRoot = document.querySelector<HTMLElement>("#backup");
+if (!backupRoot) throw new Error("Backup mount is missing.");
+mountBackupView(backupRoot, {
+  repository: new BrowserBackupRepository(),
+  download: downloadBackup,
+  prepare: async () => {
+    if (!currentWorkspace) return;
+    await currentWorkspace.session.flush();
+    if (currentView?.hasUnsafeWork())
+      throw new Error(
+        "Save or download your unsaved draft before restoring or making a full backup.",
+      );
+  },
+  replace: async (action) => {
+    await currentWorkspace?.session.flush();
+    if (currentView?.hasUnsafeWork())
+      throw new Error(
+        "Save or download your unsaved draft before restoring. Your draft remains available in the editor.",
+      );
+    // Prevent new input between the safety snapshot and handoff, including on
+    // a fresh installation where Create book would otherwise race the restore.
+    root.inert = true;
+    try {
+      await action();
+    } finally {
+      root.inert = false;
+    }
+  },
+  restored: async () => {
+    cleanup();
+    currentWorkspace = undefined;
+    currentView = undefined;
+    await start(root);
+  },
+});

@@ -14,6 +14,8 @@ The browser implementation targets Chrome and Firefox. A later Windows applicati
 
 ## Proposed organization
 
+Ticket 06 adds the recovery feature's validated portable snapshot/ZIP codec and injected backup presentation, plus browser file and staged-restore adapters. Production database version 3 adds an active dataset pointer, pinned recovery copies and durable staging without rewriting existing book content. Restore fences prior writers and retains both the old book and interrupted candidates. See [the backup and restore decision](docs/adr/0005-portable-backups-and-staged-restore.md) for the implemented subset, limits and preservation protocol.
+
 ```text
 src/
   app/                     # Composition, routes, cross-feature workflows

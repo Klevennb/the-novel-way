@@ -28,7 +28,7 @@ for (const file of collected) {
     if (url.searchParams.has("worker")) continue;
     const filename = path.resolve(decodeURIComponent(url.pathname).slice(1));
     if (
-      /[/\\]features[/\\](book[/\\](writing-(book|session|validation|control)|editing-workspace)|manuscript[/\\]word-count)\.ts$/.test(
+      /[/\\]features[/\\](book[/\\](writing-(book|session|validation|control)|editing-workspace)|manuscript[/\\]word-count|recovery[/\\]backup-(model|codec|archive))\.ts$/.test(
         filename,
       ) &&
       unitCoverage.files().includes(filename)
@@ -49,7 +49,9 @@ for (const file of unitCoverage.files()) {
 const critical = coverageLibrary.createCoverageMap({});
 for (const file of coverage.files()) {
   if (
-    /[/\\](features[/\\](manuscript|book)|platform[/\\]browser)[/\\]/.test(file)
+    /[/\\](features[/\\](manuscript|book|recovery)|platform[/\\]browser)[/\\]/.test(
+      file,
+    )
   )
     critical.addFileCoverage(coverage.fileCoverageFor(file));
 }

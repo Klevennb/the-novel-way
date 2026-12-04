@@ -12,7 +12,8 @@
 body {
   margin: 0;
 }
-main {
+main,
+#backup {
   max-width: 56rem;
   margin: 3rem auto;
   padding: var(--space);

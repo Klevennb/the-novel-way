@@ -41,6 +41,20 @@ test("the loaded writing app commits canonical prose and activity without a netw
   expect((await download).suggestedFilename()).toBe(
     "the-novel-way-recovery.json",
   );
+  const backup = second.waitForEvent("download");
+  await second.getByRole("button", { name: "Download full backup" }).click();
+  const fullBackup = await backup;
+  expect(fullBackup.suggestedFilename()).toBe("the-novel-way.novelway");
+  const path = await fullBackup.path();
+  if (!path) throw new Error("Offline backup is missing");
+  await second.getByLabel("Choose full backup").setInputFiles(path);
+  await expect(second.getByRole("dialog")).toContainText("My book");
+  await second
+    .getByRole("button", { name: "Restore this backup", exact: true })
+    .click();
+  await expect(
+    second.getByRole("textbox", { name: "Chapter text" }),
+  ).toHaveValue("Writing with offline ownership.");
   await context.setOffline(false);
   await second.reload();
   await expect(

@@ -4,6 +4,8 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Ticket 06 implements database version 3 and full-backup format version 1 for the production writing subset. `heads` contains `{ id: "active", datasetId }`; `books` retains saved envelopes by dataset ID, including the original `active` row. The additive upgrade creates the pointer without rewriting book bytes. `recovery` contains `{ id, payload: { id, createdAt, saved } }` pinned immutable snapshots. `stages` contains `{ id, payload: { snapshot: { active, recovery }, baseline, control, createdAt } }` until successful activation. There is no automatic pruning. Full backups include pinned and staged recovery content but exclude staging baselines and session control. Destination revision/ownership advance at atomic pointer handoff. See [ADR 0005](adr/0005-portable-backups-and-staged-restore.md).
+
 Ticket 05 extends the implemented database to version 2 with an additive `control` store. The existing `books` record and book/document/count versions remain unchanged. `control` holds `{ id: "active", payload: { owner: string | null, generation: nonnegative safe integer } }`. Creation writes both stores atomically. Takeover compares the expected owner, generation, and book revision; saves verify the captured owner/generation before idempotency and expected-revision checks. This browser coordination metadata is excluded from recovery files and future backup/transfer snapshots. A version 1 preservation fixture upgrades the database and verifies identical book data before competing claims. No destructive content migration or rewrite occurs.
 
 Conflict recovery files contain the latest local book, the last known committed baseline revision, an optional committed conflict snapshot, and any drafts retained after explicit recovery. Presentation conversion failures can additionally include `unprocessedText`. These fields preserve recovery material without merging it into the active book or crediting it as committed activity. Recovery import remains future work.
@@ -72,6 +74,8 @@ An operation may carry multiple per-date deltas if a queued buffer spans midnigh
 Structural adjustments contribute to daily net manuscript growth with their operation kind clearly labeled, so restored content is not presented as newly drafted text. A chapter move within the book has zero book-level growth. Historical chapter deltas remain interpretable after chapter deletion through stable identity and retained metadata.
 
 ## Backup package
+
+Implemented ticket 06 subset: `.novelway` is an ordinary ZIP containing `manifest.json`, `book.json` (the saved production writing envelope), and `recovery/<uuid>.json` records. The manifest specifies `format: "the-novel-way-backup"`, `formatVersion: 1`, `schemaVersion: 1`, `bookId`, and `files: [{ path, size, sha256 }]`. Its exact entry list, CRCs, SHA-256 hashes, unique IDs and references must validate before staging. Bounds are 16 MiB compressed, 32 MiB expanded and 256 entries (up to 254 recovery records). All supported canonical formatting is preserved even when the plain-text editor must open it read-only. Pictures are rejected because the production writing schema has no asset store yet. Notes, media, graphs, goals/preferences and trash are added by later feature slices, together with extended codecs and round-trip tests; the following larger layout remains planned.
 
 Propose a versioned ZIP package with a custom `.novelway` extension:
 

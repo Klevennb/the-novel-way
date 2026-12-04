@@ -1,0 +1,64 @@
+import { test, expect } from "./fixtures";
+import { readFile } from "node:fs/promises";
+
+test("downloaded backup restores across browsers on a fresh installation and preserves replacement history", async ({
+  page,
+  playwright,
+  browserName,
+}) => {
+  await page.goto("/writing.html");
+  await page.getByRole("button", { name: "Create book" }).click();
+  await page
+    .getByRole("textbox", { name: "Chapter text" })
+    .fill("A portable chapter — café 星");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download full backup" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("the-novel-way.novelway");
+  const path = await download.path();
+  if (!path) throw new Error("Backup download is missing");
+  const file = {
+    name: "book.novelway",
+    mimeType: "application/zip",
+    buffer: await readFile(path),
+  };
+  const other =
+    await playwright[
+      browserName === "chromium" ? "firefox" : "chromium"
+    ].launch();
+  const fresh = await other.newContext();
+  try {
+    const target = await fresh.newPage();
+    await target.goto("http://127.0.0.1:4173/writing.html");
+    await target.getByLabel("Choose full backup").setInputFiles(file);
+    await expect(target.getByRole("dialog")).toContainText("My book");
+    await target
+      .getByRole("button", { name: "Restore this backup", exact: true })
+      .click();
+    await expect(
+      target.getByRole("textbox", { name: "Chapter text" }),
+    ).toHaveValue("A portable chapter — café 星");
+    await target
+      .getByRole("textbox", { name: "Chapter text" })
+      .fill("Keep this replaced chapter");
+    await expect(target.getByRole("status")).toHaveText("Saved");
+    await target.getByLabel("Choose full backup").setInputFiles(file);
+    await target
+      .getByRole("button", { name: "Restore this backup", exact: true })
+      .click();
+    await expect(
+      target.getByRole("textbox", { name: "Chapter text" }),
+    ).toHaveValue("A portable chapter — café 星");
+    await target.reload();
+    await expect(
+      target.getByRole("textbox", { name: "Chapter text" }),
+    ).toHaveValue("A portable chapter — café 星");
+    await expect(
+      target.getByText(/download request does not prove/i),
+    ).toBeVisible();
+  } finally {
+    await fresh.close();
+    await other.close();
+  }
+});

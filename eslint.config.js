@@ -54,6 +54,9 @@ export default ts.config(
       "src/features/book/writing-session.ts",
       "src/features/book/writing-control.ts",
       "src/features/book/editing-workspace.ts",
+      "src/features/recovery/backup-model.ts",
+      "src/features/recovery/backup-codec.ts",
+      "src/features/recovery/backup-archive.ts",
       "src/features/manuscript/word-count.ts",
     ],
     rules: {
