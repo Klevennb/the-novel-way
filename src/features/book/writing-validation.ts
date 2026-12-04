@@ -49,16 +49,13 @@ const currentBookSchema = z.strictObject({
 export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .strictObject({
     revision: count,
-    book: z
-      .union([legacyBookSchema, currentBookSchema])
-      .transform((book) =>
-        book.schemaVersion === 1
-          ? { ...book, schemaVersion: 2 as const, notes: [] }
-          : book,
-      ),
+    book: z.union([legacyBookSchema, currentBookSchema]),
   })
   .superRefine(({ book }, context) => {
-    if (book.notes.some((note) => note.chapterId !== book.chapter.id))
+    if (
+      book.schemaVersion === 2 &&
+      book.notes.some((note) => note.chapterId !== book.chapter.id)
+    )
       context.addIssue({
         code: "custom",
         message: "A note belongs to an unavailable chapter.",
@@ -90,7 +87,14 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
         code: "custom",
         message: "Activity does not match manuscript word count.",
       });
-  });
+  })
+  .transform(({ revision, book }) => ({
+    revision,
+    book:
+      book.schemaVersion === 1
+        ? { ...book, schemaVersion: 2 as const, notes: [] }
+        : book,
+  }));
 
 export function openWritingBook(raw: unknown) {
   if (raw === null) return { kind: "empty" as const };

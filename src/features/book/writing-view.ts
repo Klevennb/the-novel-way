@@ -63,20 +63,25 @@ export function mountWritingView(
     remove: (id) => session.removeNote(id),
     undo: () => session.undoNoteRemoval(),
     scheduleSave,
+    draftChanged: () => refresh(),
   });
   const hasUnsafeWork = () =>
     !leaving &&
     (rawDraft !== undefined ||
+      notes.hasUnsafeWork() ||
       session.state.status !== "saved" ||
       !!session.state.conflict);
   const recover = () =>
     files.download(
-      rawDraft === undefined
+      rawDraft === undefined && !notes.hasUnsafeWork()
         ? session.recoveryDownload()
         : JSON.stringify(
             {
               ...JSON.parse(session.recoveryDownload()),
-              unprocessedText: rawDraft,
+              ...(rawDraft === undefined ? {} : { unprocessedText: rawDraft }),
+              ...(notes.hasUnsafeWork()
+                ? { unprocessedNotes: notes.recoveryDraft() }
+                : {}),
             },
             null,
             2,
@@ -113,12 +118,14 @@ export function mountWritingView(
       editor.readOnly = state.access !== "editable" || !!state.conflict;
       if (rawDraft === undefined && editor.value !== chapterText(state.book))
         editor.value = chapterText(state.book);
-      element<HTMLElement>("#save-status").textContent = {
-        saved: "Saved",
-        unsaved: "Unsaved",
-        saving: "Saving…",
-        failed: "Save failed",
-      }[state.status];
+      element<HTMLElement>("#save-status").textContent = notes.hasUnsafeWork()
+        ? "Save failed"
+        : {
+            saved: "Saved",
+            unsaved: "Unsaved",
+            saving: "Saving…",
+            failed: "Save failed",
+          }[state.status];
       element<HTMLElement>("#word-count").textContent =
         `${countWords(state.book.chapter.document)} words`;
       element<HTMLElement>("#save-error").textContent = state.error ?? "";

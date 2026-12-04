@@ -79,6 +79,21 @@ test("legacy books migrate without rewriting input and malformed notes remain re
   }
 });
 
+test("malformed legacy metadata reaches recovery without losing the original payload", () => {
+  const { saved } = fixture();
+  for (const invalid of [
+    { reportingTimeZone: "invalid" },
+    { createdAt: "garbage" },
+  ]) {
+    const raw = {
+      revision: 1,
+      book: { ...saved.book, schemaVersion: 1, ...invalid },
+    };
+    Reflect.deleteProperty(raw.book, "notes");
+    expect(openWritingBook(raw)).toEqual({ kind: "recovery", raw });
+  }
+});
+
 test("backups declare the notes schema and preserve active and retained note identities", async () => {
   const { saved } = fixture();
   saved.book.notes = [

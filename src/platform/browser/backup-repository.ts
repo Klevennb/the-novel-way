@@ -135,8 +135,13 @@ export class BrowserBackupRepository implements BackupRepository {
     return id;
   }
   private async checkBaseline(saved: unknown, control: unknown): Promise<void> {
+    // Compare the same validated representation on both sides. Loading a
+    // legacy book intentionally leaves its original stored bytes untouched.
+    const canonical = savedWritingBookSchema.nullable();
+    const current = canonical.parse(await this.db.readActive());
+    const baseline = canonical.parse(saved);
     if (
-      JSON.stringify(await this.db.readActive()) !== JSON.stringify(saved) ||
+      JSON.stringify(current) !== JSON.stringify(baseline) ||
       JSON.stringify(await this.db.readControl()) !== JSON.stringify(control)
     )
       throw new Error(

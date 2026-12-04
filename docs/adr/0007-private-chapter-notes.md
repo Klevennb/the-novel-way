@@ -30,6 +30,10 @@ accesses browser storage. It sits beside prose on wide screens and below it on
 narrow screens. Native inputs/select/buttons provide keyboard controls, labels,
 focus after creation/removal, an empty state, and live save/failure messages.
 All displayed author text uses values or text content, never interpolated HTML.
+Rejected application commands retain raw title/body/identity/context separately
+from the accepted book snapshot. Refresh cannot overwrite that buffer. Raw
+notes participate in navigation/backup guards and `unprocessedNotes` recovery
+downloads, with an explicit failure indicator until accepted or recovered.
 
 `manuscriptProjection` explicitly selects book title and chapter
 identity/title/document, cloning canonical content and excluding all authoring
@@ -43,6 +47,10 @@ accepts version-one manifests/books and migrates their validated content in
 memory; the manifest's declared schema must match its active book. Every
 retained snapshot is independently validated and normalized. Hash validation,
 staged replacement, safety copies, and ownership fencing remain unchanged.
+Restore baseline checks compare validated canonical representations on both
+sides, so untouched version-one books and older staged baselines remain usable
+without an intervening writing save. Validation completes before migration;
+invalid legacy metadata retains its original recovery payload.
 JSON transfer is not implemented yet. Cross-browser backup, recovery, cold
 offline note editing/reopening, and offline backup/restore journeys now include
 notes; the complete-build offline manifest includes their code automatically.

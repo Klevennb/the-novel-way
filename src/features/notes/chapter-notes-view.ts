@@ -14,6 +14,7 @@ export interface ChapterNotesPorts {
   remove(id: string): void;
   undo(): string | undefined;
   scheduleSave(): void;
+  draftChanged?(): void;
 }
 
 export function mountChapterNotesView(
@@ -34,9 +35,12 @@ export function mountChapterNotesView(
   const remove = element<HTMLButtonElement>("[data-remove]");
   let selected: string | undefined;
   let commandError = "";
+  let rawDraft:
+    { id: string; chapterId?: string; title: string; body: string } | undefined;
   const render = () => {
     const state = ports.read();
-    if (!state.notes.some((note) => note.id === selected))
+    if (rawDraft) selected = rawDraft.id;
+    else if (!state.notes.some((note) => note.id === selected))
       selected = state.notes[0]?.id;
     list.replaceChildren(
       ...state.notes.map((note) => {
@@ -47,27 +51,34 @@ export function mountChapterNotesView(
       }),
     );
     list.value = selected ?? "";
+    list.disabled = !!rawDraft;
     const note = state.notes.find((item) => item.id === selected);
-    element("[data-empty]").hidden = !!note;
-    element("[data-fields]").hidden = !note;
-    if (title.value !== (note?.title ?? "")) title.value = note?.title ?? "";
-    if (body.value !== (note?.body ?? "")) body.value = note?.body ?? "";
+    const displayed = rawDraft ?? note;
+    element("[data-empty]").hidden = !!displayed;
+    element("[data-fields]").hidden = !displayed;
+    if (title.value !== (displayed?.title ?? ""))
+      title.value = displayed?.title ?? "";
+    if (body.value !== (displayed?.body ?? ""))
+      body.value = displayed?.body ?? "";
     title.readOnly = body.readOnly = !state.editable;
-    add.disabled = remove.disabled = !state.editable;
-    undo.disabled = !state.editable || !state.canUndo;
-    element("[data-save]").textContent = {
-      saved: "Notes saved.",
-      unsaved: "Notes have unsaved changes.",
-      saving: "Saving notes…",
-      failed:
-        "Notes are not saved. Your draft is retained; use Retry save or download a recovery copy.",
-    }[state.status];
+    add.disabled = remove.disabled = !state.editable || !!rawDraft;
+    undo.disabled = !state.editable || !state.canUndo || !!rawDraft;
+    element("[data-save]").textContent = rawDraft
+      ? "These note edits were not accepted. Your entered text is retained for recovery."
+      : {
+          saved: "Notes saved.",
+          unsaved: "Notes have unsaved changes.",
+          saving: "Saving notes…",
+          failed:
+            "Notes are not saved. Your draft is retained; use Retry save or download a recovery copy.",
+        }[state.status];
     element("[data-error]").textContent = commandError || state.error || "";
   };
   const run = (command: () => void) => {
     try {
       commandError = "";
       command();
+      ports.draftChanged?.();
       ports.scheduleSave();
     } catch (error) {
       console.error(
@@ -77,6 +88,8 @@ export function mountChapterNotesView(
       commandError =
         "Could not change this note. Your entered text is still available; download a recovery copy before reopening.";
       element("[data-error]").textContent = commandError;
+      render();
+      ports.draftChanged?.();
     }
   };
   add.addEventListener("click", () =>
@@ -106,10 +119,25 @@ export function mountChapterNotesView(
   });
   const edit = () =>
     run(() => {
-      if (selected) ports.edit(selected, title.value, body.value);
+      if (!selected) return;
+      rawDraft = {
+        id: selected,
+        chapterId:
+          rawDraft?.chapterId ??
+          ports.read().notes.find((note) => note.id === selected)?.chapterId,
+        title: title.value,
+        body: body.value,
+      };
+      ports.edit(selected, title.value, body.value);
+      rawDraft = undefined;
+      render();
     });
   title.addEventListener("input", edit);
   body.addEventListener("input", edit);
   render();
-  return { render };
+  return {
+    render,
+    hasUnsafeWork: () => !!rawDraft,
+    recoveryDraft: () => structuredClone(rawDraft),
+  };
 }
