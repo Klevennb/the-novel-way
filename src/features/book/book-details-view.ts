@@ -66,21 +66,27 @@ export function mountBookDetailsView(
     if (key !== structureKey) {
       structureKey = key;
       selector.replaceChildren();
-      const groups = new Map<string, HTMLOptGroupElement>();
+      let lastGroupId: string | undefined;
+      let lastGroup: HTMLOptGroupElement | undefined;
       for (const chapter of orderedChapters(book)) {
         const group = book.groups.find((item) =>
           item.chapterIds.includes(chapter.id),
         );
         let parent: HTMLElement = selector;
         if (group) {
-          let element = groups.get(group.id);
+          let element = group.id === lastGroupId ? lastGroup : undefined;
           if (!element) {
             element = document.createElement("optgroup");
             element.label = group.title;
-            groups.set(group.id, element);
+            lastGroup = element;
+            lastGroupId = group.id;
             selector.append(element);
           }
           parent = element;
+        }
+        if (!group) {
+          lastGroupId = undefined;
+          lastGroup = undefined;
         }
         const option = document.createElement("option");
         option.value = chapter.id;
@@ -88,8 +94,8 @@ export function mountBookDetailsView(
         parent.append(option);
       }
     }
-    selector.value = session.activeChapter.id;
-    selector.disabled = !ports.canSwitch();
+    selector.value = session.hasActiveChapter ? session.activeChapter.id : "";
+    selector.disabled = !session.hasActiveChapter || !ports.canSwitch();
   };
   render();
   return {

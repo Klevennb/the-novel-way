@@ -26,7 +26,7 @@ test("a full backup preserves canonical content, identities, activity and retain
   saved.book.title = "Mutated after export began";
   const decoded = await decodeBackup(await pending);
   expect(decoded.active.book.title).toBe("Étoiles 星");
-  expect(decoded.active.book.chapter.id).toBe("id-2");
+  expect(decoded.active.book.chapter?.id).toBe("id-2");
   expect(decoded.recovery).toEqual([
     {
       id: "00000000-0000-4000-8000-000000000001",

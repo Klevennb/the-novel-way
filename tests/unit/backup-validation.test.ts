@@ -123,8 +123,8 @@ test.each([
   [
     "duplicate block IDs",
     (raw: BackupSnapshot) => {
-      const block = raw.active.book.chapter.document.blocks[0];
-      if (block) raw.active.book.chapter.document.blocks.push(block);
+      const block = raw.active.book.chapter?.document.blocks[0];
+      if (block) raw.active.book.chapter?.document.blocks.push(block);
     },
   ],
   [
@@ -143,7 +143,7 @@ test.each([
   [
     "missing picture asset",
     (raw: BackupSnapshot) => {
-      raw.active.book.chapter.document.blocks.push({
+      raw.active.book.chapter?.document.blocks.push({
         id: "picture",
         kind: "picture",
         assetId: "missing",

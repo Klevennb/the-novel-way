@@ -32,7 +32,10 @@ export const backupSnapshotSchema = z
       ...snapshot.recovery.map((item) => item.saved),
     ]) {
       if (
-        orderedChapters(saved.book).some((chapter) =>
+        [
+          ...orderedChapters(saved.book),
+          ...saved.book.trash.map((item) => item.chapter),
+        ].some((chapter) =>
           chapter.document.blocks.some((block) => block.kind === "picture"),
         )
       )

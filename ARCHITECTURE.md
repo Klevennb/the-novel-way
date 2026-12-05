@@ -12,6 +12,8 @@ A local-first, browser-delivered modular monolith for one active book. React han
 
 The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.
 
+Ticket 10 adds pure validated chapter commands and a committed-snapshot transition validator, shared by the existing fenced repository. Structural changes, trash, private note relationships and labeled activity commit in the same snapshot transaction. Chapter organization presentation calls the session and preserves unprocessed form drafts through existing recovery guards. Book schema 4 permits an empty manuscript; legacy normalization remains non-destructive. See [the chapter recovery decision](docs/adr/0009-chapter-organization-and-trash.md).
+
 ## Proposed organization
 
 Ticket 09 adds validated starting templates, metadata editing, a nullable writing goal and one-level act groups in book schema 3. The first chapter and ordered remaining chapters have one canonical representation exposed by `orderedChapters`. The existing fenced session saves all chapters and guidance in one snapshot; temporary onboarding drafts use an injected session-storage adapter. Existing books never enter onboarding. See [the onboarding decision](docs/adr/0008-starting-template-onboarding.md).

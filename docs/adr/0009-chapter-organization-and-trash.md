@@ -1,0 +1,11 @@
+# Preserve chapter identity and recoverable removal
+
+Accepted December 5, 2026 for ticket 10. Keep the existing first-chapter and remaining-chapters snapshot representation, permitting a null first chapter only for an empty manuscript. This is the smallest compatible extension of ADR 0008. Book schema 4 normalizes strict schemas 1�3 in memory without writing their original bytes. Database version 3 is unchanged; no destructive migration is needed.
+
+Pure chapter commands manage identity, order, one-level act membership, editorial status and positive whole word targets. The manuscript order remains authoritative even when act memberships interleave. Status never follows word count automatically. Native dragging and keyboard move buttons use the same commands.
+
+Removal transfers a full chapter into persistent trash with its original index, act ID and removal instant. Notes remain associated by chapter identity and are hidden while the chapter is in trash. Restoration inserts at the preserved index (clamped to the current chapter count), restores membership if that act remains available, and never replaces a chapter or note. Trash is retained indefinitely. The production media store is still future work: supported canonical references are preserved, while full backup rejects pictures in both live and trashed chapters until it can include their required files.
+
+The fenced repository validates transitions against the current committed snapshot: no chapter can disappear from both manuscript and trash; trash content, notes and context cannot be rewritten; existing activity remains an immutable prefix. Each delete/restore appends one labeled structural adjustment with chapter identity and title, taking its contribution to zero or restoring its count. Renaming, moving and changing chapter details add no activity. Failed transactions roll back structure and activity together while retaining the queued draft for retry.
+
+Chapter-detail drafts record book/chapter identity and participate in navigation, backup and recovery guards. Losing editing ownership does not clear entered fields. Empty manuscripts retain save, ownership, backup and recovery controls. Full backups preserve groups, trash, status, targets, private notes and structural history. JSON transfer remains ticket 15.

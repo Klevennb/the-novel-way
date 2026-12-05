@@ -19,7 +19,7 @@ function validTimeZone(value: string): boolean {
   }
 }
 const instant = z.iso.datetime();
-const chapterSchema = z.strictObject({
+const legacyChapterSchema = z.strictObject({
   id,
   title: z.string(),
   document: documentSchema,
@@ -30,7 +30,7 @@ const bookFields = {
   title: z.string(),
   createdAt: instant,
   reportingTimeZone: z.string().refine(validTimeZone),
-  chapter: chapterSchema,
+  chapter: legacyChapterSchema,
   activity: z.array(
     z.strictObject({
       id,
@@ -40,6 +40,10 @@ const bookFields = {
       before: count,
       after: count,
       countVersion: z.literal(1),
+      kind: z
+        .enum(["writing", "chapter-removed", "chapter-restored"])
+        .optional(),
+      chapterTitle: z.string().optional(),
     }),
   ),
 };
@@ -52,7 +56,19 @@ const notesBookSchema = z.strictObject({
   schemaVersion: z.literal(2),
   notes: chapterNotesSchema,
 });
-const currentBookSchema = z.strictObject({
+const chapterSchema = legacyChapterSchema.extend({
+  status: z
+    .enum(["Not started", "Drafting", "Revising", "Complete"])
+    .optional(),
+  wordTarget: z
+    .number()
+    .int()
+    .positive()
+    .max(Number.MAX_SAFE_INTEGER)
+    .nullable()
+    .optional(),
+});
+const outlineBookSchema = z.strictObject({
   ...bookFields,
   schemaVersion: z.literal(3),
   notes: chapterNotesSchema,
@@ -63,30 +79,59 @@ const currentBookSchema = z.strictObject({
   ),
   goal: writingGoalSchema.nullable(),
 });
+const currentBookSchema = outlineBookSchema.extend({
+  schemaVersion: z.literal(4),
+  chapter: chapterSchema.nullable(),
+  groups: z.array(
+    z.strictObject({
+      id,
+      title: z.string().trim().min(1),
+      chapterIds: z.array(id),
+    }),
+  ),
+  trash: z.array(
+    z.strictObject({
+      chapter: chapterSchema,
+      index: count,
+      groupId: id.nullable(),
+      removedAt: instant,
+    }),
+  ),
+});
 export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .strictObject({
     revision: count,
-    book: z.union([legacyBookSchema, notesBookSchema, currentBookSchema]),
+    book: z.union([
+      legacyBookSchema,
+      notesBookSchema,
+      outlineBookSchema,
+      currentBookSchema,
+    ]),
   })
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 3
+      book.schemaVersion === 4
         ? book
         : {
             ...book,
-            schemaVersion: 3 as const,
+            schemaVersion: 4 as const,
             notes: book.schemaVersion === 1 ? [] : book.notes,
-            author: "",
-            remainingChapters: [],
-            groups: [],
-            goal: null,
+            author: "author" in book ? book.author : "",
+            remainingChapters:
+              "remainingChapters" in book ? book.remainingChapters : [],
+            groups: "groups" in book ? book.groups : [],
+            goal: "goal" in book ? book.goal : null,
+            trash: [],
           },
   }))
   .superRefine(({ book }, context) => {
     const issue = (message: string) =>
       context.addIssue({ code: "custom", message });
-    const chapters = orderedChapters(book);
+    const live = orderedChapters(book);
+    if (!book.chapter && book.remainingChapters.length)
+      issue("Invalid empty manuscript.");
+    const chapters = [...live, ...book.trash.map((item) => item.chapter)];
     const chapterIds = new Set(chapters.map((chapter) => chapter.id));
     if (chapterIds.size !== chapters.length)
       issue("Duplicate chapter identity.");
@@ -97,10 +142,14 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       new Set(book.groups.map((group) => group.id)).size !==
         book.groups.length ||
       new Set(grouped).size !== grouped.length ||
-      grouped.some((chapterId) => !chapterIds.has(chapterId))
+      grouped.some(
+        (chapterId) => !live.some((chapter) => chapter.id === chapterId),
+      )
     )
       issue("Invalid chapter groups.");
     if (!validTimeZone(book.reportingTimeZone)) return;
+    const removed = new Set<string>();
+    const removedCounts = new Map<string, number>();
     const previous = new Map(chapters.map((chapter) => [chapter.id, 0]));
     const ids = new Set<string>();
     for (const operation of book.activity) {
@@ -113,12 +162,35 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
           reportingDate(operation.occurredAt, book.reportingTimeZone)
       )
         issue("Inconsistent writing activity.");
+      if (operation.kind === "chapter-removed") {
+        if (removed.has(operation.chapterId) || operation.after !== 0)
+          issue("Invalid chapter removal.");
+        removed.add(operation.chapterId);
+        removedCounts.set(operation.chapterId, operation.before);
+      } else if (operation.kind === "chapter-restored") {
+        if (!removed.has(operation.chapterId) || operation.before !== 0)
+          issue("Invalid chapter restoration.");
+        removed.delete(operation.chapterId);
+      } else if (removed.has(operation.chapterId))
+        issue("Cannot write to trash.");
       ids.add(operation.id);
       previous.set(operation.chapterId, operation.after);
     }
     if (
+      book.trash.some(
+        (item) =>
+          countWords(item.chapter.document) !==
+          removedCounts.get(item.chapter.id),
+      )
+    )
+      issue("Trash content does not match its removal count.");
+    if (
       chapters.some(
-        (chapter) => previous.get(chapter.id) !== countWords(chapter.document),
+        (chapter) =>
+          previous.get(chapter.id) !==
+            (removed.has(chapter.id) ? 0 : countWords(chapter.document)) ||
+          removed.has(chapter.id) !==
+            book.trash.some((item) => item.chapter.id === chapter.id),
       )
     )
       issue("Activity does not match manuscript word count.");
@@ -129,7 +201,10 @@ export function openWritingBook(raw: unknown) {
   const parsed = savedWritingBookSchema.safeParse(raw);
   if (
     parsed.success &&
-    orderedChapters(parsed.data.book).every((chapter) =>
+    [
+      ...orderedChapters(parsed.data.book),
+      ...parsed.data.book.trash.map((item) => item.chapter),
+    ].every((chapter) =>
       chapter.document.blocks.every(
         (block) =>
           block.kind === "paragraph" &&

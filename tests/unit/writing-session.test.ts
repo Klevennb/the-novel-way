@@ -32,9 +32,9 @@ function fixture() {
 
 test("creates stable identities and commits text and dated activity together", async () => {
   const { ports, repository, saved } = fixture();
-  expect(saved.book.chapter.id).not.toBe(saved.book.id);
+  expect(saved.book.chapter?.id).not.toBe(saved.book.id);
   expect(saved.book).toMatchObject({
-    schemaVersion: 3,
+    schemaVersion: 4,
     countVersion: 1,
     reportingTimeZone: "America/Chicago",
     chapter: { document: { version: 1 } },
@@ -52,7 +52,7 @@ test("creates stable identities and commits text and dated activity together", a
     book: {
       activity: [
         {
-          chapterId: saved.book.chapter.id,
+          chapterId: saved.book.chapter?.id ?? "missing",
           date: "2026-12-03",
           before: 0,
           after: 3,
@@ -61,7 +61,7 @@ test("creates stable identities and commits text and dated activity together", a
       ],
     },
   });
-  expect(session.state.book.chapter.document.blocks).toMatchObject([
+  expect(session.state.book.chapter?.document.blocks).toMatchObject([
     { runs: [{ text: "A first chapter" }] },
   ]);
 });
@@ -75,6 +75,8 @@ test("preserves unsupported stored data for recovery and rejects inconsistent ac
       ...saved.book,
       chapter: {
         ...saved.book.chapter,
+        id: saved.book.chapter?.id ?? "missing",
+        title: saved.book.chapter?.title ?? "missing",
         document: {
           version: 99,
           blocks: [{ kind: "future", text: "Keep me" }],
@@ -199,6 +201,8 @@ test("refuses a session that would strip unsupported content or has an invalid t
             ...saved.book,
             chapter: {
               ...saved.book.chapter,
+              id: saved.book.chapter?.id ?? "missing",
+              title: saved.book.chapter?.title ?? "missing",
               document: {
                 version: 1,
                 blocks: [{ id: "scene", kind: "scene-break" }],
@@ -270,7 +274,7 @@ test("malformed persisted activity timestamps remain downloadable recovery data"
       activity: [
         {
           id: "broken",
-          chapterId: saved.book.chapter.id,
+          chapterId: saved.book.chapter?.id ?? "missing",
           occurredAt: "garbage",
           date: "2026-12-03",
           before: 0,

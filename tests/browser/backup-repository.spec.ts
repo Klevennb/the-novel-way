@@ -106,7 +106,7 @@ test("restore stages without replacement, retains the previous book and fences o
       candidates: candidates.length,
       title: restored?.active.book.title,
       retained: restored?.recovery.some((item) =>
-        item.saved.book.chapter.document.blocks.some(
+        item.saved.book.chapter?.document.blocks.some(
           (block) =>
             "runs" in block &&
             block.runs.some((run) => run.text === "Original chapter"),

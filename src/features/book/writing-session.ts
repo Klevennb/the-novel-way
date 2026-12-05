@@ -10,6 +10,7 @@ import {
 import { openWritingBook } from "./writing-validation";
 import { WritingConflictError } from "./writing-control";
 import { createChapterNote, type ChapterNote } from "../notes";
+import { changeChapters, type ChapterCommand } from "./chapter-commands";
 import { bookMetadataSchema } from "./onboarding";
 
 export type SaveStatus = "saved" | "unsaved" | "saving" | "failed";
@@ -53,11 +54,23 @@ export class WritingSession {
     return structuredClone(this.current);
   }
   get activeChapter() {
-    return structuredClone(
+    const chapter =
       orderedChapters(this.current.book).find(
         (chapter) => chapter.id === this.selectedChapterId,
-      ) ?? this.current.book.chapter,
-    );
+      ) ?? this.current.book.chapter;
+    if (!chapter)
+      throw new Error(
+        "The manuscript has no chapters. Create or restore a chapter.",
+      );
+    return structuredClone(chapter);
+  }
+  get hasActiveChapter(): boolean {
+    return orderedChapters(this.current.book).length > 0;
+  }
+  changeChapters(command: ChapterCommand): void {
+    if (this.current.access !== "editable" || this.current.conflict) return;
+    const book = changeChapters(this.current.book, command, this.ports);
+    this.enqueue(book);
   }
   selectChapter(id: string): void {
     if (
@@ -143,6 +156,7 @@ export class WritingSession {
     });
   }
   get canUndoNoteRemoval(): boolean {
+    if (!this.hasActiveChapter) return false;
     const note = this.removedNotes.at(-1);
     return (
       !!note &&

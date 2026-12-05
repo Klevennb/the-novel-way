@@ -42,3 +42,8 @@ export {
 export type { StartingBookInput, WritingGoal } from "./onboarding";
 export { mountOnboardingView } from "./onboarding-view";
 export type { OnboardingDraft } from "./onboarding-view";
+
+export { changeChapters } from "./chapter-commands";
+export type { ChapterCommand } from "./chapter-commands";
+
+export { validateWritingTransition } from "./writing-transition";

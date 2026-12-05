@@ -47,23 +47,30 @@ test("reader-facing projection whitelists manuscript fields and excludes private
     /SECRET|notes|anchor|chapterId/,
   );
   projection.chapters[0]?.document.blocks.splice(0);
-  expect(session.state.book.chapter.document.blocks).toHaveLength(1);
+  expect(session.state.book.chapter?.document.blocks).toHaveLength(1);
 });
 
 test("legacy books migrate without rewriting input and malformed notes remain recoverable", () => {
   const { saved } = fixture();
   const legacy = { revision: 7, book: { ...saved.book, schemaVersion: 1 } };
-  for (const key of ["notes", "author", "remainingChapters", "groups", "goal"])
+  for (const key of [
+    "notes",
+    "author",
+    "remainingChapters",
+    "groups",
+    "goal",
+    "trash",
+  ])
     Reflect.deleteProperty(legacy.book, key);
   const bytes = JSON.stringify(legacy);
   expect(openWritingBook(legacy)).toMatchObject({
     kind: "editable",
-    saved: { revision: 7, book: { schemaVersion: 3, notes: [] } },
+    saved: { revision: 7, book: { schemaVersion: 4, notes: [] } },
   });
   expect(JSON.stringify(legacy)).toBe(bytes);
   const valid = {
     id: "note",
-    chapterId: saved.book.chapter.id,
+    chapterId: saved.book.chapter?.id ?? "missing",
     title: "",
     body: "Keep me",
     anchor: { kind: "chapter" },
@@ -96,6 +103,7 @@ test("malformed legacy metadata reaches recovery without losing the original pay
       "remainingChapters",
       "groups",
       "goal",
+      "trash",
     ])
       Reflect.deleteProperty(raw.book, key);
     expect(openWritingBook(raw)).toEqual({ kind: "recovery", raw });
@@ -107,7 +115,7 @@ test("backups declare the notes schema and preserve active and retained note ide
   saved.book.notes = [
     {
       id: "note",
-      chapterId: saved.book.chapter.id,
+      chapterId: saved.book.chapter?.id ?? "missing",
       title: "Private",
       body: "Preserve café 星",
       anchor: { kind: "chapter" },
@@ -125,7 +133,7 @@ test("backups declare the notes schema and preserve active and retained note ide
   };
   const bytes = await encodeBackup(snapshot);
   const manifest = unzipSync(bytes)["manifest.json"];
-  expect(JSON.parse(new TextDecoder().decode(manifest)).schemaVersion).toBe(3);
+  expect(JSON.parse(new TextDecoder().decode(manifest)).schemaVersion).toBe(4);
   expect(await decodeBackup(bytes)).toEqual(snapshot);
 });
 
@@ -134,7 +142,14 @@ test("version-one full backups remain restorable and migrate to empty notes", as
   const files = unzipSync(await encodeBackup({ active: saved, recovery: [] }));
   const legacy = JSON.parse(new TextDecoder().decode(files["book.json"]));
   legacy.book.schemaVersion = 1;
-  for (const key of ["notes", "author", "remainingChapters", "groups", "goal"])
+  for (const key of [
+    "notes",
+    "author",
+    "remainingChapters",
+    "groups",
+    "goal",
+    "trash",
+  ])
     delete legacy.book[key];
   const bytes = strToU8(JSON.stringify(legacy));
   files["book.json"] = bytes;

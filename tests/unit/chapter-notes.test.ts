@@ -45,14 +45,14 @@ test("notes retain identities and text across editing and reopening without manu
   expect(reopened.state.book.notes).toEqual([
     {
       id,
-      chapterId: saved.book.chapter.id,
+      chapterId: saved.book.chapter?.id ?? "missing",
       title: "Private title",
       body: "Private body — café 星\nSecond line",
       anchor: { kind: "chapter" },
     },
   ]);
   expect(reopened.state.book.activity).toEqual(activity);
-  expect(countWords(reopened.state.book.chapter.document)).toBe(3);
+  expect(countWords(reopened.activeChapter.document)).toBe(3);
 });
 
 test("read-only and conflicted sessions cannot change notes, and unknown identities cannot delete content", async () => {
@@ -149,7 +149,7 @@ test("failed note saves retain the latest draft and removable notes can be resto
   expect(opened.saved.book.notes).toEqual([
     {
       id,
-      chapterId: saved.book.chapter.id,
+      chapterId: saved.book.chapter?.id ?? "missing",
       title: "",
       body: "Keep my newest private draft",
       anchor: { kind: "chapter" },

@@ -45,6 +45,24 @@ test("the loaded writing app commits canonical prose and activity without a netw
     .getByRole("textbox", { name: "Note text", exact: true })
     .fill("Private notes saved and restored offline.");
   await expect(second.getByRole("status")).toHaveText("Saved");
+  await second.getByText("Organize chapters", { exact: true }).click();
+  await second
+    .getByLabel("Chapter status", { exact: true })
+    .selectOption("Revising");
+  await second.getByLabel("Chapter word target (optional)").fill("3000");
+  await second
+    .getByRole("button", { name: "Save chapter details", exact: true })
+    .click();
+  await second
+    .getByLabel("Current chapter")
+    .selectOption({ label: "Chapter 9" });
+  await second
+    .getByRole("button", { name: "Remove chapter", exact: true })
+    .click();
+  await second
+    .getByLabel("Current chapter")
+    .selectOption({ label: "Chapter 1" });
+  await expect(second.getByRole("status")).toHaveText("Saved");
   const download = second.waitForEvent("download");
   await second.getByRole("button", { name: "Download recovery copy" }).click();
   expect((await download).suggestedFilename()).toBe(
@@ -73,6 +91,20 @@ test("the loaded writing app commits canonical prose and activity without a netw
   await expect(second.locator("#book-details [data-goal]")).toContainText(
     "50,000",
   );
+  await second.getByText("Organize chapters", { exact: true }).click();
+  await expect(
+    second.getByRole("button", { name: "Restore Chapter 9", exact: true }),
+  ).toBeVisible();
+  await expect(
+    second.getByLabel("Chapter status", { exact: true }),
+  ).toHaveValue("Revising");
+  await expect(second.getByLabel("Chapter word target (optional)")).toHaveValue(
+    "3000",
+  );
+  await second
+    .getByRole("button", { name: "Restore Chapter 9", exact: true })
+    .click();
+  await expect(second.getByRole("status")).toHaveText("Saved");
   await second
     .getByLabel("Current chapter")
     .selectOption({ label: "Chapter 4" });

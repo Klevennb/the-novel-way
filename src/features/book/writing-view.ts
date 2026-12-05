@@ -3,6 +3,7 @@ import type { EditingWorkspace } from "./editing-workspace";
 import { countWords } from "../manuscript/content";
 import { mountWritingDialogs } from "./writing-dialogs";
 import { mountChapterNotesView } from "../notes";
+import { mountChapterOrganizationView } from "./chapter-organization-view";
 import { mountBookDetailsView } from "./book-details-view";
 
 export interface WritingDownloads {
@@ -21,9 +22,11 @@ export function mountWritingView(
   files: WritingDownloads,
 ): WritingView {
   const session = workspace.session;
+  const activeChapter = () =>
+    session.hasActiveChapter ? session.activeChapter : undefined;
   root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/">Open experiments</a></nav></header>
     <section aria-label="Writing controls"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button><button id="release">Release editing control</button><button id="refresh">Check for changes</button><button id="download">Download recovery copy</button><button id="download-saved" hidden>Download saved version</button></section>
-    <section id="book-details"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
+    <section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
     <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
     <section id="conflict" hidden aria-labelledby="conflict-title"><h2 id="conflict-title" tabindex="-1">Your draft needs recovery</h2><p>The saved version and your draft are separate. Download your draft before continuing with the saved version.</p><label for="draft-copy">Your unsaved draft</label><textarea id="draft-copy" readonly></textarea><label for="committed-copy">Committed chapter</label><textarea id="committed-copy" readonly></textarea><button id="use-saved">Download draft and use saved version</button><p id="conflict-message" aria-live="polite"></p></section>
     <p class="help">Writing is stored in this browser on this device. Keep recovery copies. Browser warnings cannot protect against every crash or shutdown.</p>`;
@@ -42,7 +45,7 @@ export function mountWritingView(
   const draftTargetMatches = () =>
     !rawDraft ||
     (rawDraft.bookId === session.state.book.id &&
-      rawDraft.chapterId === session.activeChapter.id);
+      rawDraft.chapterId === activeChapter()?.id);
   let leaving = false;
   let hadConflict = false;
   const scheduleSave = () => {
@@ -57,9 +60,12 @@ export function mountWritingView(
       const state = session.state;
       return {
         notes: state.book.notes.filter(
-          (note) => note.chapterId === session.activeChapter.id,
+          (note) => note.chapterId === activeChapter()?.id,
         ),
-        editable: state.access === "editable" && !state.conflict,
+        editable:
+          session.hasActiveChapter &&
+          state.access === "editable" &&
+          !state.conflict,
         status: state.status,
         error: state.error,
         canUndo: session.canUndoNoteRemoval,
@@ -72,22 +78,39 @@ export function mountWritingView(
     scheduleSave,
     draftChanged: () => refresh(),
   });
+  const organization = mountChapterOrganizationView(
+    element("#chapter-organization"),
+    session,
+    {
+      scheduleSave,
+      canChange: () =>
+        rawDraft === undefined &&
+        !notes.hasUnsafeWork() &&
+        !details.hasUnsafeWork(),
+      draftChanged: () => refresh(),
+    },
+  );
   const details = mountBookDetailsView(element("#book-details"), session, {
     scheduleSave,
-    canSwitch: () => rawDraft === undefined && !notes.hasUnsafeWork(),
+    canSwitch: () =>
+      rawDraft === undefined &&
+      !notes.hasUnsafeWork() &&
+      !organization.hasUnsafeWork(),
   });
   const hasUnsafeWork = () =>
     !leaving &&
     (rawDraft !== undefined ||
       notes.hasUnsafeWork() ||
       details.hasUnsafeWork() ||
+      organization.hasUnsafeWork() ||
       session.state.status !== "saved" ||
       !!session.state.conflict);
   const recover = () =>
     files.download(
       rawDraft === undefined &&
         !notes.hasUnsafeWork() &&
-        !details.hasUnsafeWork()
+        !details.hasUnsafeWork() &&
+        !organization.hasUnsafeWork()
         ? session.recoveryDownload()
         : JSON.stringify(
             {
@@ -101,6 +124,9 @@ export function mountWritingView(
                   }),
               ...(notes.hasUnsafeWork()
                 ? { unprocessedNotes: notes.recoveryDraft() }
+                : {}),
+              ...(organization.hasUnsafeWork()
+                ? { unprocessedChapterDetails: organization.recoveryDraft() }
                 : {}),
               ...(details.hasUnsafeWork()
                 ? { unprocessedMetadata: details.recoveryDraft() }
@@ -137,6 +163,7 @@ export function mountWritingView(
   });
   const render = () => {
     details.render();
+    organization.render();
     notes.render();
     const state = session.state;
     element<HTMLElement>("h1").textContent = state.book.title;
@@ -150,14 +177,18 @@ export function mountWritingView(
     }
     const editor = region.querySelector<HTMLTextAreaElement>("#chapter-text");
     if (editor) {
-      editor.readOnly = state.access !== "editable" || !!state.conflict;
+      editor.readOnly =
+        !session.hasActiveChapter ||
+        state.access !== "editable" ||
+        !!state.conflict;
+      editor.hidden = !session.hasActiveChapter;
       if (
         rawDraft === undefined &&
-        editor.value !== chapterText(state.book, session.activeChapter.id)
+        editor.value !== chapterText(state.book, activeChapter()?.id)
       )
-        editor.value = chapterText(state.book, session.activeChapter.id);
+        editor.value = chapterText(state.book, activeChapter()?.id);
       element<HTMLElement>("#editor-region h2").textContent =
-        session.activeChapter.title;
+        activeChapter()?.title ?? "No chapters";
       element<HTMLElement>("#save-status").textContent = notes.hasUnsafeWork()
         ? "Save failed"
         : {
@@ -167,7 +198,7 @@ export function mountWritingView(
             failed: "Save failed",
           }[state.status];
       element<HTMLElement>("#word-count").textContent =
-        `${countWords(session.activeChapter.document)} words`;
+        `${activeChapter() ? countWords(session.activeChapter.document) : 0} words`;
       element<HTMLElement>("#save-error").textContent = state.error ?? "";
       element<HTMLButtonElement>("#retry").hidden =
         state.status !== "failed" ||
@@ -187,15 +218,15 @@ export function mountWritingView(
     if (state.conflict) {
       element<HTMLTextAreaElement>("#draft-copy").value = chapterText(
         state.book,
-        session.activeChapter.id,
+        activeChapter()?.id,
       );
       element<HTMLTextAreaElement>("#committed-copy").value = chapterText(
         state.conflict.book,
         orderedChapters(state.conflict.book).some(
-          (chapter) => chapter.id === session.activeChapter.id,
+          (chapter) => chapter.id === activeChapter()?.id,
         )
-          ? session.activeChapter.id
-          : state.conflict.book.chapter.id,
+          ? activeChapter()?.id
+          : state.conflict.book.chapter?.id,
       );
       if (!hadConflict && !dialogs.navigationOpen())
         element<HTMLElement>("#conflict-title").focus();
@@ -218,9 +249,9 @@ export function mountWritingView(
       region.innerHTML = `<h2>Chapter 1</h2><div class="writing-meta"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p></div><label for="chapter-text">Chapter text</label><textarea id="chapter-text" spellcheck="true"></textarea><p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>`;
       const editor = element<HTMLTextAreaElement>("#chapter-text");
       editor.value =
-        rawDraft?.text ??
-        chapterText(session.state.book, session.activeChapter.id);
+        rawDraft?.text ?? chapterText(session.state.book, activeChapter()?.id);
       editor.addEventListener("input", () => {
+        if (!session.hasActiveChapter) return;
         rawDraft = rawDraft
           ? { ...rawDraft, text: editor.value }
           : {

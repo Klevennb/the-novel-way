@@ -1,6 +1,7 @@
 import {
   savedWritingBookSchema,
   orderedChapters,
+  validateWritingTransition,
   type SavedWritingBook,
   type WritingBook,
   WritingConflictError,
@@ -81,41 +82,7 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         return current;
       if (current.revision !== expectedRevision)
         throw new WritingConflictError("revision", current);
-      if (
-        candidate.id !== current.book.id ||
-        candidate.chapter.id !== current.book.chapter.id ||
-        candidate.reportingTimeZone !== current.book.reportingTimeZone ||
-        candidate.createdAt !== current.book.createdAt ||
-        JSON.stringify(
-          orderedChapters(candidate).map((chapter) => chapter.id),
-        ) !==
-          JSON.stringify(
-            orderedChapters(current.book).map((chapter) => chapter.id),
-          ) ||
-        JSON.stringify(candidate.groups) !== JSON.stringify(current.book.groups)
-      )
-        throw new Error(
-          "Book identity and reporting timezone cannot change during writing.",
-        );
-      const unchangedManuscript =
-        JSON.stringify(
-          orderedChapters(candidate).map((chapter) => chapter.document),
-        ) ===
-        JSON.stringify(
-          orderedChapters(current.book).map((chapter) => chapter.document),
-        );
-      const unchangedActivity =
-        JSON.stringify(candidate.activity) ===
-        JSON.stringify(current.book.activity);
-      if (
-        !(unchangedManuscript && unchangedActivity) &&
-        (candidate.activity.length !== current.book.activity.length + 1 ||
-          JSON.stringify(candidate.activity.slice(0, -1)) !==
-            JSON.stringify(current.book.activity))
-      )
-        throw new Error(
-          "Writing activity must preserve the committed history.",
-        );
+      validateWritingTransition(current.book, candidate);
       await this.db.writeActive(incoming);
       this.afterWrite?.();
       return incoming;

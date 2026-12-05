@@ -60,7 +60,7 @@ test("metadata and writing in other chapters share save state without replacing 
     author: "Writer",
     activity: [{ chapterId: second.id, before: 0, after: 2 }],
   });
-  expect(session.state.book.chapter.document.blocks).toMatchObject([
+  expect(session.state.book.chapter?.document.blocks).toMatchObject([
     { runs: [] },
   ]);
   expect(session.activeChapter.document.blocks).toMatchObject([
@@ -130,11 +130,11 @@ test("failed metadata saves retain details and retry without changing content, a
 test("schema-two content and private notes normalize without rewriting original bytes", () => {
   const { saved } = fixture();
   const legacy = { revision: 4, book: { ...saved.book, schemaVersion: 2 } };
-  for (const key of ["author", "remainingChapters", "groups", "goal"])
+  for (const key of ["author", "remainingChapters", "groups", "goal", "trash"])
     Reflect.deleteProperty(legacy.book, key);
   // A schema-two book has just its original chapter and its own notes.
   legacy.book.notes = legacy.book.notes.filter(
-    (note) => note.chapterId === legacy.book.chapter.id,
+    (note) => note.chapterId === legacy.book.chapter?.id,
   );
   const before = JSON.stringify(legacy);
   const opened = openWritingBook(legacy);
@@ -143,7 +143,7 @@ test("schema-two content and private notes normalize without rewriting original 
     saved: {
       revision: 4,
       book: {
-        schemaVersion: 3,
+        schemaVersion: 4,
         author: "",
         remainingChapters: [],
         groups: [],

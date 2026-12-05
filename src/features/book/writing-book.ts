@@ -18,9 +18,11 @@ export interface WritingActivity {
   before: number;
   after: number;
   countVersion: 1;
+  kind?: "writing" | "chapter-removed" | "chapter-restored";
+  chapterTitle?: string;
 }
 export interface WritingBook {
-  schemaVersion: 3;
+  schemaVersion: 4;
   countVersion: 1;
   id: string;
   title: string;
@@ -30,13 +32,26 @@ export interface WritingBook {
   goal: WritingGoal | null;
   createdAt: string;
   reportingTimeZone: string;
-  chapter: { id: string; title: string; document: ManuscriptDocument };
+  chapter: WritingChapter | null;
+  trash: TrashedChapter[];
   activity: WritingActivity[];
   notes: ChapterNote[];
 }
-export type WritingChapter = WritingBook["chapter"];
+export interface WritingChapter {
+  id: string;
+  title: string;
+  document: ManuscriptDocument;
+  status?: "Not started" | "Drafting" | "Revising" | "Complete";
+  wordTarget?: number | null;
+}
+export interface TrashedChapter {
+  chapter: WritingChapter;
+  index: number;
+  groupId: string | null;
+  removedAt: string;
+}
 export function orderedChapters(book: WritingBook): WritingChapter[] {
-  return [book.chapter, ...book.remainingChapters];
+  return book.chapter ? [book.chapter, ...book.remainingChapters] : [];
 }
 export interface SavedWritingBook {
   revision: number;
@@ -63,11 +78,11 @@ export function reportingDate(instant: string, timeZone: string): string {
 export function createWritingBook(
   timeZone: string,
   ports: WritingPorts,
-): WritingBook {
+): WritingBook & { chapter: WritingChapter } {
   const createdAt = ports.now();
   reportingDate(createdAt, timeZone);
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     countVersion: WORD_COUNT_VERSION,
     id: ports.id(),
     title: "My book",
@@ -87,6 +102,7 @@ export function createWritingBook(
     },
     activity: [],
     notes: [],
+    trash: [],
   };
 }
 
@@ -94,7 +110,7 @@ export function editWritingBook(
   book: WritingBook,
   text: string,
   ports: WritingPorts,
-  chapterId = book.chapter.id,
+  chapterId = book.chapter?.id,
 ): WritingBook {
   const chapter = orderedChapters(book).find((item) => item.id === chapterId);
   if (!chapter) throw new Error("This chapter is no longer available.");
@@ -110,7 +126,7 @@ export function editWritingBook(
   return {
     ...book,
     chapter:
-      chapterId === book.chapter.id ? { ...chapter, document } : book.chapter,
+      chapterId === book.chapter?.id ? { ...chapter, document } : book.chapter,
     remainingChapters: book.remainingChapters.map((item) =>
       item.id === chapterId ? { ...item, document } : item,
     ),
@@ -118,7 +134,9 @@ export function editWritingBook(
       ...book.activity,
       {
         id: ports.id(),
-        chapterId,
+        chapterId: chapter.id,
+        chapterTitle: chapter.title,
+        kind: "writing",
         occurredAt,
         date: reportingDate(occurredAt, book.reportingTimeZone),
         before: countWords(chapter.document),
@@ -131,10 +149,10 @@ export function editWritingBook(
 
 export function chapterText(
   book: WritingBook,
-  chapterId = book.chapter.id,
+  chapterId = book.chapter?.id,
 ): string {
   const chapter = orderedChapters(book).find((item) => item.id === chapterId);
-  if (!chapter) throw new Error("This chapter is no longer available.");
+  if (!chapter) return "";
   return chapter.document.blocks
     .map((block) =>
       "runs" in block ? block.runs.map((run) => run.text).join("") : "",
