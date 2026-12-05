@@ -38,7 +38,11 @@ export function mountWritingView(
   const release = element<HTMLButtonElement>("#release");
   const recovery = element<HTMLButtonElement>("#download");
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let rawDraft: string | undefined;
+  let rawDraft: { bookId: string; chapterId: string; text: string } | undefined;
+  const draftTargetMatches = () =>
+    !rawDraft ||
+    (rawDraft.bookId === session.state.book.id &&
+      rawDraft.chapterId === session.activeChapter.id);
   let leaving = false;
   let hadConflict = false;
   const scheduleSave = () => {
@@ -88,7 +92,13 @@ export function mountWritingView(
         : JSON.stringify(
             {
               ...JSON.parse(session.recoveryDownload()),
-              ...(rawDraft === undefined ? {} : { unprocessedText: rawDraft }),
+              ...(rawDraft === undefined
+                ? {}
+                : {
+                    unprocessedText: rawDraft.text,
+                    unprocessedChapterId: rawDraft.chapterId,
+                    unprocessedBookId: rawDraft.bookId,
+                  }),
               ...(notes.hasUnsafeWork()
                 ? { unprocessedNotes: notes.recoveryDraft() }
                 : {}),
@@ -107,6 +117,8 @@ export function mountWritingView(
     );
     region.hidden = true;
     fallback.hidden = false;
+    const selector = root.querySelector<HTMLSelectElement>("#current-chapter");
+    if (selector) selector.disabled = true;
     recovery.focus();
   };
   const dialogs = mountWritingDialogs(root, workspace, {
@@ -128,6 +140,14 @@ export function mountWritingView(
     notes.render();
     const state = session.state;
     element<HTMLElement>("h1").textContent = state.book.title;
+    if (!draftTargetMatches()) {
+      showError(
+        new Error(
+          "Download the rejected draft before editing a different book or chapter.",
+        ),
+      );
+      return;
+    }
     const editor = region.querySelector<HTMLTextAreaElement>("#chapter-text");
     if (editor) {
       editor.readOnly = state.access !== "editable" || !!state.conflict;
@@ -191,14 +211,29 @@ export function mountWritingView(
   };
   const buildEditor = () => {
     try {
+      if (!draftTargetMatches())
+        throw new Error(
+          "The rejected draft belongs to a different book or chapter. Download it before reopening.",
+        );
       region.innerHTML = `<h2>Chapter 1</h2><div class="writing-meta"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p></div><label for="chapter-text">Chapter text</label><textarea id="chapter-text" spellcheck="true"></textarea><p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>`;
       const editor = element<HTMLTextAreaElement>("#chapter-text");
       editor.value =
-        rawDraft ?? chapterText(session.state.book, session.activeChapter.id);
+        rawDraft?.text ??
+        chapterText(session.state.book, session.activeChapter.id);
       editor.addEventListener("input", () => {
-        rawDraft = editor.value;
+        rawDraft = rawDraft
+          ? { ...rawDraft, text: editor.value }
+          : {
+              bookId: session.state.book.id,
+              chapterId: session.activeChapter.id,
+              text: editor.value,
+            };
         try {
-          session.edit(rawDraft);
+          if (!draftTargetMatches())
+            throw new Error(
+              "The rejected draft cannot be applied to another chapter.",
+            );
+          session.edit(rawDraft.text);
           rawDraft = undefined;
         } catch (error) {
           showError(error);

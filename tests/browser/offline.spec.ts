@@ -6,6 +6,8 @@ test("the loaded writing app commits canonical prose and activity without a netw
 }) => {
   await page.goto("/writing.html");
   await expect(page.locator('script[src="/@vite/client"]')).toHaveCount(0);
+  await page.getByLabel("Guided three-act outline", { exact: true }).check();
+  await page.getByLabel("Set a writing goal").check();
   await page.getByRole("button", { name: "Create book" }).click();
   await expect(
     page.getByRole("textbox", { name: "Chapter text" }),
@@ -36,7 +38,6 @@ test("the loaded writing app commits canonical prose and activity without a netw
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Writing with offline ownership.");
   await expect(second.getByRole("status")).toHaveText("Saved");
-  await second.getByRole("button", { name: "Add chapter note" }).click();
   await second
     .getByRole("textbox", { name: "Note title (optional)", exact: true })
     .fill("Private offline title");
@@ -66,6 +67,21 @@ test("the loaded writing app commits canonical prose and activity without a netw
   await expect(
     second.getByRole("textbox", { name: "Note text", exact: true }),
   ).toHaveValue("Private notes saved and restored offline.");
+  await expect(
+    second.getByLabel("Current chapter").locator("optgroup"),
+  ).toHaveCount(3);
+  await expect(second.locator("#book-details [data-goal]")).toContainText(
+    "50,000",
+  );
+  await second
+    .getByLabel("Current chapter")
+    .selectOption({ label: "Chapter 4" });
+  await expect(second.getByLabel("Note text", { exact: true })).toHaveValue(
+    /Act II/,
+  );
+  await second
+    .getByLabel("Current chapter")
+    .selectOption({ label: "Chapter 1" });
   await context.setOffline(false);
   await second.reload();
   await expect(

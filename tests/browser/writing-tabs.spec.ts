@@ -126,6 +126,9 @@ test("editor rendering failures leave navigation and recovery reachable", async 
 }) => {
   await page.goto("/writing.html");
   await page.getByRole("button", { name: "Create book" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Chapter text", exact: true }),
+  ).toBeVisible();
   await page.evaluate(() => {
     const descriptor = Object.getOwnPropertyDescriptor(
       Node.prototype,

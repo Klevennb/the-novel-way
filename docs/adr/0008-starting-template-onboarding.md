@@ -31,6 +31,11 @@ is local presentation state and never swaps canonical chapter identities.
 Guidance uses ordinary private notes, excluded from word counts and manuscript
 projections. All chapters are included in the explicit manuscript projection.
 Raw metadata drafts participate in navigation/backup guards and recovery downloads.
+Rejected prose commands retain their original book ID, chapter ID and text in
+`unprocessedBookId`, `unprocessedChapterId` and `unprocessedText`. Chapter selection
+is blocked while unprocessed input needs recovery. Rendering, retry and command
+submission refuse to retarget a raw draft after another tab replaces its book or
+chapter; the original context stays available in recovery downloads.
 The optional goal is stored, displayed and preserved; adaptive calculations are
 ticket 21. Goal-free books retain normal activity recording.
 
