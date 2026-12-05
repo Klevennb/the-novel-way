@@ -188,3 +188,94 @@ test("structural transactions roll back, retry without duplicate activity and pr
   });
   expect(result.group).toEqual([result.first]);
 });
+
+test("chapter forms preserve unapplied details for recovery, assign acts, and support dragging", async ({
+  page,
+}) => {
+  await page.goto("/writing.html");
+  await page.getByRole("button", { name: "Create book", exact: true }).click();
+  await page.getByText("Organize chapters", { exact: true }).click();
+  await page
+    .getByLabel("Chapter title", { exact: true })
+    .fill("Renamed chapter");
+  await expect(page.getByLabel("Current chapter")).toBeDisabled();
+  await page.getByRole("link", { name: "Open experiments" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Keep your writing before leaving" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Stay here", exact: true }).click();
+  const downloading = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download recovery copy", exact: true })
+    .click();
+  const path = await (await downloading).path();
+  if (!path) throw new Error("Missing recovery download");
+  const { readFile } = await import("node:fs/promises");
+  const draft = JSON.parse(await readFile(path, "utf8"));
+  expect(draft.unprocessedChapterDetails).toMatchObject({
+    title: "Renamed chapter",
+  });
+  await page
+    .getByLabel("Chapter status", { exact: true })
+    .selectOption("Drafting");
+  await page.getByLabel("Chapter word target (optional)").fill("1");
+  await page
+    .getByRole("button", { name: "Save chapter details", exact: true })
+    .click();
+  await page
+    .getByLabel("Chapter text", { exact: true })
+    .fill("Longer than the target");
+  await expect(page.getByLabel("Chapter status", { exact: true })).toHaveValue(
+    "Drafting",
+  );
+  await page.getByLabel("New act title", { exact: true }).fill("Act one");
+  await page.getByRole("button", { name: "Create act", exact: true }).click();
+  await expect(
+    page.getByText("Act one: No chapters yet", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Chapter act", { exact: true })
+    .selectOption({ label: "Act one" });
+  await page
+    .getByLabel("New chapter title", { exact: true })
+    .fill("Other chapter");
+  await page
+    .getByRole("button", { name: "Create chapter", exact: true })
+    .click();
+  const order = page.getByRole("list", {
+    name: "Manuscript chapter order",
+    exact: true,
+  });
+  await order
+    .getByText("Other chapter", { exact: true })
+    .dragTo(order.getByText("Renamed chapter", { exact: true }));
+  await expect(
+    page.getByLabel("Current chapter").locator("option").first(),
+  ).toHaveText("Other chapter");
+  await page
+    .getByRole("button", { name: "Remove chapter", exact: true })
+    .click();
+  await expect(
+    page.getByText("Act one: No chapters yet", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Restore Renamed chapter", exact: true })
+    .click();
+  await page
+    .getByLabel("Current chapter")
+    .selectOption({ label: "Renamed chapter" });
+  await expect(page.getByLabel("Chapter act", { exact: true })).toHaveValue(
+    /.+/,
+  );
+  await expect(page.getByLabel("Chapter text", { exact: true })).toHaveValue(
+    "Longer than the target",
+  );
+  await page.getByLabel("Chapter word target (optional)").fill("");
+  await page
+    .getByRole("button", { name: "Save chapter details", exact: true })
+    .click();
+  await page
+    .getByLabel("Chapter act", { exact: true })
+    .selectOption({ label: "No act" });
+  await expect(page.getByRole("status")).toHaveText("Saved");
+});

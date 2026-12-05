@@ -29,6 +29,19 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     .getByRole("textbox", { name: "Note text", exact: true })
     .fill("Portable private note — café 星");
   await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByText("Organize chapters", { exact: true }).click();
+  await page
+    .getByLabel("Chapter status", { exact: true })
+    .selectOption("Revising");
+  await page.getByLabel("Chapter word target (optional)").fill("3000");
+  await page
+    .getByRole("button", { name: "Save chapter details", exact: true })
+    .click();
+  await page.getByLabel("Current chapter").selectOption({ label: "Chapter 9" });
+  await page
+    .getByRole("button", { name: "Remove chapter", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full backup" }).click();
   const download = await downloading;
@@ -50,7 +63,7 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     await target.goto("http://127.0.0.1:4173/writing.html");
     await target.getByLabel("Choose full backup").setInputFiles(file);
     await expect(target.getByRole("dialog")).toContainText("My book");
-    await expect(target.getByRole("dialog")).toContainText("9 chapters");
+    await expect(target.getByRole("dialog")).toContainText("8 chapters");
     await target
       .getByRole("button", { name: "Restore this backup", exact: true })
       .click();
@@ -69,6 +82,16 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     await expect(
       target.getByLabel("Current chapter").locator("optgroup"),
     ).toHaveCount(3);
+    await target.getByText("Organize chapters", { exact: true }).click();
+    await expect(
+      target.getByRole("button", { name: "Restore Chapter 9", exact: true }),
+    ).toBeVisible();
+    await expect(
+      target.getByLabel("Chapter status", { exact: true }),
+    ).toHaveValue("Revising");
+    await expect(
+      target.getByLabel("Chapter word target (optional)"),
+    ).toHaveValue("3000");
     await expect(target.getByLabel("Author name (optional)")).toHaveValue(
       "Portable author",
     );

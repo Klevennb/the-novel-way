@@ -95,6 +95,12 @@ export class WritingSession {
     return () => this.listeners.delete(listener);
   }
   private publish(state: WritingState): void {
+    const activeId = this.selectedChapterId ?? this.current.book.chapter?.id;
+    this.selectedChapterId = orderedChapters(state.book).some(
+      (chapter) => chapter.id === activeId,
+    )
+      ? activeId
+      : state.book.chapter?.id;
     this.current = state;
     this.listeners.forEach((listener) => listener());
   }

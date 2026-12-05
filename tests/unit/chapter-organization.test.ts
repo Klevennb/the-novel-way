@@ -389,3 +389,31 @@ test("legacy normalization has a stable representation for staged restore baseli
     JSON.stringify(once),
   );
 });
+
+test("reordering keeps the active chapter even before explicit selection", () => {
+  let id = 0;
+  const ports = {
+    id: () => `active-${++id}`,
+    now: () => "2026-12-04T12:00:00.000Z",
+  };
+  const saved = { revision: 0, book: createWritingBook("UTC", ports) };
+  const session = new WritingSession(
+    saved,
+    {
+      load: async () => saved,
+      create: async () => saved,
+      save: async () => saved,
+    },
+    ports,
+  );
+  const first = session.activeChapter.id;
+  session.edit("The active draft");
+  session.changeChapters({ kind: "create", title: "Other" });
+  const other = session.state.book.remainingChapters[0]?.id;
+  if (!other) throw new Error("Missing other chapter");
+  session.changeChapters({ kind: "move", id: other, direction: "up" });
+  expect(session.activeChapter.id).toBe(first);
+  expect(session.activeChapter.document.blocks).toMatchObject([
+    { runs: [{ text: "The active draft" }] },
+  ]);
+});
