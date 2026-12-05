@@ -1,0 +1,101 @@
+import type { WritingSession } from "./writing-session";
+import { orderedChapters } from "./writing-book";
+
+export function mountBookDetailsView(
+  root: HTMLElement,
+  session: WritingSession,
+  ports: {
+    scheduleSave(): void;
+    canSwitch(): boolean;
+  },
+) {
+  root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><button>Save book details</button><p data-pending aria-live="polite"></p><p data-message role="alert"></p></form><p data-goal></p></details><label for="current-chapter">Current chapter</label><select id="current-chapter"></select>`;
+  function element<T extends HTMLElement>(selector: string): T {
+    const found = root.querySelector<T>(selector);
+    if (!found) throw new Error(`Missing book details control: ${selector}`);
+    return found;
+  }
+  const form = element<HTMLFormElement>("form");
+  const title = element<HTMLInputElement>("#book-title");
+  const author = element<HTMLInputElement>("#book-author");
+  const selector = element<HTMLSelectElement>("select");
+  const error = element<HTMLElement>("[data-message]");
+  let dirty = false;
+  form.addEventListener("input", () => {
+    dirty = true;
+    render();
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    try {
+      if (session.state.access !== "editable" || session.state.conflict) return;
+      session.updateMetadata(title.value, author.value);
+      dirty = false;
+      error.textContent = "";
+      render();
+      ports.scheduleSave();
+    } catch {
+      error.textContent =
+        "Enter a book title. Your entered details are retained here.";
+    }
+  });
+  selector.addEventListener("change", () => {
+    if (ports.canSwitch()) session.selectChapter(selector.value);
+    render();
+  });
+  let structureKey = "";
+  const render = () => {
+    const { book, access, conflict } = session.state;
+    if (!dirty) {
+      title.value = book.title;
+      author.value = book.author;
+    }
+    title.readOnly = author.readOnly = access !== "editable" || !!conflict;
+    element<HTMLButtonElement>("button").disabled = title.readOnly;
+    element("[data-pending]").textContent = dirty
+      ? "Book details have unsaved changes. Choose Save book details to apply them."
+      : "";
+    const goal = book.goal;
+    element("[data-goal]").textContent = goal
+      ? `Writing goal: ${goal.target.toLocaleString()} words, ${goal.start} through ${goal.end}.`
+      : "No writing goal. Daily writing activity is still tracked.";
+    const key = JSON.stringify([
+      orderedChapters(book).map(({ id, title }) => ({ id, title })),
+      book.groups,
+    ]);
+    if (key !== structureKey) {
+      structureKey = key;
+      selector.replaceChildren();
+      const groups = new Map<string, HTMLOptGroupElement>();
+      for (const chapter of orderedChapters(book)) {
+        const group = book.groups.find((item) =>
+          item.chapterIds.includes(chapter.id),
+        );
+        let parent: HTMLElement = selector;
+        if (group) {
+          let element = groups.get(group.id);
+          if (!element) {
+            element = document.createElement("optgroup");
+            element.label = group.title;
+            groups.set(group.id, element);
+            selector.append(element);
+          }
+          parent = element;
+        }
+        const option = document.createElement("option");
+        option.value = chapter.id;
+        option.textContent = chapter.title;
+        parent.append(option);
+      }
+    }
+    selector.value = session.activeChapter.id;
+    selector.disabled = !ports.canSwitch();
+  };
+  render();
+  return {
+    render,
+    hasUnsafeWork: () => dirty,
+    recoveryDraft: () =>
+      dirty ? { title: title.value, author: author.value } : undefined,
+  };
+}

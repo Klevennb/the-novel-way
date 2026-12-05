@@ -1,5 +1,6 @@
 import {
   savedWritingBookSchema,
+  orderedChapters,
   type SavedWritingBook,
   type WritingBook,
   WritingConflictError,
@@ -39,9 +40,10 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
     const saved = this.validate({ revision: 0, book });
     if (
       saved.book.activity.length ||
-      saved.book.notes.length ||
-      saved.book.chapter.document.blocks.some(
-        (block) => block.kind !== "paragraph" || block.runs.length,
+      orderedChapters(saved.book).some((chapter) =>
+        chapter.document.blocks.some(
+          (block) => block.kind !== "paragraph" || block.runs.length,
+        ),
       )
     )
       throw new Error("A new book must start with an empty chapter.");
@@ -83,14 +85,25 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         candidate.id !== current.book.id ||
         candidate.chapter.id !== current.book.chapter.id ||
         candidate.reportingTimeZone !== current.book.reportingTimeZone ||
-        candidate.createdAt !== current.book.createdAt
+        candidate.createdAt !== current.book.createdAt ||
+        JSON.stringify(
+          orderedChapters(candidate).map((chapter) => chapter.id),
+        ) !==
+          JSON.stringify(
+            orderedChapters(current.book).map((chapter) => chapter.id),
+          ) ||
+        JSON.stringify(candidate.groups) !== JSON.stringify(current.book.groups)
       )
         throw new Error(
           "Book identity and reporting timezone cannot change during writing.",
         );
       const unchangedManuscript =
-        JSON.stringify(candidate.chapter.document) ===
-        JSON.stringify(current.book.chapter.document);
+        JSON.stringify(
+          orderedChapters(candidate).map((chapter) => chapter.document),
+        ) ===
+        JSON.stringify(
+          orderedChapters(current.book).map((chapter) => chapter.document),
+        );
       const unchangedActivity =
         JSON.stringify(candidate.activity) ===
         JSON.stringify(current.book.activity);

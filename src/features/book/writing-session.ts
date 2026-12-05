@@ -1,6 +1,7 @@
 import {
   chapterText,
   editWritingBook,
+  orderedChapters,
   type SavedWritingBook,
   type WritingBook,
   type WritingPorts,
@@ -9,6 +10,7 @@ import {
 import { openWritingBook } from "./writing-validation";
 import { WritingConflictError } from "./writing-control";
 import { createChapterNote, type ChapterNote } from "../notes";
+import { bookMetadataSchema } from "./onboarding";
 
 export type SaveStatus = "saved" | "unsaved" | "saving" | "failed";
 export interface WritingState {
@@ -27,6 +29,7 @@ export class WritingSession {
   private readonly listeners = new Set<() => void>();
   private readonly recoveredDrafts: WritingBook[] = [];
   private readonly removedNotes: ChapterNote[] = [];
+  private selectedChapterId?: string;
 
   constructor(
     saved: SavedWritingBook,
@@ -49,6 +52,31 @@ export class WritingSession {
   get state(): WritingState {
     return structuredClone(this.current);
   }
+  get activeChapter() {
+    return structuredClone(
+      orderedChapters(this.current.book).find(
+        (chapter) => chapter.id === this.selectedChapterId,
+      ) ?? this.current.book.chapter,
+    );
+  }
+  selectChapter(id: string): void {
+    if (
+      !orderedChapters(this.current.book).some((chapter) => chapter.id === id)
+    )
+      throw new Error("This chapter is no longer available.");
+    this.selectedChapterId = id;
+    this.publish(this.current);
+  }
+  updateMetadata(title: string, author: string): void {
+    if (this.current.access !== "editable" || this.current.conflict) return;
+    const metadata = bookMetadataSchema.parse({ title, author });
+    if (
+      metadata.title === this.current.book.title &&
+      metadata.author === this.current.book.author
+    )
+      return;
+    this.enqueue({ ...this.current.book, ...metadata });
+  }
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -59,8 +87,13 @@ export class WritingSession {
   }
   edit(text: string): void {
     if (this.current.access !== "editable" || this.current.conflict) return;
-    if (text === chapterText(this.current.book)) return;
-    const book = editWritingBook(this.current.book, text, this.ports);
+    if (text === chapterText(this.current.book, this.activeChapter.id)) return;
+    const book = editWritingBook(
+      this.current.book,
+      text,
+      this.ports,
+      this.activeChapter.id,
+    );
     this.enqueue(book);
   }
   private enqueue(book: WritingBook): void {
@@ -78,10 +111,7 @@ export class WritingSession {
   }
   addNote(): string | undefined {
     if (this.current.access !== "editable" || this.current.conflict) return;
-    const note = createChapterNote(
-      this.ports.id(),
-      this.current.book.chapter.id,
-    );
+    const note = createChapterNote(this.ports.id(), this.activeChapter.id);
     if (this.current.book.notes.some((item) => item.id === note.id))
       throw new Error("Note identity already exists.");
     this.enqueue({
@@ -116,7 +146,7 @@ export class WritingSession {
     const note = this.removedNotes.at(-1);
     return (
       !!note &&
-      note.chapterId === this.current.book.chapter.id &&
+      note.chapterId === this.activeChapter.id &&
       !this.current.book.notes.some((item) => item.id === note.id)
     );
   }

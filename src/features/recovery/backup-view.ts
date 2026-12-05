@@ -1,4 +1,5 @@
 import { encodeBackup, decodeBackup } from "./backup-codec";
+import { orderedChapters } from "../book";
 import {
   MAX_BACKUP_BYTES,
   type BackupRepository,
@@ -70,7 +71,7 @@ export function mountBackupView(
     candidate = snapshot;
     pendingId = id;
     element<HTMLElement>("#backup-preview").textContent =
-      `${snapshot.active.book.title} · 1 chapter · ${snapshot.recovery.length} retained recovery copies. Formatting and writing history are included.`;
+      `${snapshot.active.book.title} · ${orderedChapters(snapshot.active.book).length} chapter${orderedChapters(snapshot.active.book).length === 1 ? "" : "s"} · ${snapshot.recovery.length} retained recovery copies. Formatting and writing history are included.`;
     dialog.showModal();
   };
   const refreshCandidates = async () => {

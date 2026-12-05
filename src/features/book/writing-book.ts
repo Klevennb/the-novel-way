@@ -4,6 +4,7 @@ import {
   type ManuscriptDocument,
 } from "../manuscript/content";
 import type { ChapterNote } from "../notes";
+import type { WritingGoal } from "./onboarding";
 
 export interface WritingPorts {
   id(): string;
@@ -19,15 +20,23 @@ export interface WritingActivity {
   countVersion: 1;
 }
 export interface WritingBook {
-  schemaVersion: 2;
+  schemaVersion: 3;
   countVersion: 1;
   id: string;
   title: string;
+  author: string;
+  remainingChapters: WritingChapter[];
+  groups: { id: string; title: string; chapterIds: string[] }[];
+  goal: WritingGoal | null;
   createdAt: string;
   reportingTimeZone: string;
   chapter: { id: string; title: string; document: ManuscriptDocument };
   activity: WritingActivity[];
   notes: ChapterNote[];
+}
+export type WritingChapter = WritingBook["chapter"];
+export function orderedChapters(book: WritingBook): WritingChapter[] {
+  return [book.chapter, ...book.remainingChapters];
 }
 export interface SavedWritingBook {
   revision: number;
@@ -58,10 +67,14 @@ export function createWritingBook(
   const createdAt = ports.now();
   reportingDate(createdAt, timeZone);
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     countVersion: WORD_COUNT_VERSION,
     id: ports.id(),
     title: "My book",
+    author: "",
+    remainingChapters: [],
+    groups: [],
+    goal: null,
     createdAt,
     reportingTimeZone: timeZone,
     chapter: {
@@ -81,11 +94,14 @@ export function editWritingBook(
   book: WritingBook,
   text: string,
   ports: WritingPorts,
+  chapterId = book.chapter.id,
 ): WritingBook {
+  const chapter = orderedChapters(book).find((item) => item.id === chapterId);
+  if (!chapter) throw new Error("This chapter is no longer available.");
   const document: ManuscriptDocument = {
     version: 1,
     blocks: text.split("\n").map((line, index) => ({
-      id: book.chapter.document.blocks[index]?.id ?? ports.id(),
+      id: chapter.document.blocks[index]?.id ?? ports.id(),
       kind: "paragraph",
       runs: line ? [{ text: line, marks: [] }] : [],
     })),
@@ -93,15 +109,19 @@ export function editWritingBook(
   const occurredAt = ports.now();
   return {
     ...book,
-    chapter: { ...book.chapter, document },
+    chapter:
+      chapterId === book.chapter.id ? { ...chapter, document } : book.chapter,
+    remainingChapters: book.remainingChapters.map((item) =>
+      item.id === chapterId ? { ...item, document } : item,
+    ),
     activity: [
       ...book.activity,
       {
         id: ports.id(),
-        chapterId: book.chapter.id,
+        chapterId,
         occurredAt,
         date: reportingDate(occurredAt, book.reportingTimeZone),
-        before: countWords(book.chapter.document),
+        before: countWords(chapter.document),
         after: countWords(document),
         countVersion: WORD_COUNT_VERSION,
       },
@@ -109,8 +129,13 @@ export function editWritingBook(
   };
 }
 
-export function chapterText(book: WritingBook): string {
-  return book.chapter.document.blocks
+export function chapterText(
+  book: WritingBook,
+  chapterId = book.chapter.id,
+): string {
+  const chapter = orderedChapters(book).find((item) => item.id === chapterId);
+  if (!chapter) throw new Error("This chapter is no longer available.");
+  return chapter.document.blocks
     .map((block) =>
       "runs" in block ? block.runs.map((run) => run.text).join("") : "",
     )
@@ -121,12 +146,10 @@ export function chapterText(book: WritingBook): string {
 export function manuscriptProjection(book: WritingBook) {
   return {
     title: book.title,
-    chapters: [
-      {
-        id: book.chapter.id,
-        title: book.chapter.title,
-        document: structuredClone(book.chapter.document),
-      },
-    ],
+    chapters: orderedChapters(book).map(({ id, title, document }) => ({
+      id,
+      title,
+      document: structuredClone(document),
+    })),
   };
 }

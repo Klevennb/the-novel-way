@@ -25,7 +25,14 @@ test("legacy book bytes survive loading and note-only transactions preserve hist
       revision: 0,
       book: { ...createWritingBook("UTC", ports), schemaVersion: 1 },
     };
-    Reflect.deleteProperty(legacy.book, "notes");
+    for (const key of [
+      "notes",
+      "author",
+      "remainingChapters",
+      "groups",
+      "goal",
+    ])
+      Reflect.deleteProperty(legacy.book, key);
     await new Promise<void>((resolve, reject) => {
       const request = indexedDB.open(name, 10);
       request.onupgradeneeded = () =>
@@ -79,7 +86,7 @@ test("legacy book bytes survive loading and note-only transactions preserve hist
   expect(result.committed).toMatchObject({
     revision: 2,
     book: {
-      schemaVersion: 2,
+      schemaVersion: 3,
       activity: [],
       notes: [{ id: result.id, body: "A private note" }],
     },

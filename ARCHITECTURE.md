@@ -14,6 +14,8 @@ The browser implementation targets Chrome and Firefox. A later Windows applicati
 
 ## Proposed organization
 
+Ticket 09 adds validated starting templates, metadata editing, a nullable writing goal and one-level act groups in book schema 3. The first chapter and ordered remaining chapters have one canonical representation exposed by `orderedChapters`. The existing fenced session saves all chapters and guidance in one snapshot; temporary onboarding drafts use an injected session-storage adapter. Existing books never enter onboarding. See [the onboarding decision](docs/adr/0008-starting-template-onboarding.md).
+
 Ticket 08 adds the notes feature's strict chapter-note contract and injected presentation. Note commands share the book's fenced save queue and atomic snapshot transaction, with schema-version-one compatibility and explicit manuscript-only projections. Full backups and offline journeys include notes. See [the private chapter notes decision](docs/adr/0007-private-chapter-notes.md).
 
 Ticket 06 adds the recovery feature's validated portable snapshot/ZIP codec and injected backup presentation, plus browser file and staged-restore adapters. Production database version 3 adds an active dataset pointer, pinned recovery copies and durable staging without rewriting existing book content. Restore fences prior writers and retains both the old book and interrupted candidates. See [the backup and restore decision](docs/adr/0005-portable-backups-and-staged-restore.md) for the implemented subset, limits and preservation protocol.
@@ -134,3 +136,4 @@ No desktop-specific dependency is required now. When porting, choose a shell, pr
 Apply AGENTS.md coverage and release checks. Focus contract tests on persistence, document conversion, note transformations, migrations, media references, recovery, and shared pagination. Validate both supported browsers with actual storage and PDF artifacts, not only mocks.
 
 The print and editor adapters remain conditional on the early experiments in the implementation plan. Record short accepted ADRs only after evidence supports the editor-independent schema and shared-PDF approach. This planning document does not claim those experiments have passed.
+

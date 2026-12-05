@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { savedWritingBookSchema } from "../book";
+import { savedWritingBookSchema, orderedChapters } from "../book";
 
 export const MAX_BACKUP_BYTES = 16 * 1024 * 1024;
 export const MAX_EXPANDED_BYTES = 32 * 1024 * 1024;
@@ -32,8 +32,8 @@ export const backupSnapshotSchema = z
       ...snapshot.recovery.map((item) => item.saved),
     ]) {
       if (
-        saved.book.chapter.document.blocks.some(
-          (block) => block.kind === "picture",
+        orderedChapters(saved.book).some((chapter) =>
+          chapter.document.blocks.some((block) => block.kind === "picture"),
         )
       )
         context.addIssue({

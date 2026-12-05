@@ -1,14 +1,14 @@
-﻿# The Novel Way
+# The Novel Way
 
-A local-first writing and reading workspace for a single book—from the first idea to a finished manuscript.
+A local-first writing and reading workspace for a single book�from the first idea to a finished manuscript.
 
 The Novel Way is being built for writers who want to organize chapters, keep notes alongside their prose, and see their work as a readable book. Its design puts preservation of writing first, with core work performed on the author's device rather than through a manuscript-hosting service.
 
-**Current status: early writing preview.** Open `/writing.html` (or the “Open the writing app” link) to create one book and write its first plain-text chapter with local autosave. The original editor, PDF, and storage demonstrations remain at `/` and use disposable sample data.
+**Current status: early writing preview.** Open `/writing.html` (or the �Open the writing app� link) to create one book from a blank beginning (one chapter), a light outline (six chapters), or a guided three-act outline (nine chapters in three act groups). Edit book title/author details, choose any chapter, and write with local autosave. All starter manuscript text is empty; optional guidance lives in editable private chapter notes. An optional goal suggests 50,000 words over 30 days with editable dates and target. Goal calculations arrive in ticket 21. The original editor, PDF, and storage demonstrations remain at `/` and use disposable sample data.
 
 The writing screen shows Unsaved, Saving, Saved, and Save failed. Saved means the latest text and its dated word-count activity committed together. Failed saves retain the latest text; use Retry save or Download recovery copy. Closing after Saved and reopening the same browser profile restores the committed chapter. Keep the same origin, browser, and profile: browser storage is not an external backup.
 
-Recovery downloads include the latest in-memory chapter, identities, versions, reporting timezone, and activity. Unsupported stored content opens in recovery mode with its original payload downloadable. Draft recovery JSON import, rich-text writing, and offline startup remain future tickets. Full-book backup download and restore are now available separately: choose Download full backup, then Choose full backup to preview and explicitly restore a `.novelway` package, including on a fresh installation. Current packages preserve the production chapter, canonical formatting, identities, timezone, writing activity, and retained recovery snapshots. A download request does not prove the file is stored durably; keep and check an external copy.
+Recovery downloads include the latest in-memory chapter, identities, versions, reporting timezone, and activity. Unsupported stored content opens in recovery mode with its original payload downloadable. Draft recovery JSON import and rich-text writing remain future tickets. Full-book backup download and restore are now available separately: choose Download full backup, then Choose full backup to preview and explicitly restore a `.novelway` package, including on a fresh installation. Current packages preserve all production chapters, act groups, private notes, book title/author, optional writing goal, canonical formatting, identities, timezone, writing activity, and retained recovery snapshots. A download request does not prove the file is stored durably; keep and check an external copy.
 
 One tab controls editing. Additional tabs are read-only and refresh committed text. Use Take editing control to transfer ownership, or Release editing control after saving. If a closed or crashed tab still owns editing, explicit takeover is available. Ownership and revision checks inside each save prevent stale tabs from overwriting newer work, even when notifications are missed.
 
@@ -28,6 +28,8 @@ The preview opens a single page with three demonstrations:
 
 The PDF experiments include 50,000- and 150,000-word sample books, long titles, empty chapters, pictures, and Latin, Greek, and Cyrillic text. Results and limitations are documented in the [experiment report](docs/experiments/phase-0.md).
 
+Unfinished onboarding resumes after a reload in the same tab. It is temporary setup, not a saved book or backup. Existing books reopen directly; starting a replacement book will use the dedicated safety workflow in ticket 14. Fresh installations can restore a full backup without creating a template book first.
+
 ### Where the application is headed
 
 The planned writing experience brings together:
@@ -45,7 +47,7 @@ These are planned product capabilities, not a list of features already available
 
 The experiments run locally in the browser. PDF generation uses bundled fonts and local fixture pictures, without a remote conversion service. The preview does not require an account or provide cloud synchronization.
 
-Offline behavior is tested **after the preview has loaded**, including writing, saving, and recovery downloads. Starting the application while already offline is not implemented. Browser storage is device- and browser-specific. Full backups can move supported writing data between Chrome and Firefox. Restore pins the previous saved book and stages the incoming package before an atomic replacement; interrupted candidates and retained copies are reviewable from the backup controls. Corrupt, unsupported, oversized or incomplete packages leave the current book intact. Packages are limited to 16 MiB compressed, 32 MiB expanded and 256 ZIP entries; history is never silently pruned to fit. Notes, pictures and other future production records will extend this contract as they are implemented.
+Offline behavior is tested **after the preview has loaded**, including writing, saving, and recovery downloads. Production builds support offline reopening after preparation; see the offline instructions below. Browser storage is device- and browser-specific. Full backups can move supported writing data between Chrome and Firefox. Restore pins the previous saved book and stages the incoming package before an atomic replacement; interrupted candidates and retained copies are reviewable from the backup controls. Corrupt, unsupported, oversized or incomplete packages leave the current book intact. Packages are limited to 16 MiB compressed, 32 MiB expanded and 256 ZIP entries; history is never silently pruned to fit. Pictures and other future production records will extend this contract as they are implemented.
 
 Current PDF output is untagged and does not claim PDF/UA or screen-reader conformance. The bundled fonts cover the tested Latin, Greek, and Cyrillic characters; unsupported glyphs stop generation with an error.
 

@@ -12,7 +12,7 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 const manifestSchema = z.strictObject({
   format: z.literal("the-novel-way-backup"),
   formatVersion: z.literal(1),
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   bookId: z.string().min(1),
   files: z.array(
     z.strictObject({

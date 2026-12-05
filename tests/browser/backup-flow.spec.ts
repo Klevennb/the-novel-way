@@ -7,12 +7,21 @@ test("downloaded backup restores across browsers on a fresh installation and pre
   browserName,
 }) => {
   await page.goto("/writing.html");
+  await page.getByLabel("Guided three-act outline", { exact: true }).check();
+  await page.getByLabel("Author name (optional)").fill("Portable author");
+  await page.getByLabel("Set a writing goal").check();
   await page.getByRole("button", { name: "Create book" }).click();
+  await page.getByLabel("Current chapter").selectOption({ label: "Chapter 4" });
+  await page
+    .getByLabel("Chapter text", { exact: true })
+    .fill("A portable fourth chapter.");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByLabel("Current chapter").selectOption({ label: "Chapter 1" });
   await page
     .getByRole("textbox", { name: "Chapter text" })
     .fill("A portable chapter — café 星");
   await expect(page.getByRole("status")).toHaveText("Saved");
-  await page.getByRole("button", { name: "Add chapter note" }).click();
+
   await page
     .getByRole("textbox", { name: "Note title (optional)", exact: true })
     .fill("Private cross-browser title");
@@ -41,6 +50,7 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     await target.goto("http://127.0.0.1:4173/writing.html");
     await target.getByLabel("Choose full backup").setInputFiles(file);
     await expect(target.getByRole("dialog")).toContainText("My book");
+    await expect(target.getByRole("dialog")).toContainText("9 chapters");
     await target
       .getByRole("button", { name: "Restore this backup", exact: true })
       .click();
@@ -56,6 +66,27 @@ test("downloaded backup restores across browsers on a fresh installation and pre
         exact: true,
       }),
     ).toHaveValue("Private cross-browser title");
+    await expect(
+      target.getByLabel("Current chapter").locator("optgroup"),
+    ).toHaveCount(3);
+    await expect(target.getByLabel("Author name (optional)")).toHaveValue(
+      "Portable author",
+    );
+    await expect(target.locator("#book-details [data-goal]")).toContainText(
+      "50,000",
+    );
+    await target
+      .getByLabel("Current chapter")
+      .selectOption({ label: "Chapter 4" });
+    await expect(
+      target.getByLabel("Chapter text", { exact: true }),
+    ).toHaveValue("A portable fourth chapter.");
+    await expect(target.getByLabel("Note text", { exact: true })).toHaveValue(
+      /Act II/,
+    );
+    await target
+      .getByLabel("Current chapter")
+      .selectOption({ label: "Chapter 1" });
     await target
       .getByRole("textbox", { name: "Chapter text" })
       .fill("Keep this replaced chapter");

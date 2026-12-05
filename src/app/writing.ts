@@ -1,5 +1,7 @@
 import {
-  createWritingBook,
+  createStartingBook,
+  mountOnboardingView,
+  reportingDate,
   openWritingBook,
   EditingWorkspace,
   mountWritingView,
@@ -17,6 +19,11 @@ import { mountBackupView } from "../features/recovery";
 import type { WritingView } from "../features/book";
 import "./writing.css";
 import { mountOffline } from "./offline";
+import {
+  loadOnboardingDraft,
+  saveOnboardingDraft,
+  clearOnboardingDraft,
+} from "../platform/browser/onboarding-draft";
 
 const offlineRoot = document.querySelector<HTMLElement>("#offline");
 if (offlineRoot && import.meta.env.PROD) mountOffline(offlineRoot);
@@ -55,27 +62,24 @@ async function start(root: HTMLElement): Promise<void> {
   try {
     const opened = openWritingBook(await repository.load());
     if (opened.kind === "empty") {
-      root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>A place for your first chapter</h1></header>
-        <section><p>Create a book and begin writing. Your text will be saved in this browser on this device.</p>
-        <button>Create book</button><p role="alert"></p></section>`;
-      const button = root.querySelector("button");
-      button?.addEventListener("click", async () => {
-        button.disabled = true;
-        try {
+      mountOnboardingView(root, {
+        today: reportingDate(
+          ports.now(),
+          Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ),
+        draft: loadOnboardingDraft(),
+        remember: saveOnboardingDraft,
+        create: async (input) => {
           await repository.create(
-            createWritingBook(
+            createStartingBook(
+              input,
               Intl.DateTimeFormat().resolvedOptions().timeZone,
               ports,
             ),
           );
-          await openWorkspace(root);
-        } catch {
-          const error = root.querySelector('[role="alert"]');
-          if (error)
-            error.textContent =
-              "Could not create the book. Storage may be unavailable, or a book was created in another tab. Reload to reopen existing writing, or check browser storage and try again.";
-          button.disabled = false;
-        }
+          clearOnboardingDraft();
+          await start(root);
+        },
       });
     } else if (opened.kind === "recovery") {
       root.innerHTML = `<h1>Your stored book needs recovery</h1><p>This version cannot safely edit the stored content. It has been preserved. Download a recovery copy and use a compatible version of the app.</p><button>Download recovery copy</button>`;

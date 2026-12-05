@@ -1,8 +1,9 @@
-import { chapterText } from "./writing-book";
+import { chapterText, orderedChapters } from "./writing-book";
 import type { EditingWorkspace } from "./editing-workspace";
 import { countWords } from "../manuscript/content";
 import { mountWritingDialogs } from "./writing-dialogs";
 import { mountChapterNotesView } from "../notes";
+import { mountBookDetailsView } from "./book-details-view";
 
 export interface WritingDownloads {
   download(text: string): void;
@@ -22,7 +23,7 @@ export function mountWritingView(
   const session = workspace.session;
   root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/">Open experiments</a></nav></header>
     <section aria-label="Writing controls"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button><button id="release">Release editing control</button><button id="refresh">Check for changes</button><button id="download">Download recovery copy</button><button id="download-saved" hidden>Download saved version</button></section>
-    <div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
+    <section id="book-details"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
     <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
     <section id="conflict" hidden aria-labelledby="conflict-title"><h2 id="conflict-title" tabindex="-1">Your draft needs recovery</h2><p>The saved version and your draft are separate. Download your draft before continuing with the saved version.</p><label for="draft-copy">Your unsaved draft</label><textarea id="draft-copy" readonly></textarea><label for="committed-copy">Committed chapter</label><textarea id="committed-copy" readonly></textarea><button id="use-saved">Download draft and use saved version</button><p id="conflict-message" aria-live="polite"></p></section>
     <p class="help">Writing is stored in this browser on this device. Keep recovery copies. Browser warnings cannot protect against every crash or shutdown.</p>`;
@@ -51,7 +52,9 @@ export function mountWritingView(
     read: () => {
       const state = session.state;
       return {
-        notes: state.book.notes,
+        notes: state.book.notes.filter(
+          (note) => note.chapterId === session.activeChapter.id,
+        ),
         editable: state.access === "editable" && !state.conflict,
         status: state.status,
         error: state.error,
@@ -65,15 +68,22 @@ export function mountWritingView(
     scheduleSave,
     draftChanged: () => refresh(),
   });
+  const details = mountBookDetailsView(element("#book-details"), session, {
+    scheduleSave,
+    canSwitch: () => rawDraft === undefined && !notes.hasUnsafeWork(),
+  });
   const hasUnsafeWork = () =>
     !leaving &&
     (rawDraft !== undefined ||
       notes.hasUnsafeWork() ||
+      details.hasUnsafeWork() ||
       session.state.status !== "saved" ||
       !!session.state.conflict);
   const recover = () =>
     files.download(
-      rawDraft === undefined && !notes.hasUnsafeWork()
+      rawDraft === undefined &&
+        !notes.hasUnsafeWork() &&
+        !details.hasUnsafeWork()
         ? session.recoveryDownload()
         : JSON.stringify(
             {
@@ -81,6 +91,9 @@ export function mountWritingView(
               ...(rawDraft === undefined ? {} : { unprocessedText: rawDraft }),
               ...(notes.hasUnsafeWork()
                 ? { unprocessedNotes: notes.recoveryDraft() }
+                : {}),
+              ...(details.hasUnsafeWork()
+                ? { unprocessedMetadata: details.recoveryDraft() }
                 : {}),
             },
             null,
@@ -111,13 +124,20 @@ export function mountWritingView(
     showError,
   });
   const render = () => {
+    details.render();
     notes.render();
     const state = session.state;
+    element<HTMLElement>("h1").textContent = state.book.title;
     const editor = region.querySelector<HTMLTextAreaElement>("#chapter-text");
     if (editor) {
       editor.readOnly = state.access !== "editable" || !!state.conflict;
-      if (rawDraft === undefined && editor.value !== chapterText(state.book))
-        editor.value = chapterText(state.book);
+      if (
+        rawDraft === undefined &&
+        editor.value !== chapterText(state.book, session.activeChapter.id)
+      )
+        editor.value = chapterText(state.book, session.activeChapter.id);
+      element<HTMLElement>("#editor-region h2").textContent =
+        session.activeChapter.title;
       element<HTMLElement>("#save-status").textContent = notes.hasUnsafeWork()
         ? "Save failed"
         : {
@@ -127,7 +147,7 @@ export function mountWritingView(
             failed: "Save failed",
           }[state.status];
       element<HTMLElement>("#word-count").textContent =
-        `${countWords(state.book.chapter.document)} words`;
+        `${countWords(session.activeChapter.document)} words`;
       element<HTMLElement>("#save-error").textContent = state.error ?? "";
       element<HTMLButtonElement>("#retry").hidden =
         state.status !== "failed" ||
@@ -147,9 +167,15 @@ export function mountWritingView(
     if (state.conflict) {
       element<HTMLTextAreaElement>("#draft-copy").value = chapterText(
         state.book,
+        session.activeChapter.id,
       );
       element<HTMLTextAreaElement>("#committed-copy").value = chapterText(
         state.conflict.book,
+        orderedChapters(state.conflict.book).some(
+          (chapter) => chapter.id === session.activeChapter.id,
+        )
+          ? session.activeChapter.id
+          : state.conflict.book.chapter.id,
       );
       if (!hadConflict && !dialogs.navigationOpen())
         element<HTMLElement>("#conflict-title").focus();
@@ -167,7 +193,8 @@ export function mountWritingView(
     try {
       region.innerHTML = `<h2>Chapter 1</h2><div class="writing-meta"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p></div><label for="chapter-text">Chapter text</label><textarea id="chapter-text" spellcheck="true"></textarea><p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>`;
       const editor = element<HTMLTextAreaElement>("#chapter-text");
-      editor.value = rawDraft ?? chapterText(session.state.book);
+      editor.value =
+        rawDraft ?? chapterText(session.state.book, session.activeChapter.id);
       editor.addEventListener("input", () => {
         rawDraft = editor.value;
         try {

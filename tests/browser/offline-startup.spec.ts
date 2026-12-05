@@ -194,7 +194,14 @@ test("a prepared book survives a complete browser restart with the HTTP server s
     await expect(page.locator("#offline-message")).toContainText(
       "Ready to reopen offline",
     );
+    await page.getByLabel("Guided three-act outline", { exact: true }).check();
+    await page.getByLabel("Author name (optional)").fill("Offline author");
+    await page.getByLabel("Set a writing goal").check();
     await page.getByRole("button", { name: "Create book" }).click();
+    await page
+      .getByLabel("Current chapter")
+      .selectOption({ label: "Chapter 4" });
+    await page.getByLabel("Note text", { exact: true }).fill("My offline plan");
     await page
       .getByRole("textbox", { name: "Chapter text", exact: true })
       .fill("Offline after a browser restart.");
@@ -209,6 +216,24 @@ test("a prepared book survives a complete browser restart with the HTTP server s
   try {
     const page = await reopened.newPage();
     await page.goto(server.url);
+    await expect(
+      page.getByLabel("Current chapter").locator("option"),
+    ).toHaveCount(9);
+    await expect(
+      page.getByLabel("Current chapter").locator("optgroup"),
+    ).toHaveCount(3);
+    await expect(page.getByLabel("Author name (optional)")).toHaveValue(
+      "Offline author",
+    );
+    await expect(page.locator("#book-details [data-goal]")).toContainText(
+      "50,000",
+    );
+    await page
+      .getByLabel("Current chapter")
+      .selectOption({ label: "Chapter 4" });
+    await expect(page.getByLabel("Note text", { exact: true })).toHaveValue(
+      "My offline plan",
+    );
     await expect(
       page.getByRole("textbox", { name: "Chapter text", exact: true }),
     ).toHaveValue("Offline after a browser restart.");

@@ -53,11 +53,12 @@ test("reader-facing projection whitelists manuscript fields and excludes private
 test("legacy books migrate without rewriting input and malformed notes remain recoverable", () => {
   const { saved } = fixture();
   const legacy = { revision: 7, book: { ...saved.book, schemaVersion: 1 } };
-  Reflect.deleteProperty(legacy.book, "notes");
+  for (const key of ["notes", "author", "remainingChapters", "groups", "goal"])
+    Reflect.deleteProperty(legacy.book, key);
   const bytes = JSON.stringify(legacy);
   expect(openWritingBook(legacy)).toMatchObject({
     kind: "editable",
-    saved: { revision: 7, book: { schemaVersion: 2, notes: [] } },
+    saved: { revision: 7, book: { schemaVersion: 3, notes: [] } },
   });
   expect(JSON.stringify(legacy)).toBe(bytes);
   const valid = {
@@ -89,7 +90,14 @@ test("malformed legacy metadata reaches recovery without losing the original pay
       revision: 1,
       book: { ...saved.book, schemaVersion: 1, ...invalid },
     };
-    Reflect.deleteProperty(raw.book, "notes");
+    for (const key of [
+      "notes",
+      "author",
+      "remainingChapters",
+      "groups",
+      "goal",
+    ])
+      Reflect.deleteProperty(raw.book, key);
     expect(openWritingBook(raw)).toEqual({ kind: "recovery", raw });
   }
 });
@@ -117,7 +125,7 @@ test("backups declare the notes schema and preserve active and retained note ide
   };
   const bytes = await encodeBackup(snapshot);
   const manifest = unzipSync(bytes)["manifest.json"];
-  expect(JSON.parse(new TextDecoder().decode(manifest)).schemaVersion).toBe(2);
+  expect(JSON.parse(new TextDecoder().decode(manifest)).schemaVersion).toBe(3);
   expect(await decodeBackup(bytes)).toEqual(snapshot);
 });
 
@@ -126,7 +134,8 @@ test("version-one full backups remain restorable and migrate to empty notes", as
   const files = unzipSync(await encodeBackup({ active: saved, recovery: [] }));
   const legacy = JSON.parse(new TextDecoder().decode(files["book.json"]));
   legacy.book.schemaVersion = 1;
-  delete legacy.book.notes;
+  for (const key of ["notes", "author", "remainingChapters", "groups", "goal"])
+    delete legacy.book[key];
   const bytes = strToU8(JSON.stringify(legacy));
   files["book.json"] = bytes;
   const manifest = JSON.parse(new TextDecoder().decode(files["manifest.json"]));

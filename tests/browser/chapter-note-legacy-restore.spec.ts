@@ -28,7 +28,14 @@ for (const interrupted of [false, true]) {
         revision: 5,
         book: { ...createWritingBook("UTC", ports), schemaVersion: 1 },
       };
-      Reflect.deleteProperty(original.book, "notes");
+      for (const key of [
+        "notes",
+        "author",
+        "remainingChapters",
+        "groups",
+        "goal",
+      ])
+        Reflect.deleteProperty(original.book, key);
       original.book.title = "Original legacy book";
       const incoming = { revision: 0, book: createWritingBook("UTC", ports) };
       incoming.book.title = "Incoming book";
@@ -52,7 +59,14 @@ for (const interrupted of [false, true]) {
             ...incoming,
             book: { ...incoming.book, schemaVersion: 1 },
           };
-          Reflect.deleteProperty(oldIncoming.book, "notes");
+          for (const key of [
+            "notes",
+            "author",
+            "remainingChapters",
+            "groups",
+            "goal",
+          ])
+            Reflect.deleteProperty(oldIncoming.book, key);
           await db.recovery.add({
             id: "00000000-0000-4000-8000-000000000001",
             payload: {
@@ -86,7 +100,7 @@ for (const interrupted of [false, true]) {
     }, interrupted);
     expect(result?.active).toMatchObject({
       revision: 6,
-      book: { schemaVersion: 2, title: "Incoming book", activity: [] },
+      book: { schemaVersion: 3, title: "Incoming book", activity: [] },
     });
     expect(result?.active.book.notes.map((note) => note.body)).toEqual(
       interrupted ? [] : ["Incoming private text"],

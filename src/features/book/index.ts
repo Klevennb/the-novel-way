@@ -11,6 +11,7 @@ export {
   chapterText,
   reportingDate,
   manuscriptProjection,
+  orderedChapters,
 } from "./writing-book";
 export type {
   WritingBook,
@@ -18,6 +19,7 @@ export type {
   WritingRepository,
   WritingPorts,
   SavedWritingBook,
+  WritingChapter,
 } from "./writing-book";
 export { WritingSession } from "./writing-session";
 export type { WritingState } from "./writing-session";
@@ -32,3 +34,11 @@ export type {
   ControlledWritingRepository,
 } from "./writing-control";
 export { EditingWorkspace } from "./editing-workspace";
+export {
+  createStartingBook,
+  startingBookSchema,
+  writingGoalSchema,
+} from "./onboarding";
+export type { StartingBookInput, WritingGoal } from "./onboarding";
+export { mountOnboardingView } from "./onboarding-view";
+export type { OnboardingDraft } from "./onboarding-view";
