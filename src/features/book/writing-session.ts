@@ -1,6 +1,7 @@
 import {
   chapterText,
   editWritingBook,
+  editWritingDocument,
   orderedChapters,
   type SavedWritingBook,
   type WritingBook,
@@ -12,6 +13,8 @@ import { WritingConflictError } from "./writing-control";
 import { createChapterNote, type ChapterNote } from "../notes";
 import { changeChapters, type ChapterCommand } from "./chapter-commands";
 import { bookMetadataSchema } from "./onboarding";
+
+import { writingPreferencesSchema } from "./writing-preferences";
 
 export type SaveStatus = "saved" | "unsaved" | "saving" | "failed";
 export interface WritingState {
@@ -114,6 +117,31 @@ export class WritingSession {
       this.activeChapter.id,
     );
     this.enqueue(book);
+  }
+  editDocument(document: unknown): void {
+    if (this.current.access !== "editable" || this.current.conflict) return;
+    if (
+      JSON.stringify(document) === JSON.stringify(this.activeChapter.document)
+    )
+      return;
+    this.enqueue(
+      editWritingDocument(
+        this.current.book,
+        document,
+        this.ports,
+        this.activeChapter.id,
+      ),
+    );
+  }
+  updateWritingPreferences(raw: unknown): void {
+    if (this.current.access !== "editable" || this.current.conflict) return;
+    const writingPreferences = writingPreferencesSchema.parse(raw);
+    if (
+      JSON.stringify(writingPreferences) ===
+      JSON.stringify(this.current.book.writingPreferences)
+    )
+      return;
+    this.enqueue({ ...this.current.book, writingPreferences });
   }
   private enqueue(book: WritingBook): void {
     this.queue.push(book);

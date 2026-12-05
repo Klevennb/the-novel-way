@@ -10,7 +10,7 @@ Open **Organize chapters** to create or rename chapters, drag them or use the ke
 
 The writing screen shows Unsaved, Saving, Saved, and Save failed. Saved means the latest text and its dated word-count activity committed together. Failed saves retain the latest text; use Retry save or Download recovery copy. Closing after Saved and reopening the same browser profile restores the committed chapter. Keep the same origin, browser, and profile: browser storage is not an external backup.
 
-Recovery downloads include the latest in-memory chapter, identities, versions, reporting timezone, and activity. Unsupported stored content opens in recovery mode with its original payload downloadable. Draft recovery JSON import and rich-text writing remain future tickets. Full-book backup download and restore are now available separately: choose Download full backup, then Choose full backup to preview and explicitly restore a `.novelway` package, including on a fresh installation. Current packages preserve all production chapters, act groups, private notes, book title/author, optional writing goal, canonical formatting, identities, timezone, writing activity, and retained recovery snapshots. A download request does not prove the file is stored durably; keep and check an external copy.
+Recovery downloads include the latest in-memory chapter, identities, versions, reporting timezone, and activity. Unsupported stored content opens in recovery mode with its original payload downloadable. Draft recovery JSON import remains a future ticket. Full-book backup download and restore are now available separately: choose Download full backup, then Choose full backup to preview and explicitly restore a `.novelway` package, including on a fresh installation. Current packages preserve all production chapters, act groups, private notes, book title/author, optional writing goal, canonical formatting, identities, timezone, writing activity, and retained recovery snapshots. A download request does not prove the file is stored durably; keep and check an external copy.
 
 One tab controls editing. Additional tabs are read-only and refresh committed text. Use Take editing control to transfer ownership, or Release editing control after saving. If a closed or crashed tab still owns editing, explicit takeover is available. Ownership and revision checks inside each save prevent stale tabs from overwriting newer work, even when notifications are missed.
 
@@ -95,6 +95,29 @@ The implementation uses strict TypeScript and Vite, with ProseMirror behind a ca
 The production target is a feature-based modular monolith. Manuscript content remains independent of editor JSON and rendered HTML. A single generated PDF supplies fixed-page viewing, export bytes, and page counts. Storage changes use transactions so related content and metadata commit together. The minimal writing screen uses DOM controls with injected application and file ports; React-based presentation can consume the same session without changing business rules.
 
 Word-count algorithm v1 counts contiguous Unicode letters and numerals, including combining marks. Internal apostrophes and hyphens join words; emoji and punctuation do not count. Unspaced scripts count a contiguous sequence as one word, consistently across browsers rather than depending on installed language dictionaries. Only semantic manuscript text and picture captions count; titles, notes, descriptions and other metadata do not.
+
+### Formatted writing and personal preferences
+
+The writing screen supports paragraphs, three heading levels, bold, italic,
+quotations and scene breaks. Select text and use the keyboard-accessible
+formatting buttons; Undo/Redo and Ctrl/Cmd+Z restore content and formatting
+within the current chapter editing session. Changing chapters or reopening
+starts a new undo history. Scene breaks are inserted after the selected block
+without removing its prose.
+
+Paste accepts supported semantic HTML and plain text. Unsupported elements,
+styles, links, lists, pictures and nested block structures open a warning
+before any manuscript change. Choose **Paste plain text** or **Cancel paste**;
+no unsupported content is silently stripped into the manuscript. Clipboard
+pictures without text cannot be pasted as plain text. Picture authoring arrives
+in ticket 13.
+
+**Writing preferences** controls font family, size, line height, surface margins,
+first-line indentation and paragraph spacing. Settings autosave with the book
+and travel in full backups and recovery downloads. They apply only to the
+writing surface; manuscript content and reader/print inputs are independent.
+Formatting records zero net growth; preference changes create no writing
+activity. Failed saves preserve both formatting and preferences for retry.
 
 ### Private chapter notes
 

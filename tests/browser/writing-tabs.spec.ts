@@ -21,7 +21,7 @@ test("missed notifications still refresh read-only tabs from authoritative stora
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(
     second.getByRole("textbox", { name: "Chapter text", exact: true }),
-  ).toHaveValue("Polled revision");
+  ).toHaveText("Polled revision");
   await second.close();
 });
 
@@ -78,7 +78,7 @@ test("takeover preserves a failed draft beside committed content with explicit r
   expect(recovered).not.toContain("generation");
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
-  ).toHaveValue("New owner committed prose");
+  ).toHaveText("New owner committed prose");
   await expect(
     page.getByRole("button", { name: "Take editing control", exact: true }),
   ).toBeFocused();
@@ -118,7 +118,7 @@ test("navigation during a save waits for its commit before leaving", async ({
   await page.goto("/writing.html");
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
-  ).toHaveValue("Saving navigation draft");
+  ).toHaveText("Saving navigation draft");
 });
 
 test("editor rendering failures leave navigation and recovery reachable", async ({
@@ -171,7 +171,7 @@ test("editor rendering failures leave navigation and recovery reachable", async 
   await page.getByRole("button", { name: "Retry editor" }).click();
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
-  ).toHaveValue("Draft survives rendering failure");
+  ).toHaveText("Draft survives rendering failure");
 });
 
 test("additional tabs are read-only, refresh committed text, and take control explicitly", async ({
@@ -191,7 +191,7 @@ test("additional tabs are read-only, refresh committed text, and take control ex
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(
     second.getByRole("textbox", { name: "Chapter text", exact: true }),
-  ).toHaveValue("Shared committed prose");
+  ).toHaveText("Shared committed prose");
   await second
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
@@ -239,7 +239,7 @@ test("internal navigation keeps unsaved writing until stay, save or recovery is 
   ).toBeFocused();
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
-  ).toHaveValue("Unsaved navigation draft");
+  ).toHaveText("Unsaved navigation draft");
   await page.getByRole("link", { name: "Open experiments" }).click();
   const downloading = page.waitForEvent("download");
   await page

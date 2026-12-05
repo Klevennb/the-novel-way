@@ -8,6 +8,14 @@ Ticket 04 implements the first writing slice at `/writing.html`: pure book/count
 
 Ticket 05 adds `EditingWorkspace` over an injected controlled repository, ownership-aware save sessions, guarded navigation/dialogs and an editor presentation boundary. Browser adapters own lifecycle events and notification/polling behavior. Ownership is fenced by a per-page ID and generation inside every write transaction; notification delivery never authorizes a save. See [the editing-control decision](docs/adr/0004-fenced-editing-control.md).
 
+Ticket 11 connects the validated manuscript editor to the production writing
+session through `editDocument`, preserving the canonical content boundary and
+fenced save queue. `rich-writing-view` owns editor lifecycle, formatting, paste
+admission and history; the writing view owns draft recovery and autosave.
+Writing preferences live in book schema 5 separately from manuscript content,
+reader and print inputs. Existing schema 1?4 snapshots normalize in memory;
+loading never rewrites source records. See [the formatted-writing decision](docs/adr/0010-formatted-writing-and-preferences.md).
+
 A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
 
 The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.

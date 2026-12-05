@@ -1,5 +1,7 @@
 import { chapterText, orderedChapters } from "./writing-book";
 import type { EditingWorkspace } from "./editing-workspace";
+import { mountRichWritingView } from "./rich-writing-view";
+import type { ManuscriptDocument } from "../manuscript/content";
 import { countWords } from "../manuscript/content";
 import { mountWritingDialogs } from "./writing-dialogs";
 import { mountChapterNotesView } from "../notes";
@@ -41,11 +43,20 @@ export function mountWritingView(
   const release = element<HTMLButtonElement>("#release");
   const recovery = element<HTMLButtonElement>("#download");
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let rawDraft: { bookId: string; chapterId: string; text: string } | undefined;
+  let rawDraft:
+    | {
+        bookId: string;
+        chapterId: string;
+        text: string;
+        document: ManuscriptDocument;
+      }
+    | undefined;
+  let richEditor: ReturnType<typeof mountRichWritingView> | undefined;
   const draftTargetMatches = () =>
     !rawDraft ||
     (rawDraft.bookId === session.state.book.id &&
       rawDraft.chapterId === activeChapter()?.id);
+  let editorFailed = false;
   let leaving = false;
   let hadConflict = false;
   const scheduleSave = () => {
@@ -85,6 +96,7 @@ export function mountWritingView(
       scheduleSave,
       canChange: () =>
         rawDraft === undefined &&
+        !editorFailed &&
         !notes.hasUnsafeWork() &&
         !details.hasUnsafeWork(),
       draftChanged: () => refresh(),
@@ -94,12 +106,14 @@ export function mountWritingView(
     scheduleSave,
     canSwitch: () =>
       rawDraft === undefined &&
+      !editorFailed &&
       !notes.hasUnsafeWork() &&
       !organization.hasUnsafeWork(),
   });
   const hasUnsafeWork = () =>
     !leaving &&
-    (rawDraft !== undefined ||
+    (editorFailed ||
+      rawDraft !== undefined ||
       notes.hasUnsafeWork() ||
       details.hasUnsafeWork() ||
       organization.hasUnsafeWork() ||
@@ -108,6 +122,7 @@ export function mountWritingView(
   const recover = () =>
     files.download(
       rawDraft === undefined &&
+        !editorFailed &&
         !notes.hasUnsafeWork() &&
         !details.hasUnsafeWork() &&
         !organization.hasUnsafeWork()
@@ -115,10 +130,14 @@ export function mountWritingView(
         : JSON.stringify(
             {
               ...JSON.parse(session.recoveryDownload()),
+              ...(editorFailed
+                ? { unprocessedEditor: richEditor?.recoveryData() }
+                : {}),
               ...(rawDraft === undefined
                 ? {}
                 : {
                     unprocessedText: rawDraft.text,
+                    unprocessedDocument: rawDraft.document,
                     unprocessedChapterId: rawDraft.chapterId,
                     unprocessedBookId: rawDraft.bookId,
                   }),
@@ -137,6 +156,7 @@ export function mountWritingView(
           ),
     );
   const showError = (error: unknown) => {
+    editorFailed = true;
     console.error(
       "Writing view failed",
       error instanceof Error ? error.name : "Unknown error",
@@ -175,18 +195,8 @@ export function mountWritingView(
       );
       return;
     }
-    const editor = region.querySelector<HTMLTextAreaElement>("#chapter-text");
-    if (editor) {
-      editor.readOnly =
-        !session.hasActiveChapter ||
-        state.access !== "editable" ||
-        !!state.conflict;
-      editor.hidden = !session.hasActiveChapter;
-      if (
-        rawDraft === undefined &&
-        editor.value !== chapterText(state.book, activeChapter()?.id)
-      )
-        editor.value = chapterText(state.book, activeChapter()?.id);
+    if (richEditor) {
+      if (!rawDraft) richEditor.render();
       element<HTMLElement>("#editor-region h2").textContent =
         activeChapter()?.title ?? "No chapters";
       element<HTMLElement>("#save-status").textContent = notes.hasUnsafeWork()
@@ -246,35 +256,55 @@ export function mountWritingView(
         throw new Error(
           "The rejected draft belongs to a different book or chapter. Download it before reopening.",
         );
-      region.innerHTML = `<h2>Chapter 1</h2><div class="writing-meta"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p></div><label for="chapter-text">Chapter text</label><textarea id="chapter-text" spellcheck="true"></textarea><p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>`;
-      const editor = element<HTMLTextAreaElement>("#chapter-text");
-      editor.value =
-        rawDraft?.text ?? chapterText(session.state.book, activeChapter()?.id);
-      editor.addEventListener("input", () => {
-        if (!session.hasActiveChapter) return;
-        rawDraft = rawDraft
-          ? { ...rawDraft, text: editor.value }
-          : {
-              bookId: session.state.book.id,
-              chapterId: session.activeChapter.id,
-              text: editor.value,
-            };
-        try {
-          if (!draftTargetMatches())
-            throw new Error(
-              "The rejected draft cannot be applied to another chapter.",
-            );
-          session.edit(rawDraft.text);
-          rawDraft = undefined;
-        } catch (error) {
-          showError(error);
-          return;
-        }
-        scheduleSave();
+      if (editorFailed && !rawDraft && richEditor) {
+        const recovery = richEditor.recoveryData();
+        const expectedIdentity = `${session.state.book.id}/${activeChapter()?.id}`;
+        if (recovery.identity !== expectedIdentity)
+          throw new Error(
+            "Download the rejected editor draft before changing chapters.",
+          );
+        const document = richEditor.readDocument();
+        if (document) session.editDocument(document);
+      }
+      richEditor?.dispose();
+      region.innerHTML = `<h2>Chapter 1</h2><div class="writing-meta"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p></div><div id="rich-editor"></div><p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>`;
+      richEditor = mountRichWritingView(element("#rich-editor"), session, {
+        changed: (document) => {
+          if (!session.hasActiveChapter) return;
+          rawDraft = {
+            bookId: session.state.book.id,
+            chapterId: session.activeChapter.id,
+            text: document.blocks
+              .map((block) =>
+                "runs" in block
+                  ? block.runs.map((run) => run.text).join("")
+                  : "",
+              )
+              .join("\n"),
+            document,
+          };
+          try {
+            if (!draftTargetMatches())
+              throw new Error(
+                "The rejected draft cannot be applied to another chapter.",
+              );
+            session.editDocument(document);
+            rawDraft = undefined;
+            scheduleSave();
+            refresh();
+          } catch (error) {
+            showError(error);
+          }
+        },
+        failed: showError,
+        preferencesChanged: scheduleSave,
       });
+      if (rawDraft) session.editDocument(rawDraft.document);
+      rawDraft = undefined;
       element<HTMLButtonElement>("#retry").addEventListener("click", () => {
         void session.flush();
       });
+      editorFailed = false;
       region.hidden = false;
       fallback.hidden = true;
       refresh();
@@ -310,7 +340,7 @@ export function mountWritingView(
   element<HTMLButtonElement>("#retry-editor").addEventListener("click", () => {
     try {
       buildEditor();
-      element<HTMLTextAreaElement>("#chapter-text").focus();
+      richEditor?.focus();
     } catch (error) {
       showError(error);
     }
@@ -346,6 +376,7 @@ export function mountWritingView(
     dispose: () => {
       clearTimeout(timer);
       unsubscribe();
+      richEditor?.dispose();
     },
   };
 }

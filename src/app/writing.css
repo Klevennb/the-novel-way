@@ -172,3 +172,39 @@ summary {
   cursor: pointer;
   margin-bottom: var(--space);
 }
+#rich-editor .ProseMirror {
+  min-height: 24rem;
+  border: 1px solid var(--border);
+  padding: var(--writing-margin, 16px);
+  font-family: var(--writing-font, Georgia, serif);
+  font-size: var(--writing-size, 18px);
+  line-height: var(--writing-line-height, 1.7);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#rich-editor .ProseMirror p,
+#rich-editor .ProseMirror blockquote {
+  margin: 0 0 var(--writing-paragraph-spacing, 1em);
+  text-indent: var(--writing-indent, 0);
+}
+#rich-editor [aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+#writing-preferences input,
+#writing-preferences select {
+  max-width: 100%;
+  font: inherit;
+  padding: 0.4rem;
+  margin: 0.4rem;
+}
+
+#rich-editor .ProseMirror h1 {
+  font-size: 2em;
+}
+#rich-editor .ProseMirror h2 {
+  font-size: 1.5em;
+}
+#rich-editor .ProseMirror h3 {
+  font-size: 1.2em;
+}

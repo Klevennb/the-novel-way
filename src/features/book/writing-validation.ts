@@ -8,6 +8,11 @@ import {
 import { chapterNotesSchema } from "../notes";
 import { writingGoalSchema } from "./onboarding";
 
+import {
+  writingPreferencesSchema,
+  defaultWritingPreferences,
+} from "./writing-preferences";
+
 const id = z.string().min(1);
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 function validTimeZone(value: string): boolean {
@@ -79,7 +84,7 @@ const outlineBookSchema = z.strictObject({
   ),
   goal: writingGoalSchema.nullable(),
 });
-const currentBookSchema = outlineBookSchema.extend({
+const organizationBookSchema = outlineBookSchema.extend({
   schemaVersion: z.literal(4),
   chapter: chapterSchema.nullable(),
   groups: z.array(
@@ -98,6 +103,10 @@ const currentBookSchema = outlineBookSchema.extend({
     }),
   ),
 });
+const currentBookSchema = organizationBookSchema.extend({
+  schemaVersion: z.literal(5),
+  writingPreferences: writingPreferencesSchema,
+});
 export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .strictObject({
     revision: count,
@@ -105,24 +114,26 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       legacyBookSchema,
       notesBookSchema,
       outlineBookSchema,
+      organizationBookSchema,
       currentBookSchema,
     ]),
   })
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 4
+      book.schemaVersion === 5
         ? book
         : {
             ...book,
-            schemaVersion: 4 as const,
+            schemaVersion: 5 as const,
             notes: book.schemaVersion === 1 ? [] : book.notes,
             author: "author" in book ? book.author : "",
             remainingChapters:
               "remainingChapters" in book ? book.remainingChapters : [],
             groups: "groups" in book ? book.groups : [],
             goal: "goal" in book ? book.goal : null,
-            trash: [],
+            trash: "trash" in book ? book.trash : [],
+            writingPreferences: { ...defaultWritingPreferences },
           },
   }))
   .superRefine(({ book }, context) => {
@@ -207,8 +218,7 @@ export function openWritingBook(raw: unknown) {
     ].every((chapter) =>
       chapter.document.blocks.every(
         (block) =>
-          block.kind === "paragraph" &&
-          block.runs.every((run) => run.marks.length === 0),
+          block.kind !== "picture" && block.kind !== "picture-placeholder",
       ),
     )
   )

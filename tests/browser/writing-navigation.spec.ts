@@ -174,7 +174,7 @@ test("browser unload warnings retain failed drafts when the author cancels leavi
   await reloading;
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
-  ).toHaveValue("Keep on canceled unload");
+  ).toHaveText("Keep on canceled unload");
 });
 
 test("choosing stay cancels an earlier save-and-continue navigation request", async ({

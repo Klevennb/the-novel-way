@@ -24,7 +24,7 @@ test("the loaded writing app commits canonical prose and activity without a netw
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(
     second.getByRole("textbox", { name: "Chapter text", exact: true }),
-  ).toHaveValue("Writing while offline.");
+  ).toHaveText("Writing while offline.");
   await second
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
@@ -63,6 +63,13 @@ test("the loaded writing app commits canonical prose and activity without a netw
     .getByLabel("Current chapter")
     .selectOption({ label: "Chapter 1" });
   await expect(second.getByRole("status")).toHaveText("Saved");
+  await second
+    .getByLabel("Chapter text", { exact: true })
+    .press("ControlOrMeta+a");
+  await second.getByRole("button", { name: "Bold", exact: true }).click();
+  await second.getByText("Writing preferences", { exact: true }).click();
+  await second.getByLabel("Writing font", { exact: true }).selectOption("mono");
+  await expect(second.getByRole("status")).toHaveText("Saved");
   const download = second.waitForEvent("download");
   await second.getByRole("button", { name: "Download recovery copy" }).click();
   expect((await download).suggestedFilename()).toBe(
@@ -81,7 +88,7 @@ test("the loaded writing app commits canonical prose and activity without a netw
     .click();
   await expect(
     second.getByRole("textbox", { name: "Chapter text" }),
-  ).toHaveValue("Writing with offline ownership.");
+  ).toHaveText("Writing with offline ownership.");
   await expect(
     second.getByRole("textbox", { name: "Note text", exact: true }),
   ).toHaveValue("Private notes saved and restored offline.");
@@ -124,7 +131,14 @@ test("the loaded writing app commits canonical prose and activity without a netw
   ).toHaveValue("Private notes saved and restored offline.");
   await expect(
     second.getByRole("textbox", { name: "Chapter text" }),
-  ).toHaveValue("Writing with offline ownership.");
+  ).toHaveText("Writing with offline ownership.");
+  await expect(
+    second.getByLabel("Chapter text", { exact: true }).locator("strong"),
+  ).toHaveText("Writing with offline ownership.");
+  await second.getByText("Writing preferences", { exact: true }).click();
+  await expect(second.getByLabel("Writing font", { exact: true })).toHaveValue(
+    "mono",
+  );
   await second.close();
 });
 

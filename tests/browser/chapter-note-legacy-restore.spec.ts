@@ -35,6 +35,7 @@ for (const interrupted of [false, true]) {
         "groups",
         "goal",
         "trash",
+        "writingPreferences",
       ])
         Reflect.deleteProperty(original.book, key);
       original.book.title = "Original legacy book";
@@ -67,6 +68,7 @@ for (const interrupted of [false, true]) {
             "groups",
             "goal",
             "trash",
+            "writingPreferences",
           ])
             Reflect.deleteProperty(oldIncoming.book, key);
           await db.recovery.add({

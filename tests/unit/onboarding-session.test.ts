@@ -130,7 +130,14 @@ test("failed metadata saves retain details and retry without changing content, a
 test("schema-two content and private notes normalize without rewriting original bytes", () => {
   const { saved } = fixture();
   const legacy = { revision: 4, book: { ...saved.book, schemaVersion: 2 } };
-  for (const key of ["author", "remainingChapters", "groups", "goal", "trash"])
+  for (const key of [
+    "author",
+    "remainingChapters",
+    "groups",
+    "goal",
+    "trash",
+    "writingPreferences",
+  ])
     Reflect.deleteProperty(legacy.book, key);
   // A schema-two book has just its original chapter and its own notes.
   legacy.book.notes = legacy.book.notes.filter(
@@ -143,7 +150,7 @@ test("schema-two content and private notes normalize without rewriting original 
     saved: {
       revision: 4,
       book: {
-        schemaVersion: 4,
+        schemaVersion: 5,
         author: "",
         remainingChapters: [],
         groups: [],

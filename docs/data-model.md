@@ -4,6 +4,30 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Ticket 11 adds book schema 5 and `writingPreferences: { font, size, lineHeight,
+margin, indentation, paragraphSpacing }`. Font is `serif`, `sans` or `mono`;
+size is 12?36 px, line height 1?3, surface margin 0?64 px, first-line indent
+0?4 em and paragraph spacing 0?3 em. Defaults are serif/18/1.7/16/0/1.
+Strict schema 1?4 books normalize to schema 5 in memory, preserving all chapters,
+trash, notes and activity; their original persisted payload is untouched until
+an explicit save. No database upgrade or destructive migration is needed.
+Backup format 1 accepts manifests 1?5 and exports schema 5. Active and retained
+snapshots validate independently. Canonical document version 1 and word-count
+version 1 are unchanged.
+
+Production editing now admits paragraphs, headings, emphasis, quotations and
+scene breaks through the canonical adapter. Pictures/placeholders remain
+recovery-only on this writing surface pending their production integration.
+Unknown elements, marks, fields and versions fail validation without replacing
+the source. Every changed canonical document captures dated before/after counts
+at edit time, including paste and undo/redo. Formatting-only edits have equal
+counts. Writing preferences enqueue independent snapshots with no activity.
+Reader/print projections whitelist manuscript fields and omit these settings.
+Recovery may additionally carry `unprocessedDocument` and `unprocessedEditor`
+with the rejected draft's book/chapter identity. A failed conversion cannot be
+retargeted; editor retry validates and applies retained content before remounting.
+See [ADR 0010](adr/0010-formatted-writing-and-preferences.md).
+
 Ticket 10 adds book schema 4. `chapter` is nullable only when `remainingChapters` is empty. Chapters have optional `status` (defaults to Not started) and `wordTarget` (defaults to no target); supplied targets must be positive safe integers. `trash: [{ chapter, index, groupId, removedAt }]` preserves full removed chapters; private notes retain their original chapter IDs and stay in the book. Act groups may be empty. Live and trashed IDs are globally unique, and group membership references live chapters only. Activity supports `kind` (`writing`, `chapter-removed`, `chapter-restored`) and captured `chapterTitle`. Deletion takes the chapter count to zero; restoration takes it from zero back to its preserved count. Trash counts must match the latest removal. Schema 1?3 normalize in memory to schema 4 with empty trash; database version 3, document version 1, word-count version 1 and backup format 1 are unchanged. Manifests now declare schema 4 and accept schemas 1?3. Trash is retained indefinitely, with no permanent-delete action. See [ADR 0009](adr/0009-chapter-organization-and-trash.md).
 
 

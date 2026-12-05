@@ -32,6 +32,7 @@ test("legacy book bytes survive loading and note-only transactions preserve hist
       "groups",
       "goal",
       "trash",
+      "writingPreferences",
     ])
       Reflect.deleteProperty(legacy.book, key);
     await new Promise<void>((resolve, reject) => {

@@ -29,7 +29,7 @@ test("saved prose survives shutting down and restarting the browser with its pro
     await page.goto("http://127.0.0.1:4173/writing.html");
     await expect(
       page.getByRole("textbox", { name: "Chapter text" }),
-    ).toHaveValue("Preserved through a browser restart.");
+    ).toHaveText("Preserved through a browser restart.");
     await expect(page.getByRole("status")).toHaveText("Saved");
   } finally {
     await reopened.close();
@@ -43,7 +43,7 @@ test("creates a book, saves Unicode prose, and reopens in a new browser context"
   await page.goto("/writing.html");
   await page.getByRole("button", { name: "Create book" }).click();
   const editor = page.getByRole("textbox", { name: "Chapter text" });
-  await expect(editor).toHaveValue("");
+  await expect(editor).toHaveText("");
   await editor.fill("Don't stop — café 世界 2026 😀\nA second paragraph.");
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.getByText("8 words", { exact: true })).toBeVisible();
@@ -53,8 +53,9 @@ test("creates a book, saves Unicode prose, and reopens in a new browser context"
   const reopened = await browser.newContext({ storageState: state });
   const next = await reopened.newPage();
   await next.goto("http://127.0.0.1:4173/writing.html");
-  await expect(next.getByRole("textbox", { name: "Chapter text" })).toHaveValue(
+  await expect(next.getByRole("textbox", { name: "Chapter text" })).toHaveText(
     "Don't stop — café 世界 2026 😀\nA second paragraph.",
+    { useInnerText: true },
   );
   await expect(next.getByRole("status")).toHaveText("Saved");
   await reopened.close();
@@ -100,7 +101,7 @@ test("failed saves retain the latest prose for recovery download and retry", asy
   await page.getByRole("button", { name: "Retry save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.reload();
-  await expect(editor).toHaveValue("Keep this latest writing");
+  await expect(editor).toHaveText("Keep this latest writing");
 });
 
 test("an unsupported stored document remains recoverable without replacement", async ({

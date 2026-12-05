@@ -1,0 +1,205 @@
+import {
+  openEditor,
+  validatePaste,
+  plainTextPaste,
+  type ManuscriptDocument,
+} from "../manuscript";
+import type { WritingSession } from "./writing-session";
+import { mountWritingPreferencesView } from "./writing-preferences-view";
+
+type RichSession = Extract<
+  ReturnType<typeof openEditor>,
+  { kind: "editable" }
+>["session"];
+export function mountRichWritingView(
+  root: HTMLElement,
+  session: WritingSession,
+  ports: {
+    changed(document: ManuscriptDocument): void;
+    failed(error: unknown): void;
+    preferencesChanged(): void;
+  },
+) {
+  root.innerHTML = `<div role="group" aria-label="Formatting controls"></div><div id="writing-preferences"></div><div id="chapter-text"></div><dialog aria-labelledby="paste-title"><h2 id="paste-title">Unsupported pasted content</h2><p>The paste contains elements or styling this editor cannot preserve. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>`;
+  const host = root.querySelector<HTMLElement>("#chapter-text");
+  const toolbar = root.querySelector<HTMLElement>('[role="group"]');
+  const dialog = root.querySelector<HTMLDialogElement>("dialog");
+  const preferencesRoot = root.querySelector<HTMLElement>(
+    "#writing-preferences",
+  );
+  if (!host || !toolbar || !dialog || !preferencesRoot)
+    throw new Error("Missing editor controls");
+  const preferences = mountWritingPreferencesView(
+    preferencesRoot,
+    session,
+    ports,
+  );
+  let editor: RichSession | undefined;
+  let unmount: (() => void) | undefined;
+  let key = "";
+  let identity = "";
+  let pending = "";
+  let pendingIdentity = "";
+  const buttons = new Map<string, HTMLButtonElement>();
+  function updateControls() {
+    if (!editor) return;
+    const state = editor.controls();
+    for (const [kind, button] of buttons) {
+      button.disabled =
+        session.state.access !== "editable" ||
+        !!session.state.conflict ||
+        !session.hasActiveChapter;
+      if (kind === "bold" || kind === "italic")
+        button.setAttribute("aria-pressed", String(state[kind]));
+      if (kind === "paragraph" || kind === "quotation")
+        button.setAttribute("aria-pressed", String(state.block === kind));
+      if (kind.startsWith("heading"))
+        button.setAttribute(
+          "aria-pressed",
+          String(
+            state.block === "heading" && state.level === Number(kind.at(-1)),
+          ),
+        );
+      if (kind === "undo") button.disabled ||= !state.canUndo;
+      if (kind === "redo") button.disabled ||= !state.canRedo;
+    }
+  }
+  for (const [kind, label] of [
+    ["bold", "Bold"],
+    ["italic", "Italic"],
+    ["paragraph", "Paragraph"],
+    ["heading1", "Heading 1"],
+    ["heading2", "Heading 2"],
+    ["heading3", "Heading 3"],
+    ["quotation", "Quotation"],
+    ["scene-break", "Scene break"],
+    ["undo", "Undo"],
+    ["redo", "Redo"],
+  ]) {
+    if (!kind || !label) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => {
+      try {
+        if (kind === "undo") editor?.undo();
+        else if (kind === "redo") editor?.redo();
+        else if (kind.startsWith("heading"))
+          editor?.format(
+            "heading",
+            kind === "heading1" ? 1 : kind === "heading2" ? 2 : 3,
+          );
+        else if (
+          kind === "bold" ||
+          kind === "italic" ||
+          kind === "paragraph" ||
+          kind === "quotation" ||
+          kind === "scene-break"
+        )
+          editor?.format(kind);
+        updateControls();
+      } catch (error) {
+        ports.failed(error);
+      }
+    });
+    toolbar.append(button);
+    buttons.set(kind, button);
+  }
+  const closePaste = () => {
+    pending = "";
+    dialog.close();
+    host.querySelector<HTMLElement>('[role="textbox"]')?.focus();
+  };
+  dialog.addEventListener("cancel", () => {
+    pending = "";
+  });
+  dialog.querySelector("[data-cancel]")?.addEventListener("click", closePaste);
+  dialog.querySelector("[data-plain]")?.addEventListener("click", () => {
+    try {
+      if (
+        pendingIdentity !== identity ||
+        session.state.access !== "editable" ||
+        session.state.conflict
+      )
+        throw new Error(
+          "Editing control changed. Cancel and paste again after recovering your draft.",
+        );
+      if (pending) editor?.paste(plainTextPaste(pending));
+      closePaste();
+    } catch (error) {
+      dialog.close();
+      ports.failed(error);
+    }
+  });
+  return {
+    render() {
+      preferences.render();
+      if (!session.hasActiveChapter) {
+        host.hidden = true;
+        toolbar.hidden = true;
+        return;
+      }
+      host.hidden = false;
+      toolbar.hidden = false;
+      const chapter = session.activeChapter;
+      const nextIdentity = `${session.state.book.id}/${chapter.id}`;
+      const nextKey = JSON.stringify(chapter.document);
+      if (!editor || nextIdentity !== identity || nextKey !== key) {
+        if (dialog.open) closePaste();
+        unmount?.();
+        const opened = openEditor(chapter.document);
+        if (opened.kind !== "editable") throw new Error(opened.reason);
+        editor = opened.session;
+        identity = nextIdentity;
+        key = nextKey;
+        unmount = editor.mount(
+          host,
+          () => {
+            if (!editor) return;
+            const document = editor.read().document;
+            const next = JSON.stringify(document);
+            if (next !== key) {
+              key = next;
+              ports.changed(document);
+            }
+            updateControls();
+          },
+          {
+            label: "Chapter text",
+            onError: ports.failed,
+            onPaste: (html, text) => {
+              const paste = validatePaste(html, text);
+              if (paste.kind === "supported") editor?.paste(paste.document);
+              else {
+                pending = paste.text;
+                pendingIdentity = identity;
+                const plain =
+                  dialog.querySelector<HTMLButtonElement>("[data-plain]");
+                if (plain) plain.disabled = pending.length === 0;
+                dialog.showModal();
+              }
+            },
+          },
+        );
+      }
+      editor.setEditable(
+        session.state.access === "editable" && !session.state.conflict,
+      );
+      updateControls();
+    },
+    focus() {
+      host.querySelector<HTMLElement>('[role="textbox"]')?.focus();
+    },
+    readDocument() {
+      return editor?.read().document;
+    },
+    recoveryData() {
+      return { identity, editor: editor?.recoveryData() };
+    },
+    dispose() {
+      unmount?.();
+      dialog.close();
+    },
+  };
+}

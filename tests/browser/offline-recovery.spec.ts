@@ -50,7 +50,7 @@ for (const missing of ["html", "javascript", "stalled javascript"]) {
         .click();
       await expect(
         page.getByRole("textbox", { name: "Chapter text", exact: true }),
-      ).toHaveValue("Book preserved when application files disappear.");
+      ).toHaveText("Book preserved when application files disappear.");
       await expect(page.locator("#offline-message")).toContainText(
         "Ready to reopen offline",
       );

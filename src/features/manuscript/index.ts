@@ -40,3 +40,4 @@ export function openEditor(raw: unknown, rawNotes: unknown = []) {
     };
   }
 }
+export { validatePaste, plainTextPaste } from "./paste";

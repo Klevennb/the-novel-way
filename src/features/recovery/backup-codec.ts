@@ -17,6 +17,7 @@ const manifestSchema = z.strictObject({
     z.literal(2),
     z.literal(3),
     z.literal(4),
+    z.literal(5),
   ]),
   bookId: z.string().min(1),
   files: z.array(

@@ -1,8 +1,13 @@
 import {
   countWords,
   WORD_COUNT_VERSION,
+  documentSchema,
   type ManuscriptDocument,
 } from "../manuscript/content";
+import {
+  defaultWritingPreferences,
+  type WritingPreferences,
+} from "./writing-preferences";
 import type { ChapterNote } from "../notes";
 import type { WritingGoal } from "./onboarding";
 
@@ -22,8 +27,9 @@ export interface WritingActivity {
   chapterTitle?: string;
 }
 export interface WritingBook {
-  schemaVersion: 4;
+  schemaVersion: 5;
   countVersion: 1;
+  writingPreferences: WritingPreferences;
   id: string;
   title: string;
   author: string;
@@ -82,7 +88,8 @@ export function createWritingBook(
   const createdAt = ports.now();
   reportingDate(createdAt, timeZone);
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
+    writingPreferences: { ...defaultWritingPreferences },
     countVersion: WORD_COUNT_VERSION,
     id: ports.id(),
     title: "My book",
@@ -114,6 +121,16 @@ export function editWritingBook(
 ): WritingBook {
   const chapter = orderedChapters(book).find((item) => item.id === chapterId);
   if (!chapter) throw new Error("This chapter is no longer available.");
+  if (
+    chapter.document.blocks.some(
+      (block) =>
+        block.kind !== "paragraph" ||
+        block.runs.some((run) => run.marks.length),
+    )
+  )
+    throw new Error(
+      "Use the canonical editor to preserve formatted manuscript content.",
+    );
   const document: ManuscriptDocument = {
     version: 1,
     blocks: text.split("\n").map((line, index) => ({
@@ -122,6 +139,25 @@ export function editWritingBook(
       runs: line ? [{ text: line, marks: [] }] : [],
     })),
   };
+  return editWritingDocument(book, document, ports, chapterId);
+}
+
+export function editWritingDocument(
+  book: WritingBook,
+  raw: unknown,
+  ports: WritingPorts,
+  chapterId = book.chapter?.id,
+): WritingBook {
+  const chapter = orderedChapters(book).find((item) => item.id === chapterId);
+  if (!chapter) throw new Error("This chapter is no longer available.");
+  const document = documentSchema.parse(raw);
+  if (
+    document.blocks.some(
+      (block) =>
+        block.kind === "picture" || block.kind === "picture-placeholder",
+    )
+  )
+    throw new Error("Pictures cannot yet be edited on this writing surface.");
   const occurredAt = ports.now();
   return {
     ...book,

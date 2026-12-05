@@ -34,7 +34,7 @@ test("creates stable identities and commits text and dated activity together", a
   const { ports, repository, saved } = fixture();
   expect(saved.book.chapter?.id).not.toBe(saved.book.id);
   expect(saved.book).toMatchObject({
-    schemaVersion: 4,
+    schemaVersion: 5,
     countVersion: 1,
     reportingTimeZone: "America/Chicago",
     chapter: { document: { version: 1 } },
@@ -205,7 +205,13 @@ test("refuses a session that would strip unsupported content or has an invalid t
               title: saved.book.chapter?.title ?? "missing",
               document: {
                 version: 1,
-                blocks: [{ id: "scene", kind: "scene-break" }],
+                blocks: [
+                  {
+                    id: "picture",
+                    kind: "picture-placeholder",
+                    description: "Preserve unsupported picture",
+                  },
+                ],
               },
             },
           },

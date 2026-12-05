@@ -29,6 +29,13 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     .getByRole("textbox", { name: "Note text", exact: true })
     .fill("Portable private note — café 星");
   await expect(page.getByRole("status")).toHaveText("Saved");
+  await page
+    .getByLabel("Chapter text", { exact: true })
+    .press("ControlOrMeta+a");
+  await page.getByRole("button", { name: "Bold", exact: true }).click();
+  await page.getByText("Writing preferences", { exact: true }).click();
+  await page.getByLabel("Writing size (px)").fill("22");
+  await expect(page.getByRole("status")).toHaveText("Saved");
   await page.getByText("Organize chapters", { exact: true }).click();
   await page
     .getByLabel("Chapter status", { exact: true })
@@ -69,7 +76,12 @@ test("downloaded backup restores across browsers on a fresh installation and pre
       .click();
     await expect(
       target.getByRole("textbox", { name: "Chapter text" }),
-    ).toHaveValue("A portable chapter — café 星");
+    ).toHaveText("A portable chapter — café 星");
+    await expect(
+      target.getByLabel("Chapter text", { exact: true }).locator("strong"),
+    ).toHaveText("A portable chapter ? caf? ?");
+    await target.getByText("Writing preferences", { exact: true }).click();
+    await expect(target.getByLabel("Writing size (px)")).toHaveValue("22");
     await expect(
       target.getByRole("textbox", { name: "Note text", exact: true }),
     ).toHaveValue("Portable private note — café 星");
@@ -101,9 +113,9 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     await target
       .getByLabel("Current chapter")
       .selectOption({ label: "Chapter 4" });
-    await expect(
-      target.getByLabel("Chapter text", { exact: true }),
-    ).toHaveValue("A portable fourth chapter.");
+    await expect(target.getByLabel("Chapter text", { exact: true })).toHaveText(
+      "A portable fourth chapter.",
+    );
     await expect(target.getByLabel("Note text", { exact: true })).toHaveValue(
       /Act II/,
     );
@@ -124,14 +136,14 @@ test("downloaded backup restores across browsers on a fresh installation and pre
       .click();
     await expect(
       target.getByRole("textbox", { name: "Chapter text" }),
-    ).toHaveValue("A portable chapter — café 星");
+    ).toHaveText("A portable chapter — café 星");
     await target.reload();
     await expect(
       target.getByRole("textbox", { name: "Note text", exact: true }),
     ).toHaveValue("Portable private note — café 星");
     await expect(
       target.getByRole("textbox", { name: "Chapter text" }),
-    ).toHaveValue("A portable chapter — café 星");
+    ).toHaveText("A portable chapter — café 星");
     await expect(
       target.getByText(/download request does not prove/i),
     ).toBeVisible();

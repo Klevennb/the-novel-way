@@ -30,9 +30,9 @@ test("corrupt, truncated, unsafe and future packages cannot replace saved writin
       "current book and selected package are preserved",
     );
     await expect(page.getByRole("dialog")).not.toBeVisible();
-    await expect(editor).toHaveValue("Irreplaceable original writing");
+    await expect(editor).toHaveText("Irreplaceable original writing");
     await page.reload();
-    await expect(editor).toHaveValue("Irreplaceable original writing");
+    await expect(editor).toHaveText("Irreplaceable original writing");
   }
 });
 
@@ -63,7 +63,7 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
     backup.close();
   });
   await page.reload();
-  await expect(editor).toHaveValue("A preserved chapter");
+  await expect(editor).toHaveText("A preserved chapter");
   const takeover = page.getByRole("button", {
     name: "Take editing control",
     exact: true,
@@ -82,7 +82,7 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
     })
     .click();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(editor).toHaveValue("Latest saved before retry");
+  await expect(editor).toHaveText("Latest saved before retry");
   await page
     .getByRole("button", {
       name: "Review interrupted restore: Interrupted incoming book",
@@ -101,7 +101,7 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
   await page
     .getByRole("button", { name: "Restore this backup", exact: true })
     .click();
-  await expect(editor).toHaveValue("");
+  await expect(editor).toHaveText("");
   await page
     .getByRole("button", { name: /^Review retained copy: My book/ })
     .first()
@@ -109,5 +109,5 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
   await page
     .getByRole("button", { name: "Restore this backup", exact: true })
     .click();
-  await expect(editor).toHaveValue("Latest saved before retry");
+  await expect(editor).toHaveText("Latest saved before retry");
 });

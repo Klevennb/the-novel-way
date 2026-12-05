@@ -49,8 +49,8 @@ for (const changeBookId of [true, false])
       const chapter = book.remainingChapters[2];
       if (!chapter) throw new Error("Missing chapter");
       workspace.session.selectChapter(chapter.id);
-      const edit = workspace.session.edit.bind(workspace.session);
-      workspace.session.edit = () => {
+      const edit = workspace.session.editDocument.bind(workspace.session);
+      workspace.session.editDocument = () => {
         throw new Error("Editor command rejected");
       };
       const root = document.querySelector<HTMLElement>("#app");
@@ -79,7 +79,7 @@ for (const changeBookId of [true, false])
           );
           if (!changeBookId) replacement.id = book.id;
           workspace.session.observe({ revision: 1, book: replacement }, true);
-          workspace.session.edit = edit;
+          workspace.session.editDocument = edit;
         },
       };
       await repository.destroy();

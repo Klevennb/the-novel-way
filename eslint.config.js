@@ -50,6 +50,7 @@ export default ts.config(
   {
     files: [
       "src/features/book/writing-book.ts",
+      "src/features/book/writing-preferences.ts",
       "src/features/book/chapter-commands.ts",
       "src/features/book/writing-transition.ts",
       "src/features/book/onboarding.ts",

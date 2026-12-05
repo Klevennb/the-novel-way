@@ -66,7 +66,7 @@ test("keyboard chapter organization and trash recovery preserve writing and note
   await page
     .getByRole("button", { name: "Restore Chapter 1", exact: true })
     .click();
-  await expect(page.getByLabel("Chapter text", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Chapter text", { exact: true })).toHaveText(
     "Keep my writing",
   );
   await expect(page.getByLabel("Note text", { exact: true })).toHaveValue(
@@ -267,7 +267,7 @@ test("chapter forms preserve unapplied details for recovery, assign acts, and su
   await expect(page.getByLabel("Chapter act", { exact: true })).toHaveValue(
     /.+/,
   );
-  await expect(page.getByLabel("Chapter text", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Chapter text", { exact: true })).toHaveText(
     "Longer than the target",
   );
   await page.getByLabel("Chapter word target (optional)").fill("");

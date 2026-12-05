@@ -44,16 +44,14 @@ test("guided onboarding resumes, creates three acts, edits guidance and metadata
     page.getByRole("heading", { name: "The far valley", exact: true }),
   ).toBeVisible();
   await chapters.selectOption({ label: "Chapter 4" });
-  await expect(page.getByLabel("Chapter text", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Chapter text", { exact: true })).toHaveText(
     "A new path opens.",
   );
   await expect(page.getByLabel("Note text", { exact: true })).toHaveValue(
     "My private chapter plan",
   );
   await chapters.selectOption({ label: "Chapter 1" });
-  await expect(page.getByLabel("Chapter text", { exact: true })).toHaveValue(
-    "",
-  );
+  await expect(page.getByLabel("Chapter text", { exact: true })).toHaveText("");
 });
 
 test("onboarding creation is atomic for all templates and competing submissions preserve one whole book", async ({

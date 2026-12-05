@@ -34,7 +34,7 @@ test("prepared production app reopens and saves across offline navigation", asyn
   await expect(page.getByRole("status")).toHaveText("Saved");
   await context.setOffline(true);
   await page.reload();
-  await expect(editor).toHaveValue("A book prepared online.");
+  await expect(editor).toHaveText("A book prepared online.");
   if (!(await editor.isEditable())) {
     await page
       .getByRole("button", { name: "Take editing control", exact: true })
@@ -44,6 +44,10 @@ test("prepared production app reopens and saves across offline navigation", asyn
       .click();
   }
   await editor.fill("An offline chapter survives reopening.");
+  await editor.press("ControlOrMeta+a");
+  await page.getByRole("button", { name: "Italic", exact: true }).click();
+  await page.getByText("Writing preferences", { exact: true }).click();
+  await page.getByLabel("Writing line height").fill("2");
   await page.getByRole("button", { name: "Add chapter note" }).click();
   await page
     .getByRole("textbox", { name: "Note text", exact: true })
@@ -58,10 +62,15 @@ test("prepared production app reopens and saves across offline navigation", asyn
     .click();
   await expect(page.locator("#pdf-status")).toContainText("Page 1 of");
   await page.getByRole("link", { name: "Open the writing app" }).click();
-  await expect(editor).toHaveValue("An offline chapter survives reopening.");
+  await expect(editor).toHaveText("An offline chapter survives reopening.");
   await expect(
     page.getByRole("textbox", { name: "Note text", exact: true }),
   ).toHaveValue("A private note written without a connection.");
+  await expect(editor.locator("em")).toHaveText(
+    "An offline chapter survives reopening.",
+  );
+  await page.getByText("Writing preferences", { exact: true }).click();
+  await expect(page.getByLabel("Writing line height")).toHaveValue("2");
   expect(
     requests.every((url) => new URL(url).origin === "http://127.0.0.1:4173"),
   ).toBe(true);
@@ -104,14 +113,14 @@ test("partial preparation and evicted assets are repairable without changing the
     await expect(page.locator("#offline-message")).toContainText(
       "Offline preparation is incomplete",
     );
-    await expect(editor).toHaveValue("Preserved through failed preparation.");
+    await expect(editor).toHaveText("Preserved through failed preparation.");
     await context.setOffline(false);
     server.state.missing = false;
     await page.getByRole("button", { name: "Prepare offline use" }).click();
     await expect(page.locator("#offline-message")).toContainText(
       "Ready to reopen offline",
     );
-    await expect(editor).toHaveValue("Preserved through failed preparation.");
+    await expect(editor).toHaveText("Preserved through failed preparation.");
   } finally {
     await server.close();
   }
@@ -145,7 +154,7 @@ test("an available update waits while unsaved writing and navigation protection 
       "An update is ready",
     );
     await expect(page.getByRole("status")).toHaveText("Unsaved");
-    await expect(editor).toHaveValue(
+    await expect(editor).toHaveText(
       "An unsaved draft during an application update.",
     );
     await page.getByRole("link", { name: "Open experiments" }).click();
@@ -160,7 +169,7 @@ test("an available update waits while unsaved writing and navigation protection 
     await next.goto(server.url);
     await expect(
       next.getByRole("textbox", { name: "Chapter text", exact: true }),
-    ).toHaveValue("An unsaved draft during an application update.");
+    ).toHaveText("An unsaved draft during an application update.");
     await expect(next.locator("#offline-message")).toContainText(
       "Ready to reopen offline",
     );
@@ -236,7 +245,7 @@ test("a prepared book survives a complete browser restart with the HTTP server s
     );
     await expect(
       page.getByRole("textbox", { name: "Chapter text", exact: true }),
-    ).toHaveValue("Offline after a browser restart.");
+    ).toHaveText("Offline after a browser restart.");
     await expect(page.locator("#offline-message")).toContainText(
       "Ready to reopen offline",
     );
