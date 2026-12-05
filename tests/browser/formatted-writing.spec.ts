@@ -262,3 +262,24 @@ test("failed rich saves preserve the latest formatted draft and dated undo/redo 
   await page.reload();
   await expect(editor.locator("h1 strong")).toHaveText("Keep this draft");
 });
+
+test("empty clipboard formats never erase selected manuscript text", async ({
+  page,
+}) => {
+  await page.goto("/writing.html");
+  await page.getByRole("button", { name: "Create book", exact: true }).click();
+  const editor = page.getByLabel("Chapter text", { exact: true });
+  await editor.fill("Preserve this selection");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  for (const html of ["", "<p></p>", "<span></span>"]) {
+    await editor.press("ControlOrMeta+a");
+    await editor.evaluate((element, html) => {
+      const data = new DataTransfer();
+      data.setData("text/html", html);
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "clipboardData", { value: data });
+      element.dispatchEvent(event);
+    }, html);
+    await expect(editor).toHaveText("Preserve this selection");
+  }
+});

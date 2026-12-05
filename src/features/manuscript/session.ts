@@ -142,6 +142,13 @@ export class EditorSession {
 
   paste(document: ManuscriptDocument): void {
     if (!this.editable) return;
+    if (
+      !document.blocks.some(
+        (block) =>
+          !("runs" in block) || block.runs.some((run) => run.text.length > 0),
+      )
+    )
+      return;
     const content = toEditor(document).content;
     const inline =
       document.blocks.length === 1 && document.blocks[0]?.kind === "paragraph";

@@ -79,7 +79,7 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     ).toHaveText("A portable chapter — café 星");
     await expect(
       target.getByLabel("Chapter text", { exact: true }).locator("strong"),
-    ).toHaveText("A portable chapter ? caf? ?");
+    ).toHaveText("A portable chapter \u2014 caf\u00e9 \u661f");
     await target.getByText("Writing preferences", { exact: true }).click();
     await expect(target.getByLabel("Writing size (px)")).toHaveValue("22");
     await expect(

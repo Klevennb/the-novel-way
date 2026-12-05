@@ -184,7 +184,7 @@ test("additional tabs are read-only, refresh committed text, and take control ex
   await second.goto("/writing.html");
   await expect(
     second.getByRole("textbox", { name: "Chapter text", exact: true }),
-  ).toHaveAttribute("readonly", "");
+  ).toHaveAttribute("aria-readonly", "true");
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Shared committed prose");
