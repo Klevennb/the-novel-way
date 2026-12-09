@@ -4,6 +4,41 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Ticket 13 adds book schema 7, database version 4 and backup format 2.
+Production chapters may contain `picture` blocks `{ id, kind, assetId, caption,
+alt, decorative, width: "small" | "medium" | "full" }` and `placeholder` blocks
+`{ id, kind, description }`. A picture needs nonblank alt text or
+`decorative: true`. Captions count as manuscript words; placeholders are
+excluded from the manuscript projection and counts. Note anchors add
+`{ kind: "picture", blockId }` (picture blocks only), and a detached anchor's
+`previous` may be a range or a picture. Schema 1–6 books normalize in memory to
+7 without rewriting storage. The additive `assets` store holds
+`{ id, metadata, original, display }` where `metadata` is `{ id, name, addedAt,
+mediaType, size, width, height, sha256, display: { mediaType, size, width,
+height, sha256 } }`. Assets are immutable, written before any block refers to
+them and never deleted (reclamation is ticket 26). Every save verifies newly
+referenced assets exist in the same transaction. Backup format 2 adds
+`assets/<id>/original` and `assets/<id>/display` entries and a manifest
+`assets` metadata list; it must carry exactly the assets referenced by the
+active book and retained recovery copies, each re-hashed and re-inspected.
+Format 1 packages still import. Recovery downloads reference pictures by
+asset ID only and may carry `unprocessedPicture`. See
+[ADR 0012](adr/0012-manuscript-pictures.md).
+
+Ticket 12 adds book schema 6. Note `anchor` is `{ kind: "chapter" }`,
+`{ kind: "range", from, to, excerpt, context: { before, after } }` with
+`from`/`to` as `{ blockId, offset }` (UTF-16 offsets into text blocks), or
+`{ kind: "detached", previous: <range>, reason: "content-removed" }`. Ranges in
+live and trashed chapters must resolve to nonempty text; excerpts are bounded
+to 240 code points and context to 60 per side. Excerpt and context are private
+authoring data, excluded from reader/print projections and word counts but
+included in backups and recovery files. Prose, mapped anchors and activity
+commit in one snapshot. Strict schema 1–5 books normalize in memory to schema
+6 without rewriting source payloads. Backup format 1 accepts manifests 1–6 and
+exports 6. Database version 3, document version 1 and word-count version 1 are
+unchanged. Rejected editor drafts add `unprocessedAnchors` to recovery
+downloads. See [ADR 0011](adr/0011-passage-note-attachments.md).
+
 Ticket 11 adds book schema 5 and `writingPreferences: { font, size, lineHeight,
 margin, indentation, paragraphSpacing }`. Font is `serif`, `sans` or `mono`;
 size is 12–36 px, line height 1–3, surface margin 0–64 px, first-line indent
@@ -16,8 +51,8 @@ snapshots validate independently. Canonical document version 1 and word-count
 version 1 are unchanged.
 
 Production editing now admits paragraphs, headings, emphasis, quotations and
-scene breaks through the canonical adapter. Pictures/placeholders remain
-recovery-only on this writing surface pending their production integration.
+scene breaks through the canonical adapter; ticket 13 adds pictures and
+placeholders.
 Unknown elements, marks, fields and versions fail validation without replacing
 the source. Every changed canonical document captures dated before/after counts
 at edit time, including paste and undo/redo. Formatting-only edits have equal
@@ -28,7 +63,7 @@ with the rejected draft's book/chapter identity. A failed conversion cannot be
 retargeted; editor retry validates and applies retained content before remounting.
 See [ADR 0010](adr/0010-formatted-writing-and-preferences.md).
 
-Ticket 10 adds book schema 4. `chapter` is nullable only when `remainingChapters` is empty. Chapters have optional `status` (defaults to Not started) and `wordTarget` (defaults to no target); supplied targets must be positive safe integers. `trash: [{ chapter, index, groupId, removedAt }]` preserves full removed chapters; private notes retain their original chapter IDs and stay in the book. Act groups may be empty. Live and trashed IDs are globally unique, and group membership references live chapters only. Activity supports `kind` (`writing`, `chapter-removed`, `chapter-restored`) and captured `chapterTitle`. Deletion takes the chapter count to zero; restoration takes it from zero back to its preserved count. Trash counts must match the latest removal. Schema 1?3 normalize in memory to schema 4 with empty trash; database version 3, document version 1, word-count version 1 and backup format 1 are unchanged. Manifests now declare schema 4 and accept schemas 1?3. Trash is retained indefinitely, with no permanent-delete action. See [ADR 0009](adr/0009-chapter-organization-and-trash.md).
+Ticket 10 adds book schema 4. `chapter` is nullable only when `remainingChapters` is empty. Chapters have optional `status` (defaults to Not started) and `wordTarget` (defaults to no target); supplied targets must be positive safe integers. `trash: [{ chapter, index, groupId, removedAt }]` preserves full removed chapters; private notes retain their original chapter IDs and stay in the book. Act groups may be empty. Live and trashed IDs are globally unique, and group membership references live chapters only. Activity supports `kind` (`writing`, `chapter-removed`, `chapter-restored`) and captured `chapterTitle`. Deletion takes the chapter count to zero; restoration takes it from zero back to its preserved count. Trash counts must match the latest removal. Schema 1–3 normalize in memory to schema 4 with empty trash; database version 3, document version 1, word-count version 1 and backup format 1 are unchanged. Manifests now declare schema 4 and accept schemas 1–3. Trash is retained indefinitely, with no permanent-delete action. See [ADR 0009](adr/0009-chapter-organization-and-trash.md).
 
 
 Ticket 09 adds book schema 3: `author` (empty when omitted), ordered `remainingChapters` after the existing first `chapter`, `groups: [{ id, title, chapterIds }]` and nullable `goal: { target, start, end }`. Chapter IDs are unique, group membership is one-level/non-overlapping, notes refer to any available chapter, and activity/count continuity is validated independently per chapter. Schema-1/2 books normalize in memory without rewriting storage. Full backups declare schema 3 and preserve all new fields; database version 3 remains unchanged. Creation atomically commits all chapters, guidance, groups, goal and ownership. Onboarding uses temporary same-tab session storage, outside the committed book. See [ADR 0008](adr/0008-starting-template-onboarding.md).
@@ -87,6 +122,9 @@ Unknown document types or future versions retain their raw payload. Show a safe 
 
 ## Note anchors and edits
 
+Tickets 12 and 13 implement chapter, text-range, picture and detached anchors
+as described below.
+
 Use a discriminated anchor union: chapter, text range, picture block, or detached. Text ranges refer to stable start/end block IDs and offsets, with an excerpt/context retained for recovery. This excerpt remains private and never enters reader projections.
 
 The editor adapter maps ranges through each transaction, including insertion, deletion, splitting, merging, and undo/redo, then returns canonical anchor changes with the content change. Do not rely on raw character offsets staying valid after edits. Partial deletion shortens a valid anchor; total deletion yields detached state while preserving note content and prior context.
@@ -106,7 +144,7 @@ Structural adjustments contribute to daily net manuscript growth with their oper
 
 ## Backup package
 
-Implemented backup subset (tickets 06/08/09/10): `.novelway` is an ordinary ZIP containing `manifest.json`, `book.json` (the saved production writing envelope), and `recovery/<uuid>.json` records. The manifest specifies `format: "the-novel-way-backup"`, `formatVersion: 1`, `schemaVersion: 4` (legacy schemas 1?3 are accepted), `bookId`, and `files: [{ path, size, sha256 }]`. Its exact entry list, CRCs, SHA-256 hashes, unique IDs and references must validate before staging. Bounds are 16 MiB compressed, 32 MiB expanded and 256 entries (up to 254 recovery records). Chapter notes and all supported canonical formatting are preserved, including retained recovery snapshots, even when the plain-text editor must open manuscript content read-only. Pictures are rejected because the production writing schema has no asset store yet. Chapter groups, statuses, targets and trash are included. Media, graphs and preferences are added by later feature slices, together with extended codecs and round-trip tests; the following larger layout remains planned.
+Implemented backup subset (tickets 06/08/09/10/13): `.novelway` is an ordinary ZIP containing `manifest.json`, `book.json` (the saved production writing envelope), `recovery/<uuid>.json` records and, in format 2, `assets/<id>/original` and `assets/<id>/display` picture files. The manifest specifies `format: "the-novel-way-backup"`, `formatVersion: 2` (format 1 is still accepted), `schemaVersion: 7` (legacy schemas 1–6 are accepted), `bookId`, `files: [{ path, size, sha256 }]` and `assets` (picture metadata). Its exact entry list, CRCs, SHA-256 hashes, unique IDs and references must validate before staging, and the carried pictures must equal those referenced by the active book and recovery records. Bounds are 256 MiB compressed, 384 MiB expanded and 4,096 entries (up to 254 recovery records and 1,920 pictures). Chapter, passage and picture notes (attached or detached), pictures, placeholders and all supported canonical formatting are preserved, including retained recovery snapshots and trash. Chapter groups, statuses, targets and trash are included. Graphs are added by later feature slices, together with extended codecs and round-trip tests; the following larger layout remains planned.
 
 Propose a versioned ZIP package with a custom `.novelway` extension:
 

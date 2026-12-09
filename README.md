@@ -49,7 +49,7 @@ These are planned product capabilities, not a list of features already available
 
 The experiments run locally in the browser. PDF generation uses bundled fonts and local fixture pictures, without a remote conversion service. The preview does not require an account or provide cloud synchronization.
 
-Offline behavior is tested **after the preview has loaded**, including writing, saving, and recovery downloads. Production builds support offline reopening after preparation; see the offline instructions below. Browser storage is device- and browser-specific. Full backups can move supported writing data between Chrome and Firefox. Restore pins the previous saved book and stages the incoming package before an atomic replacement; interrupted candidates and retained copies are reviewable from the backup controls. Corrupt, unsupported, oversized or incomplete packages leave the current book intact. Packages are limited to 16 MiB compressed, 32 MiB expanded and 256 ZIP entries; history is never silently pruned to fit. Pictures and other future production records will extend this contract as they are implemented.
+Offline behavior is tested **after the preview has loaded**, including writing, saving, and recovery downloads. Production builds support offline reopening after preparation; see the offline instructions below. Browser storage is device- and browser-specific. Full backups can move supported writing data between Chrome and Firefox. Restore pins the previous saved book and stages the incoming package before an atomic replacement; interrupted candidates and retained copies are reviewable from the backup controls. Corrupt, unsupported, oversized or incomplete packages leave the current book intact. Full backups include every picture file the book, its trash and retained recovery copies use, and verify each picture's hash on restore. Packages are limited to 256 MiB compressed, 384 MiB expanded and 4,096 ZIP entries; history is never silently pruned to fit.
 
 Current PDF output is untagged and does not claim PDF/UA or screen-reader conformance. The bundled fonts cover the tested Latin, Greek, and Cyrillic characters; unsupported glyphs stop generation with an error.
 
@@ -109,8 +109,19 @@ Paste accepts supported semantic HTML and plain text. Unsupported elements,
 styles, links, lists, pictures and nested block structures open a warning
 before any manuscript change. Choose **Paste plain text** or **Cancel paste**;
 no unsupported content is silently stripped into the manuscript. Clipboard
-pictures without text cannot be pasted as plain text. Picture authoring arrives
-in ticket 13.
+pictures without text cannot be pasted as plain text; add pictures with the
+Pictures panel instead.
+
+**Pictures** sit between paragraphs. _Insert picture…_ accepts JPEG, PNG or
+WebP files up to 20 MiB, which stay in this browser; a smaller display copy is
+made locally. Each picture needs alt text or must be marked decorative, and may
+have a caption (counted as manuscript words) and a small, medium or full-text
+width. _Insert picture placeholder_ reserves a place with a description that
+appears only while writing. Select a picture in the editor or in _Pictures in
+this chapter_ to edit it, move it (Move up/down or Alt+Up/Alt+Down), replace its
+file or remove it. Notes can be attached to a selected picture; they follow it
+when it moves and become detached, not deleted, when it is removed. A failed or
+interrupted upload leaves the chapter unchanged.
 
 **Writing preferences** controls font family, size, line height, surface margins,
 first-line indentation and paragraph spacing. Settings autosave with the book
@@ -128,6 +139,16 @@ in full backups and draft recovery downloads. A failed save retains new edits
 until **Retry save** succeeds. Removal can be undone with **Undo last note
 removal** during the current session; this undo history ends when the page closes.
 Existing books and full backups from schema version 1 remain readable.
+
+To attach a note to specific prose, select chapter text and choose **Add note
+to selected passage**. The attachment follows the passage as you type, split,
+merge, format, undo and redo. Partial deletion shortens it. **Go to passage**
+selects the attached text. If the whole passage is deleted, the note stays in
+the panel as **detached**, with its body and the last passage text and context.
+Nothing moves it to a guessed location. Select new text and choose **Attach to
+selected passage** to reattach it. Attachments and their excerpts are private:
+they never appear in the manuscript, reader/print output or word counts, and
+they travel with chapter trash, full backups and recovery downloads.
 
 ### Offline writing
 

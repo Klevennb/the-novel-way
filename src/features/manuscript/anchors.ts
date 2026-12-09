@@ -1,6 +1,9 @@
 import type { Node } from "prosemirror-model";
-import type { Transaction } from "prosemirror-state";
-import type { Note, Position } from "./notes";
+import { Selection, type Transaction } from "prosemirror-state";
+import type { NoteAnchor, Position, RangeAnchor } from "./notes";
+import { contextOf, excerptOf, PASSAGE_BLOCK_SEPARATOR } from "./passage-text";
+
+type Anchored = { anchor: NoteAnchor };
 
 export function absolutePosition(doc: Node, position: Position): number {
   let result: number | undefined;
@@ -33,52 +36,95 @@ function semanticPosition(doc: Node, position: number): Position | undefined {
   return result;
 }
 
-export function mapNotes(notes: Note[], transaction: Transaction): Note[] {
-  return notes.map((note) => {
-    const anchor = note.anchor;
-    if (anchor.kind === "range") {
-      const start = transaction.mapping.map(
-        absolutePosition(transaction.before, anchor.from),
-        1,
-      );
-      const end = transaction.mapping.map(
-        absolutePosition(transaction.before, anchor.to),
-        -1,
-      );
-      const from = semanticPosition(transaction.doc, start);
-      const to = semanticPosition(transaction.doc, end);
-      if (
-        from &&
-        to &&
-        start < end &&
-        transaction.doc.textBetween(start, end, "", "").length > 0
-      )
-        return { ...note, anchor: { ...anchor, from, to } };
-      return detach(note, anchor);
-    }
-    if (anchor.kind === "picture") {
-      let exists = false;
-      transaction.doc.forEach((node) => {
-        if (node.type.name === "picture" && node.attrs.id === anchor.blockId)
-          exists = true;
-      });
-      if (!exists) return detach(note, anchor);
-    }
-    return note;
-  });
-}
-
-function detach(
-  note: Note,
-  previous: Extract<Note["anchor"], { kind: "range" | "picture" }>,
-): Note {
+/**
+ * Describe the text between two editor positions, or undefined when the
+ * positions are not inside text blocks or enclose no characters.
+ */
+export function rangeAnchorAt(
+  doc: Node,
+  start: number,
+  end: number,
+): RangeAnchor | undefined {
+  const from = semanticPosition(doc, start);
+  const to = semanticPosition(doc, end);
+  if (!from || !to || start >= end) return;
+  if (doc.textBetween(start, end, "", "").length === 0) return;
+  const $start = doc.resolve(start);
+  const $end = doc.resolve(end);
   return {
-    ...note,
-    anchor: { kind: "detached", previous, reason: "content-removed" },
+    kind: "range",
+    from,
+    to,
+    excerpt: excerptOf(doc.textBetween(start, end, PASSAGE_BLOCK_SEPARATOR)),
+    context: contextOf(
+      $start.parent.textBetween(0, $start.parentOffset),
+      $end.parent.textBetween($end.parentOffset, $end.parent.content.size),
+    ),
   };
 }
 
-export function validateAnchors(doc: Node, notes: Note[]): void {
+/** Narrow a selection to the text blocks it covers, then describe it. */
+export function selectionAnchor(
+  doc: Node,
+  from: number,
+  to: number,
+): RangeAnchor | undefined {
+  const start = doc.resolve(from).parent.isTextblock
+    ? from
+    : Selection.findFrom(doc.resolve(from), 1, true)?.from;
+  const end = doc.resolve(to).parent.isTextblock
+    ? to
+    : Selection.findFrom(doc.resolve(to), -1, true)?.to;
+  if (start === undefined || end === undefined) return;
+  return rangeAnchorAt(doc, start, end);
+}
+
+function hasPicture(doc: Node, blockId: string): boolean {
+  let found = false;
+  doc.forEach((node) => {
+    if (node.type.name === "picture" && node.attrs.id === blockId) found = true;
+  });
+  return found;
+}
+
+/** Map one anchor through a transaction, detaching it if its content went. */
+export function mapAnchor(
+  anchor: NoteAnchor,
+  transaction: Transaction,
+): NoteAnchor {
+  if (anchor.kind === "range") {
+    const start = transaction.mapping.map(
+      absolutePosition(transaction.before, anchor.from),
+      1,
+    );
+    const end = transaction.mapping.map(
+      absolutePosition(transaction.before, anchor.to),
+      -1,
+    );
+    return rangeAnchorAt(transaction.doc, start, end) ?? detach(anchor);
+  }
+  if (anchor.kind === "picture" && !hasPicture(transaction.doc, anchor.blockId))
+    return detach(anchor);
+  return anchor;
+}
+
+export function mapNotes<T extends Anchored>(
+  notes: T[],
+  transaction: Transaction,
+): T[] {
+  return notes.map((note) => ({
+    ...note,
+    anchor: mapAnchor(note.anchor, transaction),
+  }));
+}
+
+function detach(
+  previous: Extract<NoteAnchor, { kind: "range" | "picture" }>,
+): NoteAnchor {
+  return { kind: "detached", previous, reason: "content-removed" };
+}
+
+export function validateAnchors(doc: Node, notes: Anchored[]): void {
   for (const note of notes) {
     if (
       note.anchor.kind === "range" &&
@@ -88,15 +134,7 @@ export function validateAnchors(doc: Node, notes: Note[]): void {
       throw new Error(
         "A passage attachment must have an ordered, nonempty range.",
       );
-    if (note.anchor.kind === "picture") {
-      const blockId = note.anchor.blockId;
-      let found = false;
-      doc.forEach((node) => {
-        if (node.type.name === "picture" && node.attrs.id === blockId)
-          found = true;
-      });
-      if (!found)
-        throw new Error("A picture attachment must reference a picture.");
-    }
+    if (note.anchor.kind === "picture" && !hasPicture(doc, note.anchor.blockId))
+      throw new Error("A picture attachment must reference a picture.");
   }
 }

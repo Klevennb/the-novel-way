@@ -21,6 +21,7 @@ test("a real editor preserves fixture content and notes through typing, splittin
     from: { blockId: "opening", offset: 11 },
     to: { blockId: "opening", offset: 16 },
     excerpt: "world",
+    context: { before: "Dear Hello ", after: "" },
   });
   await page.keyboard.press("Enter");
   const snapshot = JSON.parse(await page.locator("#editor-result").innerText());
@@ -75,11 +76,27 @@ test("all supported elements and anchor transformations round-trip in the real b
     kind: "range",
     from: { blockId: "opening", offset: 6 },
     to: { blockId: "right", offset: 3 },
-    excerpt: "world",
+    // Mapping refreshes the private excerpt and context of a live passage.
+    excerpt: "wo\nrld",
+    context: { before: "Hello ", after: "" },
   });
-  expect(result.merged).toEqual(result.original);
+  expect(result.merged).toEqual({
+    document: result.original.document,
+    notes: result.original.notes.map((note) =>
+      note.anchor.kind === "range"
+        ? {
+            ...note,
+            anchor: {
+              ...note.anchor,
+              context: { before: "Hello ", after: "" },
+            },
+          }
+        : note,
+    ),
+  });
   expect(result.detached.notes[0]?.anchor.kind).toBe("detached");
-  expect(result.undo).toEqual(result.original);
+  // Undo returns to the state just before the deletion.
+  expect(result.undo).toEqual(result.merged);
   expect(result.redo).toEqual(result.detached);
 });
 

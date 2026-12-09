@@ -15,6 +15,7 @@ import { protectWritingLifecycle } from "../platform/browser/writing-lifecycle";
 import { downloadRecovery } from "../platform/browser/recovery-download";
 import { BrowserBackupRepository } from "../platform/browser/backup-repository";
 import { downloadBackup } from "../platform/browser/backup-download";
+import { BrowserPictureLibrary } from "../platform/browser/picture-library";
 import { mountBackupView } from "../features/recovery";
 import type { WritingView } from "../features/book";
 import "./writing.css";
@@ -41,10 +42,16 @@ let currentView: WritingView | undefined;
 async function openWorkspace(root: HTMLElement): Promise<void> {
   cleanup();
   const workspace = await EditingWorkspace.open(repository, ports);
-  const view = mountWritingView(root, workspace, {
-    download: downloadRecovery,
-    navigate: (href) => location.assign(href),
-  });
+  const pictures = new BrowserPictureLibrary();
+  const view = mountWritingView(
+    root,
+    workspace,
+    {
+      download: downloadRecovery,
+      navigate: (href) => location.assign(href),
+    },
+    pictures,
+  );
   currentWorkspace = workspace;
   currentView = view;
   const unwatch = watchWritingChanges(WRITING_DATABASE_NAME, () => {
@@ -55,6 +62,7 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
     unwatch();
     unprotect();
     view.dispose();
+    pictures.dispose();
   };
 }
 

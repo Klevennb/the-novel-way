@@ -150,7 +150,7 @@ test("schema-two content and private notes normalize without rewriting original 
     saved: {
       revision: 4,
       book: {
-        schemaVersion: 5,
+        schemaVersion: 7,
         author: "",
         remainingChapters: [],
         groups: [],

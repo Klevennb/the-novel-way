@@ -1,13 +1,16 @@
-import { Inflate, zipSync } from "fflate";
+import { Inflate, zipSync, type Zippable } from "fflate";
 import {
   MAX_BACKUP_BYTES,
   MAX_EXPANDED_BYTES,
   MAX_BACKUP_ENTRIES,
+  mebibytes,
 } from "./backup-model";
 
 const decoder = new TextDecoder("utf-8", { fatal: true });
+const ASSET_PATH = /^assets\/[0-9a-f-]+\/(original|display)$/;
 const safePath = (name: string) =>
-  /^(manifest\.json|book\.json|recovery\/[0-9a-f-]+\.json)$/.test(name);
+  /^(manifest\.json|book\.json|recovery\/[0-9a-f-]+\.json)$/.test(name) ||
+  ASSET_PATH.test(name);
 const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
   let value = index;
   for (let bit = 0; bit < 8; bit++)
@@ -60,7 +63,9 @@ function expand(bytes: Uint8Array, entry: ArchiveEntry): Uint8Array {
 // Only ordinary single-disk ZIPs with matching local headers are supported.
 export function readArchive(bytes: Uint8Array): Record<string, Uint8Array> {
   if (bytes.length < 22 || bytes.length > MAX_BACKUP_BYTES)
-    throw new Error("Backup is truncated or exceeds the 16 MiB package limit.");
+    throw new Error(
+      `Backup is truncated or exceeds the ${mebibytes(MAX_BACKUP_BYTES)} package limit.`,
+    );
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const u16 = (offset: number) => view.getUint16(offset, true);
   const u32 = (offset: number) => view.getUint32(offset, true);
@@ -104,7 +109,9 @@ export function readArchive(bytes: Uint8Array): Record<string, Uint8Array> {
     names.add(name);
     expanded += size;
     if (expanded > MAX_EXPANDED_BYTES)
-      throw new Error("Backup exceeds the 32 MiB expanded limit.");
+      throw new Error(
+        `Backup exceeds the ${mebibytes(MAX_EXPANDED_BYTES)} expanded limit.`,
+      );
     if (
       u32(cursor + 42) !== local ||
       local + 30 > u32(end + 16) ||
@@ -145,7 +152,14 @@ export function readArchive(bytes: Uint8Array): Record<string, Uint8Array> {
 export function writeArchive(
   entries: Record<string, Uint8Array>,
 ): Uint8Array<ArrayBuffer> {
-  const bytes = zipSync(entries, { level: 6 });
+  // Pictures are already compressed; storing them avoids wasted work.
+  const files: Zippable = Object.fromEntries(
+    Object.entries(entries).map(([path, bytes]) => [
+      path,
+      ASSET_PATH.test(path) ? [bytes, { level: 0 }] : bytes,
+    ]),
+  );
+  const bytes = zipSync(files, { level: 6 });
   readArchive(bytes);
   return new Uint8Array(bytes);
 }

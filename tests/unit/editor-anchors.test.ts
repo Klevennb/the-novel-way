@@ -33,6 +33,7 @@ it("moves a passage note when text is inserted before its passage", () => {
         ...note.anchor,
         from: { blockId: "p", offset: 11 },
         to: { blockId: "p", offset: 16 },
+        context: { before: "Dear Hello ", after: "" },
       },
     },
   ]);
@@ -74,10 +75,20 @@ it("keeps a cross-block passage attached through splitting and merging", () => {
     kind: "range",
     from: { blockId: "p", offset: 6 },
     to: { blockId: "right", offset: 3 },
-    excerpt: "world",
+    // The split passage spans two blocks; its excerpt shows the boundary.
+    excerpt: "wo\nrld",
+    context: { before: "Hello ", after: "" },
   });
   opened.session.apply({ kind: "merge", leftBlockId: "p" });
-  expect(opened.session.read()).toEqual({ document, notes: [note] });
+  expect(opened.session.read()).toEqual({
+    document,
+    notes: [
+      {
+        ...note,
+        anchor: { ...note.anchor, context: { before: "Hello ", after: "" } },
+      },
+    ],
+  });
   opened.session.undo();
   expect(
     opened.session.read().document.blocks.map((block) => block.id),

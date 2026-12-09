@@ -2,11 +2,11 @@ import type { Node } from "prosemirror-model";
 import type { ManuscriptDocument } from "./document";
 import { documentSchema } from "./validation";
 import { editorSchema } from "./editor-schema";
-import type { Note } from "./notes";
 
+/** `notes` is the adapter-owned anchor attribute, never canonical content. */
 export function toEditor(
   document: ManuscriptDocument,
-  notes: Note[] = [],
+  notes: readonly unknown[] = [],
 ): Node {
   const blocks = document.blocks.map((block) => {
     if ("runs" in block) {

@@ -3,9 +3,15 @@ import { documentSchema, countWords } from "../manuscript/content";
 import {
   reportingDate,
   orderedChapters,
+  picturesDescribed,
   type SavedWritingBook,
 } from "./writing-book";
-import { chapterNotesSchema } from "../notes";
+import {
+  bookNotesSchema,
+  chapterNotesSchema,
+  isAttachable,
+  passageBookNotesSchema,
+} from "../notes";
 import { writingGoalSchema } from "./onboarding";
 
 import {
@@ -103,9 +109,17 @@ const organizationBookSchema = outlineBookSchema.extend({
     }),
   ),
 });
-const currentBookSchema = organizationBookSchema.extend({
+const preferencesBookSchema = organizationBookSchema.extend({
   schemaVersion: z.literal(5),
   writingPreferences: writingPreferencesSchema,
+});
+const passageBookSchema = preferencesBookSchema.extend({
+  schemaVersion: z.literal(6),
+  notes: passageBookNotesSchema,
+});
+const currentBookSchema = preferencesBookSchema.extend({
+  schemaVersion: z.literal(7),
+  notes: bookNotesSchema,
 });
 export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .strictObject({
@@ -115,17 +129,19 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       notesBookSchema,
       outlineBookSchema,
       organizationBookSchema,
+      preferencesBookSchema,
+      passageBookSchema,
       currentBookSchema,
     ]),
   })
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 5
+      book.schemaVersion === 7
         ? book
         : {
             ...book,
-            schemaVersion: 5 as const,
+            schemaVersion: 7 as const,
             notes: book.schemaVersion === 1 ? [] : book.notes,
             author: "author" in book ? book.author : "",
             remainingChapters:
@@ -133,7 +149,10 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
             groups: "groups" in book ? book.groups : [],
             goal: "goal" in book ? book.goal : null,
             trash: "trash" in book ? book.trash : [],
-            writingPreferences: { ...defaultWritingPreferences },
+            writingPreferences:
+              "writingPreferences" in book
+                ? book.writingPreferences
+                : { ...defaultWritingPreferences },
           },
   }))
   .superRefine(({ book }, context) => {
@@ -148,6 +167,19 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       issue("Duplicate chapter identity.");
     if (book.notes.some((note) => !chapterIds.has(note.chapterId)))
       issue("A note belongs to an unavailable chapter.");
+    if (
+      book.notes.some((note) => {
+        const chapter = chapters.find((item) => item.id === note.chapterId);
+        return (
+          !!chapter &&
+          (note.anchor.kind === "range" || note.anchor.kind === "picture") &&
+          !isAttachable(chapter.document, note.anchor)
+        );
+      })
+    )
+      issue("An attached note does not match its chapter content.");
+    if (chapters.some((chapter) => !picturesDescribed(chapter.document)))
+      issue("A picture has neither alt text nor a decorative designation.");
     const grouped = book.groups.flatMap((group) => group.chapterIds);
     if (
       new Set(book.groups.map((group) => group.id)).size !==
@@ -210,18 +242,6 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
 export function openWritingBook(raw: unknown) {
   if (raw === null) return { kind: "empty" as const };
   const parsed = savedWritingBookSchema.safeParse(raw);
-  if (
-    parsed.success &&
-    [
-      ...orderedChapters(parsed.data.book),
-      ...parsed.data.book.trash.map((item) => item.chapter),
-    ].every((chapter) =>
-      chapter.document.blocks.every(
-        (block) =>
-          block.kind !== "picture" && block.kind !== "picture-placeholder",
-      ),
-    )
-  )
-    return { kind: "editable" as const, saved: parsed.data };
+  if (parsed.success) return { kind: "editable" as const, saved: parsed.data };
   return { kind: "recovery" as const, raw };
 }

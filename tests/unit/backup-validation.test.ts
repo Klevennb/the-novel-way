@@ -4,6 +4,9 @@ import { createWritingBook } from "../../src/features/book";
 import {
   encodeBackup,
   decodeBackup,
+  MAX_BACKUP_BYTES,
+  MAX_BACKUP_ENTRIES,
+  MAX_EXPANDED_BYTES,
   type BackupSnapshot,
 } from "../../src/features/recovery";
 
@@ -171,19 +174,24 @@ test("rejects truncated, empty and oversized archives", async () => {
   for (const input of [
     bytes.subarray(0, bytes.length - 5),
     new Uint8Array(),
-    new Uint8Array(16 * 1024 * 1024 + 1),
+    new Uint8Array(MAX_BACKUP_BYTES + 1),
   ])
     await expect(decodeBackup(input)).rejects.toThrow();
 });
 
 test("bounds declared expanded bytes and entry counts before decompression", async () => {
-  await expect(
-    decodeBackup(
-      zipSync({ "book.json": new Uint8Array(32 * 1024 * 1024 + 1) }),
-    ),
-  ).rejects.toThrow(/expanded limit/);
+  // Declare an oversized expansion; it must be refused before inflating.
+  const oversized = zipSync({ "book.json": strToU8("{}") });
+  const view = new DataView(
+    oversized.buffer,
+    oversized.byteOffset,
+    oversized.byteLength,
+  );
+  const central = view.getUint32(oversized.length - 6, true);
+  view.setUint32(central + 24, MAX_EXPANDED_BYTES + 1, true);
+  await expect(decodeBackup(oversized)).rejects.toThrow(/expanded limit/);
   const entries = Object.fromEntries(
-    Array.from({ length: 257 }, (_, i) => [
+    Array.from({ length: MAX_BACKUP_ENTRIES + 1 }, (_, i) => [
       `recovery/${i}.json`,
       strToU8("{}"),
     ]),

@@ -53,20 +53,30 @@ async function openFailingEditor(page: Page, failure: Failure) {
       id: () => crypto.randomUUID(),
       now: () => "2026-12-05T12:00:00.000Z",
     };
-    const repository = new BrowserWritingRepository(
-      `failed-editor-${crypto.randomUUID()}`,
-    );
+    const databaseName = `failed-editor-${crypto.randomUUID()}`;
+    const repository = new BrowserWritingRepository(databaseName);
+    const picturesPath = "/src/platform/browser/picture-library.ts";
+    const {
+      BrowserPictureLibrary,
+    }: typeof import("../../src/platform/browser/picture-library") =
+      await import(picturesPath);
+    const pictures = new BrowserPictureLibrary(databaseName);
     const book = createWritingBook("UTC", ports);
     const saved = await repository.create(book);
     const workspace = await EditingWorkspace.open(repository, ports);
     const root = document.querySelector<HTMLElement>("#app");
     if (!root) throw new Error("Missing root");
-    const view = mountWritingView(root, workspace, {
-      download: (text) => {
-        window.failedEditorCheck.downloaded = text;
+    const view = mountWritingView(
+      root,
+      workspace,
+      {
+        download: (text) => {
+          window.failedEditorCheck.downloaded = text;
+        },
+        navigate: () => {},
       },
-      navigate: () => {},
-    });
+      pictures,
+    );
     if (failure === "editor") {
       const read = EditorSession.prototype.read;
       EditorSession.prototype.read = function () {

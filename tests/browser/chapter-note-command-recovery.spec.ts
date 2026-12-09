@@ -43,6 +43,11 @@ test("rejected note commands preserve raw input across refresh and expose it to 
         canUndo: false,
       }),
       add: () => undefined,
+      addPassage: () => undefined,
+      reattach: () => false,
+      addPicture: () => undefined,
+      reattachPicture: () => false,
+      reveal: () => {},
       remove: () => {},
       undo: () => undefined,
       scheduleSave: () => {},
@@ -109,21 +114,31 @@ test("writing navigation and recovery include rejected raw notes even after the 
       id: () => crypto.randomUUID(),
       now: () => "2026-12-04T12:00:00.000Z",
     };
-    const repository = new BrowserWritingRepository(
-      `note-command-${crypto.randomUUID()}`,
-    );
+    const databaseName = `note-command-${crypto.randomUUID()}`;
+    const repository = new BrowserWritingRepository(databaseName);
+    const picturesPath = "/src/platform/browser/picture-library.ts";
+    const {
+      BrowserPictureLibrary,
+    }: typeof import("../../src/platform/browser/picture-library") =
+      await import(picturesPath);
+    const pictures = new BrowserPictureLibrary(databaseName);
     await repository.create(createWritingBook("UTC", ports));
     const workspace = await EditingWorkspace.open(repository, ports);
     workspace.session.addNote();
     await workspace.session.flush();
     const root = document.createElement("main");
     document.body.append(root);
-    const view = mountWritingView(root, workspace, {
-      download: (value) => {
-        window.noteWritingHarness.downloaded = value;
+    const view = mountWritingView(
+      root,
+      workspace,
+      {
+        download: (value) => {
+          window.noteWritingHarness.downloaded = value;
+        },
+        navigate: () => {},
       },
-      navigate: () => {},
-    });
+      pictures,
+    );
     // A failed application subscriber propagates through the public command.
     // The second test covers the writing view's guard/recovery composition;
     // the first covers rejection before application state can accept the text.

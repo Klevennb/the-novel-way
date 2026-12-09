@@ -36,9 +36,14 @@ for (const changeBookId of [true, false])
         id: () => crypto.randomUUID(),
         now: () => "2026-12-04T12:00:00.000Z",
       };
-      const repository = new BrowserWritingRepository(
-        `failed-prose-${crypto.randomUUID()}`,
-      );
+      const databaseName = `failed-prose-${crypto.randomUUID()}`;
+      const repository = new BrowserWritingRepository(databaseName);
+      const picturesPath = "/src/platform/browser/picture-library.ts";
+      const {
+        BrowserPictureLibrary,
+      }: typeof import("../../src/platform/browser/picture-library") =
+        await import(picturesPath);
+      const pictures = new BrowserPictureLibrary(databaseName);
       const book = createStartingBook(
         { title: "Story", author: "", template: "three-act", goal: null },
         "UTC",
@@ -55,12 +60,17 @@ for (const changeBookId of [true, false])
       };
       const root = document.querySelector<HTMLElement>("#app");
       if (!root) throw new Error("Missing root");
-      const view = mountWritingView(root, workspace, {
-        download: (value) => {
-          window.proseRecovery.downloaded = value;
+      const view = mountWritingView(
+        root,
+        workspace,
+        {
+          download: (value) => {
+            window.proseRecovery.downloaded = value;
+          },
+          navigate: () => {},
         },
-        navigate: () => {},
-      });
+        pictures,
+      );
       window.proseRecovery = {
         bookId: book.id,
         chapterId: chapter.id,

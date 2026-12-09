@@ -1,8 +1,13 @@
 import Dexie, { type EntityTable } from "dexie";
 import { z } from "zod";
 import type { EditingControl } from "../../features/book";
+import {
+  pictureAssetSchema,
+  assetMetadataSchema,
+  type PictureAsset,
+} from "../../features/media";
 
-export const WRITING_DATABASE_VERSION = 3;
+export const WRITING_DATABASE_VERSION = 4;
 export const WRITING_DATABASE_NAME = "the-novel-way-writing";
 export const controlSchema: z.ZodType<EditingControl> = z.strictObject({
   owner: z.string().min(1).nullable(),
@@ -12,12 +17,22 @@ export const expectationSchema = z.strictObject({
   revision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   control: controlSchema,
 });
+export interface StoredAssetRow {
+  id: string;
+  metadata: unknown;
+  original: ArrayBuffer;
+  display: ArrayBuffer;
+}
+/** An exact standalone copy, independent of any larger shared buffer. */
+const copy = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer;
 export class WritingDatabase extends Dexie {
   declare books: EntityTable<{ id: string; payload: unknown }, "id">;
   declare control: EntityTable<{ id: string; payload: EditingControl }, "id">;
   declare heads: EntityTable<{ id: string; datasetId: string }, "id">;
   declare recovery: EntityTable<{ id: string; payload: unknown }, "id">;
   declare stages: EntityTable<{ id: string; payload: unknown }, "id">;
+  /** Immutable picture bytes by asset ID, shared by every dataset. */
+  declare assets: EntityTable<StoredAssetRow, "id">;
   constructor(name: string) {
     super(name);
     this.version(1).stores({ books: "id" });
@@ -26,7 +41,7 @@ export class WritingDatabase extends Dexie {
       books: "id",
       control: "id",
     });
-    this.version(WRITING_DATABASE_VERSION)
+    this.version(3)
       .stores({
         books: "id",
         control: "id",
@@ -41,6 +56,63 @@ export class WritingDatabase extends Dexie {
             .table("heads")
             .put({ id: "active", datasetId: "active" });
       });
+    // Additive: pictures are stored apart from book snapshots so every
+    // dataset, retained copy and stage can share one immutable asset.
+    this.version(WRITING_DATABASE_VERSION).stores({
+      books: "id",
+      control: "id",
+      heads: "id",
+      recovery: "id",
+      stages: "id",
+      assets: "id",
+    });
+  }
+  /** IDs from `ids` with no stored asset, read without loading bytes. */
+  async missingAssets(ids: Iterable<string>): Promise<string[]> {
+    const wanted = [...new Set(ids)];
+    if (!wanted.length) return [];
+    const found = new Set(
+      await this.assets.where("id").anyOf(wanted).primaryKeys(),
+    );
+    return wanted.filter((id) => !found.has(id));
+  }
+  async readAsset(id: string): Promise<PictureAsset | undefined> {
+    const row = await this.assets.get(id);
+    if (!row) return undefined;
+    const asset = pictureAssetSchema.parse({
+      metadata: row.metadata,
+      original: new Uint8Array(row.original),
+      display: new Uint8Array(row.display),
+    });
+    if (asset.metadata.id !== id)
+      throw new Error("A stored picture does not match its identity.");
+    return asset;
+  }
+  /**
+   * Add verified assets. Assets are immutable: an existing ID must hold the
+   * same bytes, and nothing here ever replaces or deletes stored pictures.
+   */
+  async addAssets(assets: readonly PictureAsset[]): Promise<void> {
+    for (const asset of assets) {
+      const existing = await this.assets.get(asset.metadata.id);
+      if (existing) {
+        const stored = assetMetadataSchema.parse(existing.metadata);
+        if (
+          stored.sha256 !== asset.metadata.sha256 ||
+          stored.display.sha256 !== asset.metadata.display.sha256
+        )
+          throw new Error(
+            "A different picture already uses this identity. The current book and incoming pictures are preserved.",
+          );
+        continue;
+      }
+      await this.assets.add({
+        id: asset.metadata.id,
+        metadata: asset.metadata,
+        original: copy(asset.original),
+        display: copy(asset.display),
+      });
+    }
   }
   async activeId(): Promise<string | null> {
     const head = await this.heads.get("active");

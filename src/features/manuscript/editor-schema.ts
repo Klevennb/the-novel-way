@@ -40,7 +40,10 @@ export const editorSchema = new Schema({
       },
       toDOM: (node) => [
         "figure",
-        { "data-block-id": node.attrs.id },
+        {
+          "data-block-id": node.attrs.id,
+          class: `picture picture--${node.attrs.width}`,
+        },
         ["figcaption", node.attrs.caption],
       ],
     },
@@ -48,10 +51,12 @@ export const editorSchema = new Schema({
       group: "block",
       atom: true,
       attrs: { id: {}, description: {} },
+      // Placeholders are editor-only and never reach reading content.
       toDOM: (node) => [
         "div",
-        { "data-block-id": node.attrs.id },
-        node.attrs.description,
+        { "data-block-id": node.attrs.id, class: "picture-placeholder" },
+        ["strong", "Picture placeholder"],
+        ["span", node.attrs.description],
       ],
     },
   },

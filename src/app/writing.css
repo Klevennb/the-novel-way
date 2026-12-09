@@ -208,3 +208,88 @@ summary {
 #rich-editor .ProseMirror h3 {
   font-size: 1.2em;
 }
+
+/* Author-only attachment context; excerpts keep their line breaks. */
+#notes-region [data-attachment] {
+  padding: calc(var(--space) / 2);
+  margin-bottom: var(--space);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+#notes-region [data-attachment][data-state="detached"] {
+  border-color: var(--error);
+}
+#notes-region [data-excerpt] {
+  margin: calc(var(--space) / 2) 0;
+  padding-left: calc(var(--space) / 2);
+  border-left: 3px solid var(--accent);
+  white-space: pre-wrap;
+}
+#notes-region [data-context] {
+  white-space: pre-wrap;
+}
+
+/* Pictures keep their aspect ratio at a semantic width between paragraphs. */
+#rich-editor .ProseMirror .picture {
+  margin: 0 auto var(--writing-paragraph-spacing, 1em);
+  text-indent: 0;
+  white-space: normal;
+}
+#rich-editor .ProseMirror .picture--small {
+  width: 33%;
+}
+#rich-editor .ProseMirror .picture--medium {
+  width: 60%;
+}
+#rich-editor .ProseMirror .picture--full {
+  width: 100%;
+}
+#rich-editor .ProseMirror .picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#rich-editor .ProseMirror figcaption {
+  margin-top: calc(var(--space) / 2);
+  font-size: 0.9em;
+  font-style: italic;
+  text-align: center;
+}
+#rich-editor .picture-missing {
+  padding: var(--space);
+  color: var(--error);
+  border: 1px dashed var(--error);
+}
+/* Editor-only marker; reader and print projections omit placeholders. */
+#rich-editor .ProseMirror .picture-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0 0 var(--writing-paragraph-spacing, 1em);
+  padding: var(--space);
+  text-indent: 0;
+  white-space: normal;
+  font:
+    0.95rem/1.5 system-ui,
+    sans-serif;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+}
+#rich-editor .ProseMirror-selectednode {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+#picture-panel {
+  margin-top: var(--space);
+}
+#picture-panel input[type="text"],
+#picture-panel select,
+#picture-panel dialog input[type="file"] {
+  width: 100%;
+  padding: 0.5rem;
+  margin-bottom: var(--space);
+  font: inherit;
+  color: inherit;
+  background: inherit;
+  border: 1px solid var(--border);
+}

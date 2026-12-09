@@ -16,6 +16,23 @@ Writing preferences live in book schema 5 separately from manuscript content,
 reader and print inputs. Existing schema 1–4 snapshots normalize in memory;
 loading never rewrites source records. See [the formatted-writing decision](docs/adr/0010-formatted-writing-and-preferences.md).
 
+Ticket 12 attaches notes to passages in book schema 6. The manuscript adapter
+maps range anchors through each editor transaction, refreshes their private
+excerpt/context and detaches anchors whose text is gone. Anchors placed after an
+edit survive undoing it, via adapter-only placement stamps. The writing session
+commits prose, mapped anchors and activity as one snapshot. The notes feature
+owns the anchor contract, canonical reconciliation, explicit reattachment and
+the passage controls in the notes panel. See [the passage note decision](docs/adr/0011-passage-note-attachments.md).
+
+Ticket 13 places pictures and placeholders in book schema 7. The media
+feature owns format inspection, asset metadata, hashes and the `PictureLibrary`
+port; the browser adapter decodes, derives and stores immutable assets in
+database version 4 before the manuscript refers to them, and every save checks
+those references in its transaction. The manuscript adapter owns picture
+commands and the picture node view; the book feature owns the Pictures panel
+and upload dialog; notes add picture anchors keyed by block ID. Full backups
+(format 2) carry and verify picture bytes. See [the picture decision](docs/adr/0012-manuscript-pictures.md).
+
 A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
 
 The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.
