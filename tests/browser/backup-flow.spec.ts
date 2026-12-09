@@ -33,6 +33,17 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     .getByLabel("Chapter text", { exact: true })
     .press("ControlOrMeta+a");
   await page.getByRole("button", { name: "Bold", exact: true }).click();
+  await page.getByLabel("Chapter text", { exact: true }).press("Home");
+  for (let index = 0; index < 2; index++)
+    await page.keyboard.press("ArrowRight");
+  for (let index = 0; index < 8; index++)
+    await page.keyboard.press("Shift+ArrowRight");
+  await page
+    .getByRole("button", { name: "Add note to selected passage", exact: true })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Note text", exact: true })
+    .fill("Portable passage note");
   await page.getByText("Writing preferences", { exact: true }).click();
   await page.getByLabel("Writing size (px)").fill("22");
   await expect(page.getByRole("status")).toHaveText("Saved");
@@ -91,6 +102,17 @@ test("downloaded backup restores across browsers on a fresh installation and pre
         exact: true,
       }),
     ).toHaveValue("Private cross-browser title");
+    const notesList = target.getByLabel("Chapter notes", { exact: true });
+    await notesList.selectOption({ label: "Untitled note — passage" });
+    await expect(
+      target.getByRole("textbox", { name: "Note text", exact: true }),
+    ).toHaveValue("Portable passage note");
+    await expect(
+      target
+        .getByRole("region", { name: "Note attachment" })
+        .locator("blockquote"),
+    ).toHaveText("portable");
+    await notesList.selectOption({ label: "Private cross-browser title" });
     await expect(
       target.getByLabel("Current chapter").locator("optgroup"),
     ).toHaveCount(3);

@@ -22,9 +22,14 @@ test("a cached-page resume event restores draft navigation protection", async ({
       protectWritingLifecycle,
     }: typeof import("../../src/platform/browser/writing-lifecycle") =
       await import(lifecyclePath);
-    const repository = new BrowserWritingRepository(
-      `resume-${crypto.randomUUID()}`,
-    );
+    const databaseName = `resume-${crypto.randomUUID()}`;
+    const repository = new BrowserWritingRepository(databaseName);
+    const picturesPath = "/src/platform/browser/picture-library.ts";
+    const {
+      BrowserPictureLibrary,
+    }: typeof import("../../src/platform/browser/picture-library") =
+      await import(picturesPath);
+    const pictures = new BrowserPictureLibrary(databaseName);
     const ports = {
       id: () => crypto.randomUUID(),
       now: () => "2026-12-04T12:00:00.000Z",
@@ -35,10 +40,15 @@ test("a cached-page resume event restores draft navigation protection", async ({
     if (!root) throw new Error("Missing root");
     // Keep the page alive at the navigation port, then deliver the persisted
     // pageshow event. This does not depend on test-browser BFCache eligibility.
-    const view = mountWritingView(root, workspace, {
-      download: () => {},
-      navigate: () => {},
-    });
+    const view = mountWritingView(
+      root,
+      workspace,
+      {
+        download: () => {},
+        navigate: () => {},
+      },
+      pictures,
+    );
     protectWritingLifecycle(workspace, view);
     root.querySelector<HTMLAnchorElement>("nav a")?.click();
     window.dispatchEvent(
@@ -111,9 +121,14 @@ test("save-and-continue navigation failures reach the recovery boundary", async 
       createWritingBook,
       mountWritingView,
     }: typeof import("../../src/features/book") = await import(bookPath);
-    const repository = new BrowserWritingRepository(
-      `navigation-failure-${crypto.randomUUID()}`,
-    );
+    const databaseName = `navigation-failure-${crypto.randomUUID()}`;
+    const repository = new BrowserWritingRepository(databaseName);
+    const picturesPath = "/src/platform/browser/picture-library.ts";
+    const {
+      BrowserPictureLibrary,
+    }: typeof import("../../src/platform/browser/picture-library") =
+      await import(picturesPath);
+    const pictures = new BrowserPictureLibrary(databaseName);
     const ports = {
       id: () => crypto.randomUUID(),
       now: () => "2026-12-04T12:00:00.000Z",
@@ -122,12 +137,17 @@ test("save-and-continue navigation failures reach the recovery boundary", async 
     const workspace = await EditingWorkspace.open(repository, ports);
     const root = document.querySelector<HTMLElement>("#app");
     if (!root) throw new Error("Missing app root");
-    mountWritingView(root, workspace, {
-      download: () => {},
-      navigate: () => {
-        throw new Error("Navigation unavailable");
+    mountWritingView(
+      root,
+      workspace,
+      {
+        download: () => {},
+        navigate: () => {
+          throw new Error("Navigation unavailable");
+        },
       },
-    });
+      pictures,
+    );
   });
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })

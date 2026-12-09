@@ -23,3 +23,7 @@ export interface ManuscriptDocument {
   version: 1;
   blocks: Block[];
 }
+export type PictureBlock = Extract<Block, { kind: "picture" }>;
+export type PlaceholderBlock = Extract<Block, { kind: "picture-placeholder" }>;
+/** Blocks placed between paragraphs: pictures and editor-only placeholders. */
+export type MediaBlock = PictureBlock | PlaceholderBlock;

@@ -1,33 +1,40 @@
 import {
-  openEditor,
+  openAnchoredEditor,
   validatePaste,
   plainTextPaste,
   type ManuscriptDocument,
+  type PictureAnchor,
+  type RangeAnchor,
+  type TrackedAnchor,
 } from "../manuscript";
+import type { PictureLibrary } from "../media";
 import type { WritingSession } from "./writing-session";
 import { mountWritingPreferencesView } from "./writing-preferences-view";
+import { mountPicturePanel } from "./picture-panel-view";
 
 type RichSession = Extract<
-  ReturnType<typeof openEditor>,
+  ReturnType<typeof openAnchoredEditor>,
   { kind: "editable" }
 >["session"];
 export function mountRichWritingView(
   root: HTMLElement,
   session: WritingSession,
   ports: {
-    changed(document: ManuscriptDocument): void;
+    changed(document: ManuscriptDocument, anchors: TrackedAnchor[]): void;
     failed(error: unknown): void;
     preferencesChanged(): void;
+    pictures: PictureLibrary;
   },
 ) {
-  root.innerHTML = `<div role="group" aria-label="Formatting controls"></div><div id="writing-preferences"></div><div id="chapter-text"></div><dialog aria-labelledby="paste-title"><h2 id="paste-title">Unsupported pasted content</h2><p>The paste contains elements or styling this editor cannot preserve. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>`;
+  root.innerHTML = `<div role="group" aria-label="Formatting controls"></div><div id="writing-preferences"></div><div id="chapter-text"></div><section id="picture-panel" aria-label="Pictures"></section><dialog aria-labelledby="paste-title"><h2 id="paste-title">Unsupported pasted content</h2><p>The paste contains elements or styling this editor cannot preserve. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>`;
   const host = root.querySelector<HTMLElement>("#chapter-text");
   const toolbar = root.querySelector<HTMLElement>('[role="group"]');
   const dialog = root.querySelector<HTMLDialogElement>("dialog");
   const preferencesRoot = root.querySelector<HTMLElement>(
     "#writing-preferences",
   );
-  if (!host || !toolbar || !dialog || !preferencesRoot)
+  const picturesRoot = root.querySelector<HTMLElement>("#picture-panel");
+  if (!host || !toolbar || !dialog || !preferencesRoot || !picturesRoot)
     throw new Error("Missing editor controls");
   const preferences = mountWritingPreferencesView(
     preferencesRoot,
@@ -38,6 +45,17 @@ export function mountRichWritingView(
   let unmount: (() => void) | undefined;
   let key = "";
   let identity = "";
+  const canEdit = () =>
+    session.state.access === "editable" &&
+    !session.state.conflict &&
+    session.hasActiveChapter;
+  const pictures = mountPicturePanel(picturesRoot, {
+    editor: () => editor,
+    identity: () => identity,
+    editable: canEdit,
+    newId: () => crypto.randomUUID(),
+    library: ports.pictures,
+  });
   let pending = "";
   let pendingIdentity = "";
   const buttons = new Map<string, HTMLButtonElement>();
@@ -136,19 +154,20 @@ export function mountRichWritingView(
     render() {
       preferences.render();
       if (!session.hasActiveChapter) {
-        host.hidden = true;
-        toolbar.hidden = true;
+        host.hidden = toolbar.hidden = picturesRoot.hidden = true;
         return;
       }
-      host.hidden = false;
-      toolbar.hidden = false;
+      host.hidden = toolbar.hidden = picturesRoot.hidden = false;
       const chapter = session.activeChapter;
       const nextIdentity = `${session.state.book.id}/${chapter.id}`;
       const nextKey = JSON.stringify(chapter.document);
       if (!editor || nextIdentity !== identity || nextKey !== key) {
         if (dialog.open) closePaste();
         unmount?.();
-        const opened = openEditor(chapter.document);
+        const opened = openAnchoredEditor(
+          chapter.document,
+          session.passageAnchors,
+        );
         if (opened.kind !== "editable") throw new Error(opened.reason);
         editor = opened.session;
         identity = nextIdentity;
@@ -157,17 +176,19 @@ export function mountRichWritingView(
           host,
           () => {
             if (!editor) return;
-            const document = editor.read().document;
+            const { document, notes } = editor.read();
             const next = JSON.stringify(document);
             if (next !== key) {
               key = next;
-              ports.changed(document);
+              ports.changed(document, notes);
             }
             updateControls();
+            pictures.render();
           },
           {
             label: "Chapter text",
             onError: ports.failed,
+            pictureSource: (assetId) => ports.pictures.display(assetId),
             onPaste: (html, text) => {
               const paste = validatePaste(html, text);
               if (paste.kind === "supported") editor?.paste(paste.document);
@@ -183,11 +204,28 @@ export function mountRichWritingView(
           },
         );
       }
+      // Creation, reattachment and removal happen outside the editor.
+      editor.placeNotes(session.passageAnchors);
       editor.setEditable(
         session.state.access === "editable" && !session.state.conflict,
       );
       updateControls();
+      pictures.render();
     },
+    /** The selected chapter text, for attaching a note. */
+    selectionAnchor(): RangeAnchor | undefined {
+      return editor?.selectionAnchor();
+    },
+    /** The selected picture, for attaching a note. */
+    selectedPictureAnchor(): PictureAnchor | undefined {
+      return editor?.selectedPictureAnchor();
+    },
+    reveal(anchor: RangeAnchor | PictureAnchor) {
+      editor?.reveal(anchor);
+    },
+    /** Picture details typed but not applied, or a picture being stored. */
+    hasUnsafeWork: () => pictures.hasUnsafeWork(),
+    pictureDraft: () => pictures.recoveryDraft(),
     focus() {
       host.querySelector<HTMLElement>('[role="textbox"]')?.focus();
     },
@@ -200,7 +238,7 @@ export function mountRichWritingView(
         throw new Error(
           "Download the rejected editor draft before changing chapters.",
         );
-      const document = editor.read().document;
+      const { document, notes } = editor.read();
       const current = JSON.stringify(chapter.document);
       if (JSON.stringify(document) === current) return;
       if (
@@ -211,7 +249,7 @@ export function mountRichWritingView(
         throw new Error(
           "The chapter or editing control changed after the editor failed. Download the rejected editor draft before retrying.",
         );
-      session.editDocument(document);
+      session.editDocument(document, notes);
     },
     recoveryData() {
       return { identity, editor: editor?.recoveryData() };
@@ -219,6 +257,7 @@ export function mountRichWritingView(
     dispose() {
       unmount?.();
       dialog.close();
+      pictures.dispose();
     },
   };
 }

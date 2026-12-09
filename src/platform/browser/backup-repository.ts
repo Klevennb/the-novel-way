@@ -3,11 +3,13 @@ import { savedWritingBookSchema } from "../../features/book";
 import {
   backupSnapshotSchema,
   recoveryRecordSchema,
+  snapshotAssetIds,
   MAX_RECOVERY_RECORDS,
   type BackupRepository,
   type BackupSnapshot,
   type RestoreCandidate,
 } from "../../features/recovery";
+import { verifyPictureAsset, type PictureAsset } from "../../features/media";
 import {
   WritingDatabase,
   WRITING_DATABASE_NAME,
@@ -61,13 +63,39 @@ export class BrowserBackupRepository implements BackupRepository {
     }
     return [...unique.values()];
   }
+  /**
+   * The active book, all retained history and every picture any of them
+   * uses, read in one transaction so pictures match the books exactly.
+   */
   async snapshot(): Promise<BackupSnapshot | null> {
     return this.db.transaction("r", this.db.tables, async () => {
       const active = await this.db.readActive();
       if (active === null) return null;
       const recovery = await this.retained();
-      return backupSnapshotSchema.parse({ active, recovery });
+      const books = backupSnapshotSchema.parse({ active, recovery });
+      const assets: PictureAsset[] = [];
+      for (const id of snapshotAssetIds(books)) {
+        const asset = await this.db.readAsset(id);
+        if (!asset)
+          throw new Error(
+            "A picture file is missing from this browser's storage, so a complete backup cannot be made. Nothing was changed.",
+          );
+        assets.push(asset);
+      }
+      return backupSnapshotSchema.parse({
+        ...books,
+        ...(assets.length ? { assets } : {}),
+      });
     });
+  }
+  /** Every picture the staged books use must now be stored locally. */
+  private async requireStoredAssets(
+    snapshot: Pick<BackupSnapshot, "active" | "recovery">,
+  ): Promise<void> {
+    if ((await this.db.missingAssets(snapshotAssetIds(snapshot))).length)
+      throw new Error(
+        "A picture file required by this backup is unavailable. The current book is preserved; choose a complete full backup.",
+      );
   }
   private async admitHistory(
     snapshot: BackupSnapshot,
@@ -93,7 +121,11 @@ export class BrowserBackupRepository implements BackupRepository {
       );
   }
   async stage(raw: BackupSnapshot): Promise<string> {
-    const snapshot = backupSnapshotSchema.parse(raw);
+    const { assets: incoming = [], ...snapshot } =
+      backupSnapshotSchema.parse(raw);
+    // Hash checks are asynchronous, so they finish before any transaction.
+    const assets: PictureAsset[] = [];
+    for (const asset of incoming) assets.push(await verifyPictureAsset(asset));
     // Pin a separate immutable safety copy before allocating incoming storage.
     const baseline = await this.db.transaction(
       "rw",
@@ -121,6 +153,10 @@ export class BrowserBackupRepository implements BackupRepository {
       // A competing restore may have staged different history after our safety
       // transaction. Recheck admission atomically with this stage insertion.
       await this.admitHistory(snapshot, baseline.saved ? 1 : 0);
+      // Pictures are immutable and shared, so storing them with the stage is
+      // safe: the stage itself references them until activation or review.
+      await this.db.addAssets(assets);
+      await this.requireStoredAssets(snapshot);
       await this.db.stages.add({
         id,
         payload: {
@@ -157,6 +193,7 @@ export class BrowserBackupRepository implements BackupRepository {
         );
       const stage = stageSchema.parse(row.payload);
       await this.checkBaseline(stage.baseline, stage.control);
+      await this.requireStoredAssets(stage.snapshot);
       const revision = (stage.baseline?.revision ?? -1) + 1;
       const generation = stage.control.generation + 1;
       if (!Number.isSafeInteger(revision) || !Number.isSafeInteger(generation))

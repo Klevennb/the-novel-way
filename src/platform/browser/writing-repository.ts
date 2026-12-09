@@ -1,6 +1,7 @@
 import {
   savedWritingBookSchema,
   orderedChapters,
+  bookAssetIds,
   validateWritingTransition,
   type SavedWritingBook,
   type WritingBook,
@@ -83,6 +84,19 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
       if (current.revision !== expectedRevision)
         throw new WritingConflictError("revision", current);
       validateWritingTransition(current.book, candidate);
+      // Pictures are stored before they are referenced. Check, in this same
+      // transaction, that each newly referenced file is actually present.
+      const committed = bookAssetIds(current.book);
+      if (
+        (
+          await this.db.missingAssets(
+            [...bookAssetIds(candidate)].filter((id) => !committed.has(id)),
+          )
+        ).length
+      )
+        throw new Error(
+          "A picture file is missing from this browser's storage, so the change was not saved. Your draft is preserved; download a recovery copy and add the picture again.",
+        );
       await this.db.writeActive(incoming);
       this.afterWrite?.();
       return incoming;

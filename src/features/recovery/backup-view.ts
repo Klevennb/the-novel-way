@@ -2,6 +2,8 @@ import { encodeBackup, decodeBackup } from "./backup-codec";
 import { orderedChapters } from "../book";
 import {
   MAX_BACKUP_BYTES,
+  mebibytes,
+  snapshotAssetIds,
   type BackupRepository,
   type BackupSnapshot,
 } from "./backup-model";
@@ -47,7 +49,7 @@ export function mountBackupView(
       "Backup operation failed",
       cause instanceof Error ? cause.name : "Unknown error",
     );
-    error.textContent = `${cause instanceof Error && cause.name === "QuotaExceededError" ? "Not enough browser storage." : "Backup operation could not finish."} The current book and selected package are preserved. Check the file version and integrity, free storage if needed, then preview again. ${cause instanceof Error && /^(The saved book|Save or download|Create or restore|The package exceeds|The recovery history|Backup exceeds)/.test(cause.message) ? cause.message : ""}`;
+    error.textContent = `${cause instanceof Error && cause.name === "QuotaExceededError" ? "Not enough browser storage." : "Backup operation could not finish."} The current book and selected package are preserved. Check the file version and integrity, free storage if needed, then preview again. ${cause instanceof Error && /^(The saved book|Save or download|Create or restore|The package exceeds|The recovery history|Backup exceeds|A picture file|A different picture|The backup's picture)/.test(cause.message) ? cause.message : ""}`;
   };
   const run = async (action: () => Promise<void>) => {
     if (busy) return;
@@ -70,8 +72,10 @@ export function mountBackupView(
         : input;
     candidate = snapshot;
     pendingId = id;
+    const chapters = orderedChapters(snapshot.active.book).length;
+    const pictures = snapshotAssetIds(snapshot).size;
     element<HTMLElement>("#backup-preview").textContent =
-      `${snapshot.active.book.title} · ${orderedChapters(snapshot.active.book).length} chapter${orderedChapters(snapshot.active.book).length === 1 ? "" : "s"} · ${snapshot.recovery.length} retained recovery copies. Formatting and writing history are included.`;
+      `${snapshot.active.book.title} · ${chapters} chapter${chapters === 1 ? "" : "s"} · ${pictures} picture${pictures === 1 ? "" : "s"} · ${snapshot.recovery.length} retained recovery copies. Formatting, pictures and writing history are included.`;
     dialog.showModal();
   };
   const refreshCandidates = async () => {
@@ -116,7 +120,9 @@ export function mountBackupView(
       const file = input.files?.[0];
       if (!file) return;
       if (file.size > MAX_BACKUP_BYTES)
-        throw new Error("The package exceeds the 16 MiB limit.");
+        throw new Error(
+          `The package exceeds the ${mebibytes(MAX_BACKUP_BYTES)} limit.`,
+        );
       const snapshot = await decodeBackup(
         new Uint8Array(await file.arrayBuffer()),
       );

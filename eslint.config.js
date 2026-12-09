@@ -64,6 +64,11 @@ export default ts.config(
       "src/features/recovery/backup-archive.ts",
       "src/features/manuscript/word-count.ts",
       "src/features/notes/chapter-notes.ts",
+      "src/features/notes/passage-notes.ts",
+      "src/features/manuscript/notes.ts",
+      "src/features/manuscript/passage-text.ts",
+      "src/features/media/image-format.ts",
+      "src/features/media/asset.ts",
     ],
     rules: {
       "no-restricted-imports": [

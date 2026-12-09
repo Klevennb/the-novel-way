@@ -8,7 +8,7 @@ import {
   defaultWritingPreferences,
   type WritingPreferences,
 } from "./writing-preferences";
-import type { ChapterNote } from "../notes";
+import { applyPassageAnchors, type BookNote } from "../notes";
 import type { WritingGoal } from "./onboarding";
 
 export interface WritingPorts {
@@ -27,7 +27,7 @@ export interface WritingActivity {
   chapterTitle?: string;
 }
 export interface WritingBook {
-  schemaVersion: 5;
+  schemaVersion: 7;
   countVersion: 1;
   writingPreferences: WritingPreferences;
   id: string;
@@ -41,7 +41,7 @@ export interface WritingBook {
   chapter: WritingChapter | null;
   trash: TrashedChapter[];
   activity: WritingActivity[];
-  notes: ChapterNote[];
+  notes: BookNote[];
 }
 export interface WritingChapter {
   id: string;
@@ -88,7 +88,7 @@ export function createWritingBook(
   const createdAt = ports.now();
   reportingDate(createdAt, timeZone);
   return {
-    schemaVersion: 5,
+    schemaVersion: 7,
     writingPreferences: { ...defaultWritingPreferences },
     countVersion: WORD_COUNT_VERSION,
     id: ports.id(),
@@ -142,22 +142,24 @@ export function editWritingBook(
   return editWritingDocument(book, document, ports, chapterId);
 }
 
+/**
+ * Replace a chapter document, applying editor-mapped note anchors and dated
+ * activity in the same snapshot so they commit or fail together.
+ */
 export function editWritingDocument(
   book: WritingBook,
   raw: unknown,
   ports: WritingPorts,
   chapterId = book.chapter?.id,
+  anchors?: readonly { id: string; anchor: unknown }[],
 ): WritingBook {
   const chapter = orderedChapters(book).find((item) => item.id === chapterId);
   if (!chapter) throw new Error("This chapter is no longer available.");
   const document = documentSchema.parse(raw);
-  if (
-    document.blocks.some(
-      (block) =>
-        block.kind === "picture" || block.kind === "picture-placeholder",
-    )
-  )
-    throw new Error("Pictures cannot yet be edited on this writing surface.");
+  if (!picturesDescribed(document))
+    throw new Error(
+      "Each picture needs alt text or must be marked decorative.",
+    );
   const occurredAt = ports.now();
   return {
     ...book,
@@ -166,6 +168,7 @@ export function editWritingDocument(
     remainingChapters: book.remainingChapters.map((item) =>
       item.id === chapterId ? { ...item, document } : item,
     ),
+    notes: applyPassageAnchors(book.notes, chapter.id, document, anchors),
     activity: [
       ...book.activity,
       {
@@ -196,14 +199,42 @@ export function chapterText(
     .join("\n");
 }
 
-/** Reader and export inputs are an explicit whitelist of manuscript fields. */
+/**
+ * Reader and export inputs are an explicit whitelist of manuscript fields.
+ * Picture placeholders are editor-only and never reach reading content.
+ */
 export function manuscriptProjection(book: WritingBook) {
   return {
     title: book.title,
     chapters: orderedChapters(book).map(({ id, title, document }) => ({
       id,
       title,
-      document: structuredClone(document),
+      document: {
+        ...structuredClone(document),
+        blocks: structuredClone(document.blocks).filter(
+          (block) => block.kind !== "picture-placeholder",
+        ),
+      },
     })),
   };
+}
+
+/** A picture must have alt text unless the author marked it decorative. */
+export function picturesDescribed(document: ManuscriptDocument): boolean {
+  return document.blocks.every(
+    (block) =>
+      block.kind !== "picture" || block.decorative || !!block.alt.trim(),
+  );
+}
+
+/** Every stored picture the book refers to, in live chapters and trash. */
+export function bookAssetIds(book: WritingBook): Set<string> {
+  const ids = new Set<string>();
+  for (const chapter of [
+    ...orderedChapters(book),
+    ...book.trash.map((item) => item.chapter),
+  ])
+    for (const block of chapter.document.blocks)
+      if (block.kind === "picture") ids.add(block.assetId);
+  return ids;
 }

@@ -1,10 +1,20 @@
 import { Slice } from "prosemirror-model";
 import { editorSchema } from "./editor-schema";
-import { EditorState, type Transaction } from "prosemirror-state";
+import {
+  EditorState,
+  TextSelection,
+  type Transaction,
+} from "prosemirror-state";
 import { fromEditor, toEditor } from "./conversion";
-import type { ManuscriptDocument } from "./document";
-import { notesSchema, type Note } from "./notes";
-import { mapNotes, validateAnchors } from "./anchors";
+import type { ManuscriptDocument, MediaBlock } from "./document";
+import type { PictureAnchor, RangeAnchor } from "./notes";
+import { absolutePosition, selectionAnchor, validateAnchors } from "./anchors";
+import {
+  anchorsAfter,
+  placeAnchors,
+  stampedNotes,
+  type AnchoredItem,
+} from "./anchor-tracking";
 import {
   closeHistory,
   history,
@@ -13,6 +23,17 @@ import {
   redo,
 } from "prosemirror-history";
 import { applyCommand, type EditorCommand } from "./commands";
+import {
+  insertMedia,
+  mediaBlocks,
+  mediaPosition,
+  moveMedia,
+  removeMedia,
+  replaceMedia,
+  selectedMedia,
+  selectMedia,
+} from "./picture-commands";
+import { pictureNodeView, type PictureSource } from "./picture-view";
 import { EditorView } from "prosemirror-view";
 import { keymap } from "prosemirror-keymap";
 import {
@@ -22,15 +43,26 @@ import {
   selectTextblockEnd,
 } from "prosemirror-commands";
 
-export class EditorSession {
+/** Marks a transaction that only places anchors decided outside the editor. */
+const PLACEMENT = "the-novel-way/anchor-placement";
+
+export class EditorSession<T extends AnchoredItem> {
   private state: EditorState;
+  private stamps = 0;
   private view?: EditorView;
   private onChange?: () => void;
   private editable = true;
   private onError?: (error: unknown) => void;
 
-  constructor(document: ManuscriptDocument, notes: Note[]) {
-    const doc = toEditor(document, notes);
+  constructor(
+    document: ManuscriptDocument,
+    notes: T[],
+    private readonly parse: (raw: unknown) => T[],
+  ) {
+    const doc = toEditor(
+      document,
+      notes.map((note) => ({ stamp: 0, note })),
+    );
     validateAnchors(doc, notes);
     this.state = EditorState.create({
       doc,
@@ -42,17 +74,131 @@ export class EditorSession {
           "Mod-z": () => this.undo(),
           "Mod-y": () => this.redo(),
           "Mod-Shift-z": () => this.redo(),
+          "Alt-ArrowUp": () => this.moveSelectedMedia(-1),
+          "Alt-ArrowDown": () => this.moveSelectedMedia(1),
         }),
         keymap(baseKeymap),
       ],
     });
   }
 
-  read() {
+  read(): { document: ManuscriptDocument; notes: T[] } {
     return {
       document: fromEditor(this.state.doc),
-      notes: notesSchema.parse(this.state.doc.attrs.notes),
+      notes: this.parse(
+        stampedNotes<T>(this.state.doc).map((item) => item.note),
+      ),
     };
+  }
+
+  /** The selected text as a passage anchor, if it encloses any characters. */
+  selectionAnchor(): RangeAnchor | undefined {
+    const { from, to } = this.state.selection;
+    return selectionAnchor(this.state.doc, from, to);
+  }
+
+  /** The selected picture as an attachment target, if one is selected. */
+  selectedPictureAnchor(): PictureAnchor | undefined {
+    const block = selectedMedia(this.state);
+    return block?.kind === "picture"
+      ? { kind: "picture", blockId: block.id }
+      : undefined;
+  }
+
+  /** Select and scroll to a surviving passage or picture; content is unchanged. */
+  reveal(anchor: RangeAnchor | PictureAnchor): void {
+    if (anchor.kind === "picture") {
+      this.selectMedia(anchor.blockId);
+      this.view?.dom.focus({ preventScroll: true });
+      return;
+    }
+    const doc = this.state.doc;
+    const selection = TextSelection.create(
+      doc,
+      absolutePosition(doc, anchor.from),
+      absolutePosition(doc, anchor.to),
+    );
+    this.dispatch(this.state.tr.setSelection(selection).scrollIntoView());
+    const view = this.view;
+    if (!view) return;
+    if (this.editable) {
+      view.focus();
+      return;
+    }
+    // A read-only view does not draw its selection, but reading still
+    // needs to show the passage.
+    view.dom.focus({ preventScroll: true });
+    const start = view.domAtPos(selection.from);
+    const end = view.domAtPos(selection.to);
+    view.dom.ownerDocument
+      .getSelection()
+      ?.setBaseAndExtent(start.node, start.offset, end.node, end.offset);
+  }
+
+  /**
+   * Adopt anchors placed outside the editor (creation, reattachment, removal)
+   * without adding an undo step, so text undo never reverses them.
+   */
+  placeNotes(notes: T[]): void {
+    validateAnchors(this.state.doc, notes);
+    const next = placeAnchors(
+      stampedNotes<T>(this.state.doc),
+      notes,
+      () => ++this.stamps,
+    );
+    if (!next) return;
+    this.dispatch(
+      this.state.tr
+        .setDocAttribute("notes", next)
+        .setMeta("addToHistory", false)
+        .setMeta(PLACEMENT, true),
+    );
+  }
+
+  /** Pictures and placeholders in chapter order. */
+  mediaBlocks(): MediaBlock[] {
+    return mediaBlocks(this.state.doc);
+  }
+  /** The picture or placeholder the editor has selected, if any. */
+  selectedMedia(): MediaBlock | undefined {
+    return selectedMedia(this.state);
+  }
+  /** Insert a picture or placeholder after the selected block. */
+  insertMedia(block: MediaBlock): void {
+    this.edit(insertMedia(this.state, block));
+  }
+  /** Update or fill a picture block in place, keeping its identity. */
+  replaceMedia(block: MediaBlock): void {
+    this.edit(replaceMedia(this.state, block));
+  }
+  /** Move past the neighbouring block; false at the chapter boundary. */
+  moveMedia(id: string, direction: -1 | 1): boolean {
+    const transaction = moveMedia(this.state, id, direction);
+    if (!transaction) return false;
+    this.edit(transaction);
+    return true;
+  }
+  /** Remove a picture block; notes attached to it become detached. */
+  removeMedia(id: string): void {
+    this.edit(removeMedia(this.state, id));
+  }
+  /** Select a picture or placeholder and scroll it into view. */
+  selectMedia(id: string): void {
+    this.dispatch(selectMedia(this.state, id));
+    if (!this.view) return;
+    const dom = this.view.nodeDOM(mediaPosition(this.state.doc, id));
+    if (dom instanceof HTMLElement) dom.scrollIntoView({ block: "nearest" });
+  }
+  private moveSelectedMedia(direction: -1 | 1): boolean {
+    const block = selectedMedia(this.state);
+    if (!block || !this.editable) return false;
+    this.moveMedia(block.id, direction);
+    return true;
+  }
+  /** Commit one undoable picture change, refusing read-only views. */
+  private edit(transaction: Transaction): void {
+    if (!this.editable) throw new Error("This chapter is read-only.");
+    this.dispatch(closeHistory(transaction));
   }
 
   recoveryData(): unknown {
@@ -167,6 +313,8 @@ export class EditorSession {
       label?: string;
       onPaste?: (html: string, text: string) => void;
       onError?: (error: unknown) => void;
+      /** Local display URLs for picture blocks. */
+      pictureSource?: PictureSource;
     } = {},
   ): () => void {
     this.view?.destroy();
@@ -183,6 +331,9 @@ export class EditorSession {
         }
       },
       editable: () => this.editable,
+      nodeViews: options.pictureSource
+        ? { picture: pictureNodeView(options.pictureSource) }
+        : {},
       handleDOMEvents: {
         paste: (_view, event) => {
           if (!options.onPaste) return false;
@@ -228,9 +379,11 @@ export class EditorSession {
         }
         if (typeof id === "string") seen.add(id);
       });
-      const notes = mapNotes(this.read().notes, transaction);
-      transaction.setDocAttribute("notes", notes);
     }
+    // Undo/redo also passes through here so later-placed anchors survive.
+    // Placements set the attribute themselves and change no content.
+    if (transaction.docChanged && !transaction.getMeta(PLACEMENT))
+      transaction.setDocAttribute("notes", anchorsAfter<T>(transaction));
     this.state = this.state.apply(transaction);
     this.view?.updateState(this.state);
     this.onChange?.();

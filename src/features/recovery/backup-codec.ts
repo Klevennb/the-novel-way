@@ -2,22 +2,32 @@ import { z } from "zod";
 import {
   backupSnapshotSchema,
   recoveryRecordSchema,
+  requireCompleteAssets,
   type BackupSnapshot,
 } from "./backup-model";
 import { savedWritingBookSchema } from "../book";
+import {
+  assetMetadataSchema,
+  sha256Hex,
+  verifyPictureAsset,
+  type PictureAsset,
+} from "../media";
 import { readArchive, writeArchive } from "./backup-archive";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
-const manifestSchema = z.strictObject({
+/** Format 2 adds picture files; format 1 packages contain none. */
+const BACKUP_FORMAT_VERSION = 2;
+const manifestFields = {
   format: z.literal("the-novel-way-backup"),
-  formatVersion: z.literal(1),
   schemaVersion: z.union([
     z.literal(1),
     z.literal(2),
     z.literal(3),
     z.literal(4),
     z.literal(5),
+    z.literal(6),
+    z.literal(7),
   ]),
   bookId: z.string().min(1),
   files: z.array(
@@ -27,40 +37,73 @@ const manifestSchema = z.strictObject({
       sha256: z.string().regex(/^[a-f0-9]{64}$/),
     }),
   ),
-});
-async function hash(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-}
+};
+const manifestSchema = z.union([
+  z.strictObject({ ...manifestFields, formatVersion: z.literal(1) }),
+  z.strictObject({
+    ...manifestFields,
+    formatVersion: z.literal(BACKUP_FORMAT_VERSION),
+    assets: z.array(assetMetadataSchema),
+  }),
+]);
 const jsonBytes = (value: unknown) => encoder.encode(JSON.stringify(value));
+const assetPath = (id: string, part: "original" | "display") =>
+  `assets/${id}/${part}`;
 
 export async function encodeBackup(
   raw: BackupSnapshot,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  // Parsing clones synchronously, before the first asynchronous hash.
+  // Parsing clones the book synchronously, before the first asynchronous
+  // hash; picture bytes are immutable once stored.
   const snapshot = backupSnapshotSchema.parse(raw);
+  requireCompleteAssets(snapshot);
+  const assets: PictureAsset[] = [];
+  // Never export a picture whose bytes no longer match their record.
+  for (const asset of snapshot.assets ?? [])
+    assets.push(await verifyPictureAsset(asset));
   const entries: Record<string, Uint8Array> = {
     "book.json": jsonBytes(snapshot.active),
   };
   for (const record of snapshot.recovery)
     entries[`recovery/${record.id}.json`] = jsonBytes(record);
+  for (const asset of assets) {
+    entries[assetPath(asset.metadata.id, "original")] = asset.original;
+    entries[assetPath(asset.metadata.id, "display")] = asset.display;
+  }
   const files = await Promise.all(
     Object.entries(entries).map(async ([path, bytes]) => ({
       path,
       size: bytes.length,
-      sha256: await hash(bytes),
+      sha256: await sha256Hex(bytes),
     })),
   );
   entries["manifest.json"] = jsonBytes({
     format: "the-novel-way-backup",
-    formatVersion: 1,
+    formatVersion: BACKUP_FORMAT_VERSION,
     schemaVersion: snapshot.active.book.schemaVersion,
     bookId: snapshot.active.book.id,
     files,
+    assets: assets.map((asset) => asset.metadata),
   });
   return writeArchive(entries);
+}
+
+async function readAssets(
+  entries: Record<string, Uint8Array>,
+  metadata: unknown[],
+): Promise<PictureAsset[]> {
+  const assets: PictureAsset[] = [];
+  for (const raw of metadata) {
+    const { id } = assetMetadataSchema.parse(raw);
+    assets.push(
+      await verifyPictureAsset({
+        metadata: raw,
+        original: entries[assetPath(id, "original")],
+        display: entries[assetPath(id, "display")],
+      }),
+    );
+  }
+  return assets;
 }
 
 export async function decodeBackup(input: Uint8Array): Promise<BackupSnapshot> {
@@ -83,7 +126,7 @@ export async function decodeBackup(input: Uint8Array): Promise<BackupSnapshot> {
     if (
       !bytes ||
       bytes.length !== file.size ||
-      (await hash(bytes)) !== file.sha256
+      (await sha256Hex(bytes)) !== file.sha256
     )
       throw new Error(
         "Backup hash or size check failed. Keep the file and try another backup.",
@@ -106,5 +149,20 @@ export async function decodeBackup(input: Uint8Array): Promise<BackupSnapshot> {
         throw new Error("Recovery identity does not match its path.");
       return record;
     });
-  return backupSnapshotSchema.parse({ active, recovery });
+  const assets =
+    "assets" in manifest ? await readAssets(entries, manifest.assets) : [];
+  if (
+    Object.keys(entries).filter((path) => path.startsWith("assets/")).length !==
+    assets.length * 2
+  )
+    throw new Error(
+      "Backup contains picture files its manifest does not list.",
+    );
+  const snapshot = backupSnapshotSchema.parse({
+    active,
+    recovery,
+    ...(assets.length ? { assets } : {}),
+  });
+  requireCompleteAssets(snapshot);
+  return snapshot;
 }

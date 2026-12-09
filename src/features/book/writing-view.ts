@@ -2,11 +2,13 @@ import { chapterText, orderedChapters } from "./writing-book";
 import type { EditingWorkspace } from "./editing-workspace";
 import { mountRichWritingView } from "./rich-writing-view";
 import type { ManuscriptDocument } from "../manuscript/content";
+import type { TrackedAnchor } from "../manuscript";
 import { countWords } from "../manuscript/content";
 import { mountWritingDialogs } from "./writing-dialogs";
 import { mountChapterNotesView } from "../notes";
 import { mountChapterOrganizationView } from "./chapter-organization-view";
 import { mountBookDetailsView } from "./book-details-view";
+import type { PictureLibrary } from "../media";
 
 export interface WritingDownloads {
   download(text: string): void;
@@ -22,6 +24,7 @@ export function mountWritingView(
   root: HTMLElement,
   workspace: EditingWorkspace,
   files: WritingDownloads,
+  pictures: PictureLibrary,
 ): WritingView {
   const session = workspace.session;
   const activeChapter = () =>
@@ -49,6 +52,8 @@ export function mountWritingView(
         chapterId: string;
         text: string;
         document: ManuscriptDocument;
+        /** Editor-mapped passage attachments belonging to the draft. */
+        anchors: TrackedAnchor[];
         /** Serialized chapter document the rejected draft was written over. */
         base: string;
       }
@@ -85,6 +90,23 @@ export function mountWritingView(
       };
     },
     add: () => session.addNote(),
+    addPassage: () => {
+      const anchor = richEditor?.selectionAnchor();
+      return anchor ? session.addPassageNote(anchor) : undefined;
+    },
+    reattach: (id) => {
+      const anchor = richEditor?.selectionAnchor();
+      return !!anchor && session.reattachNote(id, anchor);
+    },
+    addPicture: () => {
+      const anchor = richEditor?.selectedPictureAnchor();
+      return anchor ? session.addPassageNote(anchor) : undefined;
+    },
+    reattachPicture: (id) => {
+      const anchor = richEditor?.selectedPictureAnchor();
+      return !!anchor && session.reattachNote(id, anchor);
+    },
+    reveal: (anchor) => richEditor?.reveal(anchor),
     edit: (id, title, body) => session.editNote(id, title, body),
     remove: (id) => session.removeNote(id),
     undo: () => session.undoNoteRemoval(),
@@ -99,6 +121,7 @@ export function mountWritingView(
       canChange: () =>
         rawDraft === undefined &&
         !editorFailed &&
+        !richEditor?.hasUnsafeWork() &&
         !notes.hasUnsafeWork() &&
         !details.hasUnsafeWork(),
       draftChanged: () => refresh(),
@@ -109,6 +132,7 @@ export function mountWritingView(
     canSwitch: () =>
       rawDraft === undefined &&
       !editorFailed &&
+      !richEditor?.hasUnsafeWork() &&
       !notes.hasUnsafeWork() &&
       !organization.hasUnsafeWork(),
   });
@@ -116,6 +140,7 @@ export function mountWritingView(
     !leaving &&
     (editorFailed ||
       rawDraft !== undefined ||
+      !!richEditor?.hasUnsafeWork() ||
       notes.hasUnsafeWork() ||
       details.hasUnsafeWork() ||
       organization.hasUnsafeWork() ||
@@ -125,6 +150,7 @@ export function mountWritingView(
     files.download(
       rawDraft === undefined &&
         !editorFailed &&
+        !richEditor?.hasUnsafeWork() &&
         !notes.hasUnsafeWork() &&
         !details.hasUnsafeWork() &&
         !organization.hasUnsafeWork()
@@ -140,9 +166,13 @@ export function mountWritingView(
                 : {
                     unprocessedText: rawDraft.text,
                     unprocessedDocument: rawDraft.document,
+                    unprocessedAnchors: rawDraft.anchors,
                     unprocessedChapterId: rawDraft.chapterId,
                     unprocessedBookId: rawDraft.bookId,
                   }),
+              ...(richEditor?.hasUnsafeWork()
+                ? { unprocessedPicture: richEditor.pictureDraft() }
+                : {}),
               ...(notes.hasUnsafeWork()
                 ? { unprocessedNotes: notes.recoveryDraft() }
                 : {}),
@@ -204,12 +234,14 @@ export function mountWritingView(
         activeChapter()?.title ?? "No chapters";
       element<HTMLElement>("#save-status").textContent = notes.hasUnsafeWork()
         ? "Save failed"
-        : {
-            saved: "Saved",
-            unsaved: "Unsaved",
-            saving: "Saving…",
-            failed: "Save failed",
-          }[state.status];
+        : richEditor.hasUnsafeWork()
+          ? "Unsaved"
+          : {
+              saved: "Saved",
+              unsaved: "Unsaved",
+              saving: "Saving…",
+              failed: "Save failed",
+            }[state.status];
       element<HTMLElement>("#word-count").textContent =
         `${activeChapter() ? countWords(session.activeChapter.document) : 0} words`;
       element<HTMLElement>("#save-error").textContent = state.error ?? "";
@@ -272,7 +304,7 @@ export function mountWritingView(
       richEditor?.dispose();
       region.innerHTML = `<h2>Chapter 1</h2><div class="writing-meta"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p></div><div id="rich-editor"></div><p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>`;
       richEditor = mountRichWritingView(element("#rich-editor"), session, {
-        changed: (document) => {
+        changed: (document, anchors) => {
           if (!session.hasActiveChapter) return;
           rawDraft = {
             bookId: session.state.book.id,
@@ -285,6 +317,7 @@ export function mountWritingView(
               )
               .join("\n"),
             document,
+            anchors,
             base: JSON.stringify(session.activeChapter.document),
           };
           try {
@@ -292,7 +325,7 @@ export function mountWritingView(
               throw new Error(
                 "The rejected draft cannot be applied to another chapter.",
               );
-            session.editDocument(document);
+            session.editDocument(document, anchors);
             rawDraft = undefined;
             scheduleSave();
             refresh();
@@ -302,8 +335,9 @@ export function mountWritingView(
         },
         failed: showError,
         preferencesChanged: scheduleSave,
+        pictures,
       });
-      if (rawDraft) session.editDocument(rawDraft.document);
+      if (rawDraft) session.editDocument(rawDraft.document, rawDraft.anchors);
       rawDraft = undefined;
       if (session.state.status === "unsaved") scheduleSave();
       element<HTMLButtonElement>("#retry").addEventListener("click", () => {

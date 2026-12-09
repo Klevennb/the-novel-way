@@ -1,15 +1,35 @@
 import { documentSchema } from "./validation";
-import { notesSchema } from "./notes";
+import { notesSchema, trackedAnchorsSchema, type NoteAnchor } from "./notes";
 import { EditorSession } from "./session";
 
-export type { Block, ManuscriptDocument, TextRun } from "./document";
-export type { Note, Position } from "./notes";
+export type {
+  Block,
+  ManuscriptDocument,
+  MediaBlock,
+  PictureBlock,
+  PlaceholderBlock,
+  TextRun,
+} from "./document";
+export type {
+  Note,
+  NoteAnchor,
+  PictureAnchor,
+  Position,
+  RangeAnchor,
+  TrackedAnchor,
+} from "./notes";
+export type { PictureSource } from "./picture-view";
 export type { EditorCommand } from "./commands";
+export type { EditorSession } from "./session";
 export { documentSchema } from "./validation";
-export { notesSchema } from "./notes";
+export { notesSchema, noteAnchorSchema, trackedAnchorsSchema } from "./notes";
 export { countWords, WORD_COUNT_VERSION } from "./word-count";
 
-export function openEditor(raw: unknown, rawNotes: unknown = []) {
+function open<T extends { id: string; anchor: NoteAnchor }>(
+  raw: unknown,
+  rawNotes: unknown,
+  parse: (value: unknown) => T[],
+) {
   const parsed = documentSchema.safeParse(raw);
   if (!parsed.success)
     return {
@@ -18,18 +38,10 @@ export function openEditor(raw: unknown, rawNotes: unknown = []) {
       rawNotes,
       reason: parsed.error.message,
     };
-  const notes = notesSchema.safeParse(rawNotes);
-  if (!notes.success)
-    return {
-      kind: "read-only" as const,
-      raw,
-      rawNotes,
-      reason: notes.error.message,
-    };
   try {
     return {
       kind: "editable" as const,
-      session: new EditorSession(parsed.data, notes.data),
+      session: new EditorSession(parsed.data, parse(rawNotes), parse),
     };
   } catch (error) {
     return {
@@ -39,5 +51,15 @@ export function openEditor(raw: unknown, rawNotes: unknown = []) {
       reason: error instanceof Error ? error.message : "Invalid editor input",
     };
   }
+}
+
+/** Fixture editor whose notes carry their experiment body text. */
+export function openEditor(raw: unknown, rawNotes: unknown = []) {
+  return open(raw, rawNotes, (value) => notesSchema.parse(value));
+}
+
+/** Production editor tracking note anchors only; note text stays outside. */
+export function openAnchoredEditor(raw: unknown, rawAnchors: unknown = []) {
+  return open(raw, rawAnchors, (value) => trackedAnchorsSchema.parse(value));
 }
 export { validatePaste, plainTextPaste } from "./paste";

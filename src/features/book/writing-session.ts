@@ -10,7 +10,14 @@ import {
 } from "./writing-book";
 import { openWritingBook } from "./writing-validation";
 import { WritingConflictError } from "./writing-control";
-import { createChapterNote, type ChapterNote } from "../notes";
+import {
+  createChapterNote,
+  createPassageNote,
+  reattachNote,
+  reconcileAnchor,
+  trackedPassages,
+  type BookNote,
+} from "../notes";
 import { changeChapters, type ChapterCommand } from "./chapter-commands";
 import { bookMetadataSchema } from "./onboarding";
 
@@ -32,7 +39,7 @@ export class WritingSession {
   private running?: Promise<void>;
   private readonly listeners = new Set<() => void>();
   private readonly recoveredDrafts: WritingBook[] = [];
-  private readonly removedNotes: ChapterNote[] = [];
+  private readonly removedNotes: BookNote[] = [];
   private selectedChapterId?: string;
 
   constructor(
@@ -118,7 +125,14 @@ export class WritingSession {
     );
     this.enqueue(book);
   }
-  editDocument(document: unknown): void {
+  /**
+   * Queue a changed chapter document. `anchors` are the editor-mapped passage
+   * attachments for the same change; they commit with the prose and activity.
+   */
+  editDocument(
+    document: unknown,
+    anchors?: readonly { id: string; anchor: unknown }[],
+  ): void {
     if (this.current.access !== "editable" || this.current.conflict) return;
     if (
       JSON.stringify(document) === JSON.stringify(this.activeChapter.document)
@@ -130,8 +144,15 @@ export class WritingSession {
         document,
         this.ports,
         this.activeChapter.id,
+        anchors,
       ),
     );
+  }
+  /** Passage attachments of the active chapter, for the editor to map. */
+  get passageAnchors() {
+    return this.hasActiveChapter
+      ? trackedPassages(this.current.book.notes, this.activeChapter.id)
+      : [];
   }
   updateWritingPreferences(raw: unknown): void {
     if (this.current.access !== "editable" || this.current.conflict) return;
@@ -166,6 +187,44 @@ export class WritingSession {
       notes: [...this.current.book.notes, note],
     });
     return note.id;
+  }
+  addPassageNote(anchor: unknown): string | undefined {
+    if (this.current.access !== "editable" || this.current.conflict) return;
+    const chapter = this.activeChapter;
+    const note = createPassageNote(
+      this.ports.id(),
+      chapter.id,
+      chapter.document,
+      anchor,
+    );
+    if (this.current.book.notes.some((item) => item.id === note.id))
+      throw new Error("Note identity already exists.");
+    this.enqueue({
+      ...this.current.book,
+      notes: [...this.current.book.notes, note],
+    });
+    return note.id;
+  }
+  /**
+   * Attach one note to new text; other notes and identities are unchanged.
+   * Returns false when this tab cannot edit, so callers never report success.
+   */
+  reattachNote(id: string, anchor: unknown): boolean {
+    if (this.current.access !== "editable" || this.current.conflict)
+      return false;
+    const chapter = this.activeChapter;
+    const note = this.current.book.notes.find(
+      (item) => item.id === id && item.chapterId === chapter.id,
+    );
+    if (!note) throw new Error("This note is no longer available.");
+    const attached = reattachNote(note, chapter.document, anchor);
+    this.enqueue({
+      ...this.current.book,
+      notes: this.current.book.notes.map((item) =>
+        item.id === id ? attached : item,
+      ),
+    });
+    return true;
   }
   editNote(id: string, title: string, body: string): void {
     if (this.current.access !== "editable" || this.current.conflict) return;
@@ -205,8 +264,10 @@ export class WritingSession {
       !this.canUndoNoteRemoval
     )
       return;
-    const note = this.removedNotes.pop();
-    if (!note) return;
+    const removed = this.removedNotes.pop();
+    if (!removed) return;
+    // The passage may have changed since removal; never restore a stale range.
+    const note = reconcileAnchor(removed, this.activeChapter.document);
     this.enqueue({
       ...this.current.book,
       notes: [...this.current.book.notes, note],

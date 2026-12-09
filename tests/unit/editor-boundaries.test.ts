@@ -71,7 +71,9 @@ it("preserves existing detached notes and chapter notes unchanged during partial
     kind: "range",
     from: { blockId: "opening", offset: 6 },
     to: { blockId: "opening", offset: 9 },
-    excerpt: "world",
+    // Partial deletion shortens the passage and refreshes its private excerpt.
+    excerpt: "wor",
+    context: { before: "Hello ", after: "" },
   });
   expect(opened.session.read().notes.slice(1)).toEqual(notes.slice(1));
 });

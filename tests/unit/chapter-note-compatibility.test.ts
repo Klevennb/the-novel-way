@@ -66,7 +66,7 @@ test("legacy books migrate without rewriting input and malformed notes remain re
   const bytes = JSON.stringify(legacy);
   expect(openWritingBook(legacy)).toMatchObject({
     kind: "editable",
-    saved: { revision: 7, book: { schemaVersion: 5, notes: [] } },
+    saved: { revision: 7, book: { schemaVersion: 7, notes: [] } },
   });
   expect(JSON.stringify(legacy)).toBe(bytes);
   const valid = {
@@ -135,7 +135,7 @@ test("backups declare the notes schema and preserve active and retained note ide
   };
   const bytes = await encodeBackup(snapshot);
   const manifest = unzipSync(bytes)["manifest.json"];
-  expect(JSON.parse(new TextDecoder().decode(manifest)).schemaVersion).toBe(5);
+  expect(JSON.parse(new TextDecoder().decode(manifest)).schemaVersion).toBe(7);
   expect(await decodeBackup(bytes)).toEqual(snapshot);
 });
 

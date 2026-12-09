@@ -1,10 +1,23 @@
 import { z } from "zod";
-import { savedWritingBookSchema, orderedChapters } from "../book";
+import { savedWritingBookSchema, bookAssetIds } from "../book";
+import { pictureAssetSchema } from "../media";
 
-export const MAX_BACKUP_BYTES = 16 * 1024 * 1024;
-export const MAX_EXPANDED_BYTES = 32 * 1024 * 1024;
-export const MAX_BACKUP_ENTRIES = 256;
-export const MAX_RECOVERY_RECORDS = MAX_BACKUP_ENTRIES - 2;
+const MIB = 1024 * 1024;
+/**
+ * Packages are read whole in memory. These bounds fit a picture-rich novel
+ * (dozens of phone photos) while keeping decoding memory predictable.
+ */
+export const MAX_BACKUP_BYTES = 256 * MIB;
+export const MAX_EXPANDED_BYTES = 384 * MIB;
+export const MAX_BACKUP_ENTRIES = 4096;
+/** Retained recovery records, unchanged since format 1. */
+export const MAX_RECOVERY_RECORDS = 254;
+/** Entries left after the manifest, book and recovery records; two each. */
+export const MAX_BACKUP_ASSETS = Math.floor(
+  (MAX_BACKUP_ENTRIES - 2 - MAX_RECOVERY_RECORDS) / 2,
+);
+export const mebibytes = (bytes: number) => `${bytes / MIB} MiB`;
+
 export const recoveryRecordSchema = z.strictObject({
   id: z
     .string()
@@ -13,41 +26,61 @@ export const recoveryRecordSchema = z.strictObject({
   createdAt: z.iso.datetime(),
   saved: savedWritingBookSchema,
 });
+/**
+ * A complete book state plus retained history. `assets` carries picture
+ * files; it may be omitted when the destination already holds them, such as
+ * when restoring a locally retained copy.
+ */
 export const backupSnapshotSchema = z
   .strictObject({
     active: savedWritingBookSchema,
     recovery: z.array(recoveryRecordSchema).max(MAX_RECOVERY_RECORDS),
+    assets: z.array(pictureAssetSchema).max(MAX_BACKUP_ASSETS).optional(),
   })
   .superRefine((snapshot, context) => {
+    const issue = (message: string) =>
+      context.addIssue({ code: "custom", message });
     if (
       new Set(snapshot.recovery.map((item) => item.id)).size !==
       snapshot.recovery.length
     )
-      context.addIssue({
-        code: "custom",
-        message: "Duplicate recovery identity.",
-      });
-    for (const saved of [
-      snapshot.active,
-      ...snapshot.recovery.map((item) => item.saved),
-    ]) {
-      if (
-        [
-          ...orderedChapters(saved.book),
-          ...saved.book.trash.map((item) => item.chapter),
-        ].some((chapter) =>
-          chapter.document.blocks.some((block) => block.kind === "picture"),
-        )
-      )
-        context.addIssue({
-          code: "custom",
-          message:
-            "Required picture assets are unavailable in this writing schema.",
-        });
-    }
+      issue("Duplicate recovery identity.");
+    const assets = snapshot.assets ?? [];
+    if (
+      new Set(assets.map((asset) => asset.metadata.id)).size !== assets.length
+    )
+      issue("Duplicate picture identity.");
   });
 export type BackupSnapshot = z.infer<typeof backupSnapshotSchema>;
 export type RecoveryRecord = z.infer<typeof recoveryRecordSchema>;
+
+/** Pictures referenced by the active book and every retained copy. */
+export function snapshotAssetIds(
+  snapshot: Pick<BackupSnapshot, "active" | "recovery">,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const saved of [
+    snapshot.active,
+    ...snapshot.recovery.map((item) => item.saved),
+  ])
+    for (const id of bookAssetIds(saved.book)) ids.add(id);
+  return ids;
+}
+
+/** A portable package carries exactly the pictures its books refer to. */
+export function requireCompleteAssets(snapshot: BackupSnapshot): void {
+  const referenced = snapshotAssetIds(snapshot);
+  const carried = new Set(
+    (snapshot.assets ?? []).map((asset) => asset.metadata.id),
+  );
+  if (
+    referenced.size !== carried.size ||
+    [...referenced].some((id) => !carried.has(id))
+  )
+    throw new Error(
+      "The backup's picture files do not match the pictures its book uses.",
+    );
+}
 
 export interface RestoreCandidate {
   id: string;

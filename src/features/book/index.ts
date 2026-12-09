@@ -12,6 +12,8 @@ export {
   reportingDate,
   manuscriptProjection,
   orderedChapters,
+  bookAssetIds,
+  picturesDescribed,
 } from "./writing-book";
 export type {
   WritingBook,
