@@ -1,6 +1,6 @@
 import {
   savedWritingBookSchema,
-  orderedChapters,
+  isNewWritingBook,
   bookAssetIds,
   validateWritingTransition,
   type SavedWritingBook,
@@ -40,14 +40,7 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
   }
   async create(book: WritingBook): Promise<SavedWritingBook> {
     const saved = this.validate({ revision: 0, book });
-    if (
-      saved.book.activity.length ||
-      orderedChapters(saved.book).some((chapter) =>
-        chapter.document.blocks.some(
-          (block) => block.kind !== "paragraph" || block.runs.length,
-        ),
-      )
-    )
+    if (!isNewWritingBook(saved.book))
       throw new Error("A new book must start with an empty chapter.");
     const result = await this.db.transaction("rw", this.db.tables, async () => {
       if (await this.db.activeId())

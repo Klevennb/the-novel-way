@@ -16,7 +16,7 @@ import { downloadRecovery } from "../platform/browser/recovery-download";
 import { BrowserBackupRepository } from "../platform/browser/backup-repository";
 import { downloadBackup } from "../platform/browser/backup-download";
 import { BrowserPictureLibrary } from "../platform/browser/picture-library";
-import { mountBackupView } from "../features/recovery";
+import { mountBackupView, mountReplacementView } from "../features/recovery";
 import type { WritingView } from "../features/book";
 import "./writing.css";
 import { mountOffline } from "./offline";
@@ -24,18 +24,20 @@ import {
   loadOnboardingDraft,
   saveOnboardingDraft,
   clearOnboardingDraft,
+  REPLACEMENT_DRAFT_KEY,
 } from "../platform/browser/onboarding-draft";
 
 const offlineRoot = document.querySelector<HTMLElement>("#offline");
 if (offlineRoot && import.meta.env.PROD) mountOffline(offlineRoot);
 
-const root = document.querySelector<HTMLElement>("#app");
-if (!root) throw new Error("Writing mount is missing.");
+const root = mountRequired("#app");
 const repository = new BrowserWritingRepository();
 const ports = {
   id: () => crypto.randomUUID(),
   now: () => new Date().toISOString(),
 };
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const today = () => reportingDate(ports.now(), timeZone());
 let cleanup = () => {};
 let currentWorkspace: EditingWorkspace | undefined;
 let currentView: WritingView | undefined;
@@ -67,24 +69,17 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
 }
 
 async function start(root: HTMLElement): Promise<void> {
+  // Starting another book is offered only while a writable book is open.
+  replacement.setAvailable(false);
   try {
     const opened = openWritingBook(await repository.load());
     if (opened.kind === "empty") {
       mountOnboardingView(root, {
-        today: reportingDate(
-          ports.now(),
-          Intl.DateTimeFormat().resolvedOptions().timeZone,
-        ),
+        today: today(),
         draft: loadOnboardingDraft(),
         remember: saveOnboardingDraft,
         create: async (input) => {
-          await repository.create(
-            createStartingBook(
-              input,
-              Intl.DateTimeFormat().resolvedOptions().timeZone,
-              ports,
-            ),
-          );
+          await repository.create(createStartingBook(input, timeZone(), ports));
           clearOnboardingDraft();
           await start(root);
         },
@@ -98,6 +93,7 @@ async function start(root: HTMLElement): Promise<void> {
         );
     } else {
       await openWorkspace(root);
+      replacement.setAvailable(true);
     }
   } catch {
     root.innerHTML = `<h1>Could not open your book</h1><p role="alert">Browser storage is unavailable. Your stored data has not been replaced. Check browser storage permissions and reload to retry.</p><button>Retry opening</button>`;
@@ -106,39 +102,67 @@ async function start(root: HTMLElement): Promise<void> {
     });
   }
 }
-void start(root);
-const backupRoot = document.querySelector<HTMLElement>("#backup");
-if (!backupRoot) throw new Error("Backup mount is missing.");
-mountBackupView(backupRoot, {
-  repository: new BrowserBackupRepository(),
-  download: downloadBackup,
-  prepare: async () => {
-    if (!currentWorkspace) return;
-    await currentWorkspace.session.flush();
-    if (currentView?.hasUnsafeWork())
-      throw new Error(
-        "Save or download your unsaved draft before restoring or making a full backup.",
-      );
-  },
-  replace: async (action) => {
+/**
+ * Flush writing, refuse while unsaved editor work needs attention, then run a
+ * replacement with the writing surface inert so no new input can arrive
+ * between the safety copy and the handoff.
+ */
+function guardedReplacement(unsafe: string) {
+  return async (action: () => Promise<void>) => {
     await currentWorkspace?.session.flush();
-    if (currentView?.hasUnsafeWork())
-      throw new Error(
-        "Save or download your unsaved draft before restoring. Your draft remains available in the editor.",
-      );
-    // Prevent new input between the safety snapshot and handoff, including on
-    // a fresh installation where Create book would otherwise race the restore.
+    if (currentView?.hasUnsafeWork()) throw new Error(unsafe);
     root.inert = true;
     try {
       await action();
     } finally {
       root.inert = false;
     }
-  },
-  restored: async () => {
-    cleanup();
-    currentWorkspace = undefined;
-    currentView = undefined;
-    await start(root);
-  },
+  };
+}
+async function prepareBackup(): Promise<void> {
+  if (!currentWorkspace) return;
+  await currentWorkspace.session.flush();
+  if (currentView?.hasUnsafeWork())
+    throw new Error(
+      "Save or download your unsaved draft before restoring or making a full backup.",
+    );
+}
+async function reopen(): Promise<void> {
+  cleanup();
+  currentWorkspace = undefined;
+  currentView = undefined;
+  await start(root);
+  await backup.refresh();
+}
+
+function mountRequired(selector: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error(`Mount is missing: ${selector}`);
+  return found;
+}
+const backup = mountBackupView(mountRequired("#backup"), {
+  repository: new BrowserBackupRepository(),
+  download: downloadBackup,
+  prepare: prepareBackup,
+  replace: guardedReplacement(
+    "Save or download your unsaved draft before restoring. Your draft remains available in the editor.",
+  ),
+  restored: reopen,
 });
+const replacement = mountReplacementView(mountRequired("#replacement"), {
+  repository: new BrowserBackupRepository(),
+  download: downloadBackup,
+  prepare: prepareBackup,
+  replace: guardedReplacement(
+    "Save or download your unsaved draft before starting another book. Your draft remains available in the editor.",
+  ),
+  restored: reopen,
+  today,
+  draft: {
+    load: () => loadOnboardingDraft(REPLACEMENT_DRAFT_KEY),
+    save: (draft) => saveOnboardingDraft(draft, REPLACEMENT_DRAFT_KEY),
+    clear: () => clearOnboardingDraft(REPLACEMENT_DRAFT_KEY),
+  },
+  newBook: (input) => createStartingBook(input, timeZone(), ports),
+});
+void start(root);

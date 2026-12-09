@@ -16,10 +16,15 @@ export interface BackupViewPorts {
   replace(action: () => Promise<void>): Promise<void>;
 }
 
+export interface BackupView {
+  /** Re-read interrupted stages and retained copies; failures are shown. */
+  refresh(): Promise<void>;
+}
+
 export function mountBackupView(
   root: HTMLElement,
   ports: BackupViewPorts,
-): void {
+): BackupView {
   root.innerHTML = `<section aria-labelledby="backup-title"><h2 id="backup-title">Book backup</h2>
     <button id="full-backup">Download full backup</button>
     <label for="backup-file">Choose full backup</label><input id="backup-file" type="file" accept=".novelway,application/zip">
@@ -160,5 +165,7 @@ export function mountBackupView(
       await refreshCandidates();
     });
   });
-  void refreshCandidates().catch(report);
+  const refresh = () => refreshCandidates().catch(report);
+  void refresh();
+  return { refresh };
 }

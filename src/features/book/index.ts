@@ -38,12 +38,18 @@ export type {
 export { EditingWorkspace } from "./editing-workspace";
 export {
   createStartingBook,
+  isNewWritingBook,
   startingBookSchema,
   writingGoalSchema,
 } from "./onboarding";
 export type { StartingBookInput, WritingGoal } from "./onboarding";
 export { mountOnboardingView } from "./onboarding-view";
 export type { OnboardingDraft } from "./onboarding-view";
+export { mountStartingBookForm } from "./starting-book-form";
+export type {
+  StartingBookFormCopy,
+  StartingBookFormPorts,
+} from "./starting-book-form";
 
 export { changeChapters } from "./chapter-commands";
 export type { ChapterCommand } from "./chapter-commands";

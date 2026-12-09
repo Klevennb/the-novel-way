@@ -30,7 +30,7 @@ The preview opens a single page with three demonstrations:
 
 The PDF experiments include 50,000- and 150,000-word sample books, long titles, empty chapters, pictures, and Latin, Greek, and Cyrillic text. Results and limitations are documented in the [experiment report](docs/experiments/phase-0.md).
 
-Unfinished onboarding resumes after a reload in the same tab. It is temporary setup, not a saved book or backup. Existing books reopen directly; starting a replacement book will use the dedicated safety workflow in ticket 14. Fresh installations can restore a full backup without creating a template book first.
+Unfinished onboarding resumes after a reload in the same tab. It is temporary setup, not a saved book or backup. Existing books reopen directly. To start another book, use **Start another book**: download a backup of the current book, then choose that downloaded file so it can be checked. Only a full backup holding the latest saved writing and every picture is accepted. You can keep writing while choosing the new book's template and details, but any change made after the check needs a new backup. Confirming pins the current book as a retained recovery copy and switches to the new book; nothing is merged, and any failure leaves the current book active. Fresh installations can restore a full backup without creating a template book first.
 
 ### Where the application is headed
 

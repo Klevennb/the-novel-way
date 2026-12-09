@@ -4,6 +4,15 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Ticket 14 adds no persisted versions. Starting another book stages the new
+template book as an ordinary staged snapshot `{ active: { revision: 0, book },
+recovery: [] }`. Staging takes an optional verified `expected` saved book,
+compared in the same transaction that pins the safety copy. Activation uses
+the existing atomic pointer switch, so the prior book is retained as a pinned
+recovery copy and is never merged. The new-book setup draft uses the
+session-storage key `the-novel-way-replacement-v1`, separate from onboarding.
+See [ADR 0013](adr/0013-verified-book-replacement.md).
+
 Ticket 13 adds book schema 7, database version 4 and backup format 2.
 Production chapters may contain `picture` blocks `{ id, kind, assetId, caption,
 alt, decorative, width: "small" | "medium" | "full" }` and `placeholder` blocks
@@ -183,7 +192,7 @@ Test round trips between isolated Chrome and Firefox profiles in both directions
 3. Validate every reference and document, then verify the active revision has not changed while staging. If it has, restart the safety snapshot/handoff rather than dropping intervening edits.
 4. Switch the active pointer in one transaction. Retain the prior dataset for recovery; mark staging complete. Recover or remove incomplete staging safely on restart.
 
-Starting a different book follows the same handoff, with an additional required externally downloaded backup that the author selects back for validation. Only then stage the chosen onboarding template. Canceling or failing onboarding preserves the current book. A restore is a replacement, not an implicit merge.
+Starting a different book follows the same handoff, with an additional required externally downloaded backup that the author selects back for validation. Only then stage the chosen onboarding template (implemented in ticket 14: the package must hold the exact saved revision and picture hashes, and staging rechecks that revision atomically). Canceling or failing onboarding preserves the current book. A restore is a replacement, not an implicit merge.
 
 Restoring an individual earlier chapter also snapshots current state and updates notes/assets consistently. Record its net count change as a recovery adjustment on the current day rather than rewriting earlier drafting activity. Whole-book restoration reinstates the package's activity history.
 

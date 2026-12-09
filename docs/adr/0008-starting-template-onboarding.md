@@ -23,8 +23,8 @@ original editable chapter-note guidance, three act groups only for the three-act
 template, and an optional goal. One IndexedDB transaction commits the snapshot,
 active pointer and editing ownership. A failure aborts all of them. Racing or
 repeated submissions cannot replace an active book or add a second book. Existing
-books open directly; starting another book is reserved for ticket 14's verified
-external-backup workflow.
+books open directly; starting another book uses ticket 14's verified
+external-backup workflow ([ADR 0013](0013-verified-book-replacement.md)).
 
 Metadata and any selected chapter use the existing fenced save queue. Selection
 is local presentation state and never swaps canonical chapter identities.

@@ -33,6 +33,15 @@ commands and the picture node view; the book feature owns the Pictures panel
 and upload dialog; notes add picture anchors keyed by block ID. Full backups
 (format 2) carry and verify picture bytes. See [the picture decision](docs/adr/0012-manuscript-pictures.md).
 
+Ticket 14 starts another book only after the author selects a downloaded full
+backup back for verification. The recovery feature owns the pure check (exact
+saved revision and picture hashes), the `startAnotherBook` workflow and the
+"Start another book" panel. The book feature exposes the shared
+`mountStartingBookForm` and `isNewWritingBook`. Staging accepts the verified
+saved book and compares it in the safety-copy transaction; the existing
+stage/activate baselines and atomic pointer switch do the rest. No storage
+versions change. See [the replacement decision](docs/adr/0013-verified-book-replacement.md).
+
 A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
 
 The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.
