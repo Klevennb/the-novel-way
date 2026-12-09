@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { savedWritingBookSchema, bookAssetIds } from "../book";
+import {
+  savedWritingBookSchema,
+  bookAssetIds,
+  type SavedWritingBook,
+} from "../book";
 import { pictureAssetSchema } from "../media";
 
 const MIB = 1024 * 1024;
@@ -86,9 +90,16 @@ export interface RestoreCandidate {
   id: string;
   snapshot: BackupSnapshot;
 }
+export interface StageOptions {
+  /**
+   * The saved book the author verified an external backup of. Staging
+   * refuses, before pinning anything, unless the active book still equals it.
+   */
+  expected?: SavedWritingBook;
+}
 export interface BackupRepository {
   snapshot(): Promise<BackupSnapshot | null>;
-  stage(snapshot: BackupSnapshot): Promise<string>;
+  stage(snapshot: BackupSnapshot, options?: StageOptions): Promise<string>;
   activate(id: string): Promise<void>;
   candidates(): Promise<RestoreCandidate[]>;
 }

@@ -5,7 +5,10 @@ import {
   recoveryRecordSchema,
   snapshotAssetIds,
   MAX_RECOVERY_RECORDS,
+  OutdatedBackupError,
+  sameSavedBook,
   type BackupRepository,
+  type StageOptions,
   type BackupSnapshot,
   type RestoreCandidate,
 } from "../../features/recovery";
@@ -26,7 +29,11 @@ const stageSchema = z.strictObject({
 export type BackupWritePoint =
   "after-safety" | "after-stage" | "before-switch" | "after-switch";
 export interface BackupOptions {
-  fault?(point: BackupWritePoint): void;
+  /**
+   * Test hook at each write point. Only "after-safety" lies between
+   * transactions, so only there may it return a promise that is awaited.
+   */
+  fault?(point: BackupWritePoint): void | Promise<void>;
 }
 
 export class BrowserBackupRepository implements BackupRepository {
@@ -120,7 +127,10 @@ export class BrowserBackupRepository implements BackupRepository {
         "The recovery history exceeds this backup format's entry limit. Download existing copies before continuing; no history was removed.",
       );
   }
-  async stage(raw: BackupSnapshot): Promise<string> {
+  async stage(
+    raw: BackupSnapshot,
+    options: StageOptions = {},
+  ): Promise<string> {
     const { assets: incoming = [], ...snapshot } =
       backupSnapshotSchema.parse(raw);
     // Hash checks are asynchronous, so they finish before any transaction.
@@ -133,6 +143,13 @@ export class BrowserBackupRepository implements BackupRepository {
       async () => {
         const raw = await this.db.readActive();
         const saved = raw === null ? null : savedWritingBookSchema.parse(raw);
+        // Replacement is authorized only for the revision the author verified
+        // an external backup of; later edits need renewed preservation.
+        if (
+          options.expected &&
+          (!saved || !sameSavedBook(saved, options.expected))
+        )
+          throw new OutdatedBackupError();
         // Never prune history to make a package fit this format's entry limit.
         // Reserve room for the safety copy and incoming stage itself.
         await this.admitHistory(snapshot, saved ? 2 : 0);
@@ -146,7 +163,7 @@ export class BrowserBackupRepository implements BackupRepository {
         return { saved, control: await this.db.readControl() };
       },
     );
-    this.options.fault?.("after-safety");
+    await this.options.fault?.("after-safety");
     const id = crypto.randomUUID();
     await this.db.transaction("rw", this.db.tables, async () => {
       await this.checkBaseline(baseline.saved, baseline.control);

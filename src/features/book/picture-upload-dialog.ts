@@ -1,3 +1,4 @@
+import { isQuotaFailure } from "../../shared/primitives/storage-errors";
 import type { PictureBlock } from "../manuscript";
 import { PictureRejectedError, type AssetMetadata } from "../media";
 
@@ -19,17 +20,6 @@ export const pictureUploadMarkup = `<dialog data-upload aria-labelledby="upload-
 <label for="upload-width">Picture width</label><select id="upload-width"><option value="small">Small</option><option value="medium">Medium</option><option value="full">Full text width</option></select>
 <p data-upload-status aria-live="polite"></p><p data-upload-error role="alert"></p>
 <button type="button" data-upload-confirm>Add picture</button><button type="button" data-upload-cancel>Cancel</button></form></dialog>`;
-
-/** Storage layers may wrap the browser's quota error; look through causes. */
-function isQuotaFailure(error: unknown): boolean {
-  for (let cause = error, depth = 0; depth < 4; depth++) {
-    if (typeof cause !== "object" || cause === null) return false;
-    if ("name" in cause && cause.name === "QuotaExceededError") return true;
-    cause =
-      "inner" in cause ? cause.inner : "cause" in cause ? cause.cause : null;
-  }
-  return false;
-}
 
 /** Author-facing explanation that leaves the manuscript unchanged. */
 export function uploadFailure(error: unknown): string {

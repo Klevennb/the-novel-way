@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { createWritingBook, type WritingPorts } from "./writing-book";
+import {
+  createWritingBook,
+  orderedChapters,
+  type WritingBook,
+  type WritingPorts,
+} from "./writing-book";
 import { startingTemplates } from "./starting-templates";
 
 export const writingGoalSchema = z
@@ -22,6 +27,22 @@ export const startingBookSchema = bookMetadataSchema.extend({
   goal: writingGoalSchema.nullable(),
 });
 export type StartingBookInput = z.infer<typeof startingBookSchema>;
+
+/**
+ * A newly started book has no writing history and only empty chapters, so
+ * creating or switching to it can never present content as new writing.
+ */
+export function isNewWritingBook(book: WritingBook): boolean {
+  return (
+    !book.activity.length &&
+    !book.trash.length &&
+    orderedChapters(book).every((chapter) =>
+      chapter.document.blocks.every(
+        (block) => block.kind === "paragraph" && !block.runs.length,
+      ),
+    )
+  );
+}
 
 export function createStartingBook(
   input: StartingBookInput,

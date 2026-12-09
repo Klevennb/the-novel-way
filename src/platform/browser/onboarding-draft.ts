@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { OnboardingDraft } from "../../features/book";
-const key = "the-novel-way-onboarding-v1";
+const ONBOARDING_KEY = "the-novel-way-onboarding-v1";
+/** Setup for a book that will replace the active one, kept separately. */
+export const REPLACEMENT_DRAFT_KEY = "the-novel-way-replacement-v1";
 const schema = z.strictObject({
   title: z.string(),
   author: z.string(),
@@ -10,7 +12,9 @@ const schema = z.strictObject({
   start: z.string(),
   end: z.string(),
 });
-export function loadOnboardingDraft(): OnboardingDraft | undefined {
+export function loadOnboardingDraft(
+  key = ONBOARDING_KEY,
+): OnboardingDraft | undefined {
   try {
     const raw = sessionStorage.getItem(key);
     if (!raw) return;
@@ -24,10 +28,13 @@ export function loadOnboardingDraft(): OnboardingDraft | undefined {
     return undefined;
   }
 }
-export function saveOnboardingDraft(draft: OnboardingDraft): void {
+export function saveOnboardingDraft(
+  draft: OnboardingDraft,
+  key = ONBOARDING_KEY,
+): void {
   sessionStorage.setItem(key, JSON.stringify(schema.parse(draft)));
 }
-export function clearOnboardingDraft(): void {
+export function clearOnboardingDraft(key = ONBOARDING_KEY): void {
   try {
     sessionStorage.removeItem(key);
   } catch (error) {

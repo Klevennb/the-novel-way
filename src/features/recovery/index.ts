@@ -15,5 +15,16 @@ export type {
   RecoveryRecord,
   RestoreCandidate,
   BackupRepository,
+  StageOptions,
 } from "./backup-model";
+export {
+  OutdatedBackupError,
+  sameSavedBook,
+  startAnotherBook,
+  verifyReplacementBackup,
+} from "./book-replacement";
+export type { ReplacementCheck, VerifiedReplacement } from "./book-replacement";
+export { mountReplacementView } from "./replacement-view";
+export type { ReplacementViewPorts } from "./replacement-view";
 export { mountBackupView } from "./backup-view";
+export type { BackupView } from "./backup-view";
