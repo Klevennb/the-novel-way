@@ -191,8 +191,27 @@ export function mountRichWritingView(
     focus() {
       host.querySelector<HTMLElement>('[role="textbox"]')?.focus();
     },
-    readDocument() {
-      return editor?.read().document;
+    applyFailedDraft() {
+      if (!editor) return;
+      const chapter = session.hasActiveChapter
+        ? session.activeChapter
+        : undefined;
+      if (!chapter || `${session.state.book.id}/${chapter.id}` !== identity)
+        throw new Error(
+          "Download the rejected editor draft before changing chapters.",
+        );
+      const document = editor.read().document;
+      const current = JSON.stringify(chapter.document);
+      if (JSON.stringify(document) === current) return;
+      if (
+        key !== current ||
+        session.state.access !== "editable" ||
+        session.state.conflict
+      )
+        throw new Error(
+          "The chapter or editing control changed after the editor failed. Download the rejected editor draft before retrying.",
+        );
+      session.editDocument(document);
     },
     recoveryData() {
       return { identity, editor: editor?.recoveryData() };

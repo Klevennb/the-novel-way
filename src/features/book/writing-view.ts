@@ -49,6 +49,8 @@ export function mountWritingView(
         chapterId: string;
         text: string;
         document: ManuscriptDocument;
+        /** Serialized chapter document the rejected draft was written over. */
+        base: string;
       }
     | undefined;
   let richEditor: ReturnType<typeof mountRichWritingView> | undefined;
@@ -196,7 +198,8 @@ export function mountWritingView(
       return;
     }
     if (richEditor) {
-      if (!rawDraft) richEditor.render();
+      // A failed editor keeps its unprocessed draft until retry or recovery.
+      if (!rawDraft && !editorFailed) richEditor.render();
       element<HTMLElement>("#editor-region h2").textContent =
         activeChapter()?.title ?? "No chapters";
       element<HTMLElement>("#save-status").textContent = notes.hasUnsafeWork()
@@ -256,16 +259,16 @@ export function mountWritingView(
         throw new Error(
           "The rejected draft belongs to a different book or chapter. Download it before reopening.",
         );
-      if (editorFailed && !rawDraft && richEditor) {
-        const recovery = richEditor.recoveryData();
-        const expectedIdentity = `${session.state.book.id}/${activeChapter()?.id}`;
-        if (recovery.identity !== expectedIdentity)
-          throw new Error(
-            "Download the rejected editor draft before changing chapters.",
-          );
-        const document = richEditor.readDocument();
-        if (document) session.editDocument(document);
-      }
+      if (
+        rawDraft &&
+        (session.state.access !== "editable" ||
+          session.state.conflict ||
+          rawDraft.base !== JSON.stringify(session.activeChapter.document))
+      )
+        throw new Error(
+          "The chapter or editing control changed after your draft was rejected. Download the rejected draft before retrying.",
+        );
+      if (editorFailed && !rawDraft) richEditor?.applyFailedDraft();
       richEditor?.dispose();
       region.innerHTML = `<h2>Chapter 1</h2><div class="writing-meta"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p></div><div id="rich-editor"></div><p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>`;
       richEditor = mountRichWritingView(element("#rich-editor"), session, {
@@ -282,6 +285,7 @@ export function mountWritingView(
               )
               .join("\n"),
             document,
+            base: JSON.stringify(session.activeChapter.document),
           };
           try {
             if (!draftTargetMatches())
@@ -301,6 +305,7 @@ export function mountWritingView(
       });
       if (rawDraft) session.editDocument(rawDraft.document);
       rawDraft = undefined;
+      if (session.state.status === "unsaved") scheduleSave();
       element<HTMLButtonElement>("#retry").addEventListener("click", () => {
         void session.flush();
       });

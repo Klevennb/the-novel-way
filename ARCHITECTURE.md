@@ -13,7 +13,7 @@ session through `editDocument`, preserving the canonical content boundary and
 fenced save queue. `rich-writing-view` owns editor lifecycle, formatting, paste
 admission and history; the writing view owns draft recovery and autosave.
 Writing preferences live in book schema 5 separately from manuscript content,
-reader and print inputs. Existing schema 1?4 snapshots normalize in memory;
+reader and print inputs. Existing schema 1–4 snapshots normalize in memory;
 loading never rewrites source records. See [the formatted-writing decision](docs/adr/0010-formatted-writing-and-preferences.md).
 
 A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.

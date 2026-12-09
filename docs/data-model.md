@@ -6,12 +6,12 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 Ticket 11 adds book schema 5 and `writingPreferences: { font, size, lineHeight,
 margin, indentation, paragraphSpacing }`. Font is `serif`, `sans` or `mono`;
-size is 12?36 px, line height 1?3, surface margin 0?64 px, first-line indent
-0?4 em and paragraph spacing 0?3 em. Defaults are serif/18/1.7/16/0/1.
-Strict schema 1?4 books normalize to schema 5 in memory, preserving all chapters,
+size is 12–36 px, line height 1–3, surface margin 0–64 px, first-line indent
+0–4 em and paragraph spacing 0–3 em. Defaults are serif/18/1.7/16/0/1.
+Strict schema 1–4 books normalize to schema 5 in memory, preserving all chapters,
 trash, notes and activity; their original persisted payload is untouched until
 an explicit save. No database upgrade or destructive migration is needed.
-Backup format 1 accepts manifests 1?5 and exports schema 5. Active and retained
+Backup format 1 accepts manifests 1–5 and exports schema 5. Active and retained
 snapshots validate independently. Canonical document version 1 and word-count
 version 1 are unchanged.
 
