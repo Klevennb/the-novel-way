@@ -239,3 +239,13 @@ from text changes. The read-only page consumes an injected load/clock port;
 app composition wires browser storage and change notifications. Charts have
 complete tabular equivalents, and no derived progress is persisted. See
 [ADR 0019](docs/adr/0019-derived-writing-progress.md).
+
+## Print page counts in progress (ticket 22)
+
+Progress shows chapter, front-matter and total pages from the same
+`PrintService` artifact as printing and fixed pages. It never estimates from
+words. App composition loads the print service lazily behind
+`PrintPagesPorts`; progress imports print types only. The pure
+`printPagesState` gives calculating, current, out-of-date and failed states,
+and current requires the artifact's revision to match the words shown. See
+[ADR 0020](docs/adr/0020-progress-print-page-counts.md).

@@ -312,3 +312,10 @@ operations. Historical labels use captured chapter titles and stable IDs,
 including chapters retained in trash. Restored books and JSON transfers keep
 their recorded history, so opening progress never counts imports as new work.
 See [ADR 0019](adr/0019-derived-writing-progress.md).
+
+### Print page counts (ticket 22)
+
+Page counts store nothing. They are read from the in-memory print artifact
+for the current book and print layout, recalculated after each reload, and
+never enter backups or transfers. See
+[ADR 0020](adr/0020-progress-print-page-counts.md).
