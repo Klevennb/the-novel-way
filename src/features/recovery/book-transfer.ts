@@ -89,7 +89,7 @@ export function createTransfer(
   return bookTransferSchema.parse({
     format: TRANSFER_FORMAT,
     formatVersion: TRANSFER_FORMAT_VERSION,
-    schemaVersion: 8,
+    schemaVersion: 9,
     documentVersion: 1,
     countVersion: 1,
     exportedAt,

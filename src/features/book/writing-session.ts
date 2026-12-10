@@ -19,7 +19,9 @@ import {
   type BookNote,
 } from "../notes";
 import { changeChapters, type ChapterCommand } from "./chapter-commands";
-import { bookMetadataSchema } from "./onboarding";
+import { bookMetadataSchema, writingGoalSchema } from "./onboarding";
+import { manuscriptWords } from "./writing-goal";
+import { reportingDate } from "./writing-book";
 
 import { writingPreferencesSchema } from "./writing-preferences";
 
@@ -99,6 +101,20 @@ export class WritingSession {
     )
       return;
     this.enqueue({ ...this.current.book, ...metadata });
+  }
+  updateGoal(raw: unknown): void {
+    if (this.current.access !== "editable" || this.current.conflict) return;
+    const goal = writingGoalSchema.nullable().parse(raw);
+    const book = this.current.book;
+    const { goalBaseline: _previous, ...withoutBaseline } = book;
+    this.enqueue({
+      ...withoutBaseline,
+      goal,
+      ...(goal ? { goalBaseline: {
+        date: reportingDate(this.ports.now(), book.reportingTimeZone),
+        words: manuscriptWords(book),
+      } } : {}),
+    });
   }
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);

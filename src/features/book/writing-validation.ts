@@ -127,8 +127,12 @@ const pictureBookSchema = preferencesBookSchema.extend({
   notes: bookNotesSchema,
 });
 /** Schema 8 adds pictures whose files a book transfer omitted. */
-const currentBookSchema = pictureBookSchema.extend({
+const transferBookSchema = pictureBookSchema.extend({
   schemaVersion: z.literal(8),
+});
+const currentBookSchema = transferBookSchema.extend({
+  schemaVersion: z.literal(9),
+  goalBaseline: z.strictObject({ date: z.iso.date(), words: count }).optional(),
 });
 interface ChapterDocuments {
   chapter: { document: ManuscriptDocument } | null;
@@ -157,21 +161,22 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       preferencesBookSchema,
       passageBookSchema,
       pictureBookSchema,
+      transferBookSchema,
       currentBookSchema,
     ]),
   })
   .refine(
-    ({ book }) => book.schemaVersion === 8 || !hasOmittedPicture(book),
+    ({ book }) => book.schemaVersion >= 8 || !hasOmittedPicture(book),
     "Omitted pictures require book schema 8.",
   )
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 8
+      book.schemaVersion === 9
         ? book
         : {
             ...book,
-            schemaVersion: 8 as const,
+            schemaVersion: 9 as const,
             notes: book.schemaVersion === 1 ? [] : book.notes,
             author: "author" in book ? book.author : "",
             remainingChapters:
@@ -188,6 +193,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .superRefine(({ book }, context) => {
     const issue = (message: string) =>
       context.addIssue({ code: "custom", message });
+    if (book.goalBaseline && !book.goal) issue("A goal baseline requires a writing goal.");
     const live = orderedChapters(book);
     if (!book.chapter && book.remainingChapters.length)
       issue("Invalid empty manuscript.");

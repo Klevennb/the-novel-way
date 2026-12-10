@@ -17,7 +17,7 @@ export const TRANSFER_FORMAT = "the-novel-way-transfer";
 export const TRANSFER_FORMAT_VERSION = 3;
 const SUPPORTED_FORMAT_VERSIONS = [1, 2, TRANSFER_FORMAT_VERSION];
 /** The book schema that introduced omitted pictures, and so transfers. */
-const TRANSFER_SCHEMA_VERSION = 8;
+const TRANSFER_SCHEMA_VERSION = 9;
 /**
  * Transfers are text only but repeat the book in every retained recovery
  * copy. This bound keeps parsing memory predictable in both browsers.
@@ -45,7 +45,7 @@ export const bookTransferSchema = z
       z.literal(2),
       z.literal(TRANSFER_FORMAT_VERSION),
     ]),
-    schemaVersion: z.literal(TRANSFER_SCHEMA_VERSION),
+    schemaVersion: z.union([z.literal(8), z.literal(TRANSFER_SCHEMA_VERSION)]),
     documentVersion: z.literal(1),
     countVersion: z.literal(1),
     exportedAt: z.iso.datetime(),
@@ -156,7 +156,7 @@ export function decodeTransfer(input: Uint8Array): BookTransfer {
     );
   if (
     !SUPPORTED_FORMAT_VERSIONS.includes(formatVersion) ||
-    schemas.some((version) => version !== TRANSFER_SCHEMA_VERSION)
+    schemas.some((version) => ![8, TRANSFER_SCHEMA_VERSION].includes(version))
   )
     reject("This transfer's version is not supported.");
   const parsed = bookTransferSchema.safeParse(raw);
