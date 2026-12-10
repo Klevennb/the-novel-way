@@ -9,8 +9,9 @@ import {
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const ASSET_PATH = /^assets\/[0-9a-f-]+\/(original|display)$/;
 const safePath = (name: string) =>
-  /^(manifest\.json|book\.json|recovery\/[0-9a-f-]+\.json)$/.test(name) ||
-  ASSET_PATH.test(name);
+  /^(manifest\.json|book\.json|reading\.json|recovery\/[0-9a-f-]+\.json)$/.test(
+    name,
+  ) || ASSET_PATH.test(name);
 const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
   let value = index;
   for (let bit = 0; bit < 8; bit++)

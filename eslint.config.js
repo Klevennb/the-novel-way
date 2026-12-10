@@ -36,6 +36,7 @@ export default ts.config(
                 "../manuscript/*",
                 "../book/*",
                 "../print/*",
+                "../reader/*",
                 "../*/domain/*",
               ],
               allowTypeImports: false,
@@ -71,6 +72,10 @@ export default ts.config(
       "src/features/manuscript/passage-text.ts",
       "src/features/media/image-format.ts",
       "src/features/media/asset.ts",
+      "src/features/reader/reading-state.ts",
+      "src/features/reader/reader-content.ts",
+      "src/features/reader/reading-position.ts",
+      "src/features/reader/reading-session.ts",
     ],
     rules: {
       "no-restricted-imports": [

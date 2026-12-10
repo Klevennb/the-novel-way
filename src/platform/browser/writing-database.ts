@@ -7,7 +7,7 @@ import {
   type PictureAsset,
 } from "../../features/media";
 
-export const WRITING_DATABASE_VERSION = 4;
+export const WRITING_DATABASE_VERSION = 5;
 export const WRITING_DATABASE_NAME = "the-novel-way-writing";
 export const controlSchema: z.ZodType<EditingControl> = z.strictObject({
   owner: z.string().min(1).nullable(),
@@ -33,6 +33,8 @@ export class WritingDatabase extends Dexie {
   declare stages: EntityTable<{ id: string; payload: unknown }, "id">;
   /** Immutable picture bytes by asset ID, shared by every dataset. */
   declare assets: EntityTable<StoredAssetRow, "id">;
+  /** Unvalidated reading state by book ID; see the reader feature. */
+  declare reading: EntityTable<{ id: string; payload: unknown }, "id">;
   constructor(name: string) {
     super(name);
     this.version(1).stores({ books: "id" });
@@ -58,6 +60,16 @@ export class WritingDatabase extends Dexie {
       });
     // Additive: pictures are stored apart from book snapshots so every
     // dataset, retained copy and stage can share one immutable asset.
+    this.version(4).stores({
+      books: "id",
+      control: "id",
+      heads: "id",
+      recovery: "id",
+      stages: "id",
+      assets: "id",
+    });
+    // Additive: scrolling-reader settings and place, keyed by book ID and
+    // outside every book snapshot, so reading never changes a revision.
     this.version(WRITING_DATABASE_VERSION).stores({
       books: "id",
       control: "id",
@@ -65,6 +77,7 @@ export class WritingDatabase extends Dexie {
       recovery: "id",
       stages: "id",
       assets: "id",
+      reading: "id",
     });
   }
   /** IDs from `ids` with no stored asset, read without loading bytes. */

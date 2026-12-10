@@ -1,0 +1,283 @@
+@import "../shared/ui/tokens.css";
+
+/* Typography comes from reading settings; see applyReadingPreferences. */
+#reader {
+  --reading-font: Georgia, serif;
+  --reading-size: 20;
+  --reading-line-height: 1.6;
+  --reading-measure: 36em;
+  --reading-paragraph-spacing: 1em;
+  --bar-height: 3.5rem;
+  min-height: 100vh;
+}
+.reader-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--bar-height);
+  padding: 0.25rem var(--space);
+  font-family: var(--control-font);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.reader-book-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.reader-bar button,
+.reader-bar a,
+.reader-chapter-nav button,
+.reader-contents-entry,
+.reader-drawer button,
+.reader-settings button,
+#reader-retry {
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-family: var(--control-font);
+  color: var(--accent);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+.reader-bar a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.reader-layout {
+  display: block;
+}
+.reader-sidebar {
+  display: none;
+}
+.reader-main {
+  min-width: 0;
+  padding: var(--space);
+}
+.reader-notice:empty {
+  display: none;
+}
+.reader-notice,
+.reader-problems,
+.reader-empty-chapter {
+  max-width: var(--reading-measure);
+  margin-inline: auto;
+  font-family: var(--control-font);
+}
+.reader-empty-chapter {
+  color: var(--muted);
+  font-style: italic;
+}
+#reader-message {
+  max-width: 40rem;
+  margin: 2rem auto;
+  overflow-wrap: anywhere;
+}
+#reader-chapter {
+  font-family: var(--reading-font);
+  /* Unitless setting over 16, in rem, so browser text size still scales it. */
+  font-size: calc(var(--reading-size) / 16 * 1rem);
+  line-height: var(--reading-line-height);
+}
+#reader-chapter-title {
+  max-width: var(--reading-measure);
+  margin: 1.5rem auto 1.25em;
+  font-size: 1.6em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  scroll-margin-top: var(--bar-height);
+}
+.reader-text {
+  max-width: var(--reading-measure);
+  margin-inline: auto;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.reader-text > * {
+  margin: 0 0 var(--reading-paragraph-spacing);
+  overflow-wrap: anywhere;
+}
+.reader-text p:empty {
+  min-height: 1lh;
+}
+.reader-text h3,
+.reader-text h4,
+.reader-text h5 {
+  line-height: 1.3;
+  margin-top: 1.5em;
+}
+.reader-text blockquote {
+  margin-inline: 1.5em;
+  font-style: italic;
+}
+.reader-text .scene-break {
+  height: 0;
+  margin-block: 2em;
+  border: 0;
+  overflow: visible;
+  text-align: center;
+}
+.reader-text .scene-break::after {
+  content: "⁂";
+  position: relative;
+  top: -0.8em;
+  color: var(--muted);
+}
+.reader-picture {
+  margin-inline: auto;
+  text-align: center;
+}
+.reader-picture img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.reader-picture--small {
+  max-width: min(100%, 16rem);
+}
+.reader-picture--medium {
+  max-width: min(100%, 28rem);
+}
+.reader-picture--full {
+  max-width: 100%;
+}
+.reader-picture figcaption {
+  margin-top: 0.5em;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.reader-picture-error {
+  padding: var(--space);
+  font-family: var(--control-font);
+  font-size: 0.9rem;
+  color: var(--error);
+  border: 1px dashed var(--error);
+  border-radius: var(--radius);
+}
+.reader-chapter-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space);
+  max-width: var(--reading-measure);
+  margin: 3rem auto;
+  font-size: 1rem;
+}
+.reader-chapter-nav button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+#reader-next {
+  margin-inline-start: auto;
+  text-align: end;
+}
+.reader-contents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reader-contents li + li {
+  margin-top: 0.25rem;
+}
+.reader-contents-entry {
+  width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.reader-contents-entry[aria-current] {
+  font-weight: 700;
+  border-color: var(--accent);
+  border-width: 2px;
+}
+.reader-contents-note {
+  color: var(--muted);
+  font-weight: 400;
+}
+dialog {
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-family: var(--control-font);
+}
+dialog::backdrop {
+  background: #292d2580;
+}
+.reader-drawer {
+  margin: 0;
+  width: min(22rem, 90vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: var(--space);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  overflow-y: auto;
+}
+.reader-drawer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.reader-settings {
+  width: min(30rem, calc(100vw - 2rem));
+  border-radius: var(--radius);
+}
+.reader-settings label {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: var(--space);
+}
+.reader-settings input,
+.reader-settings select {
+  min-height: var(--touch-target);
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+}
+.reader-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+#offline {
+  padding: 0 var(--space);
+  font: 0.85rem var(--control-font);
+  color: var(--muted);
+}
+/* Wide screens keep contents beside the chapter instead of in a drawer. */
+@media (min-width: 64rem) {
+  .reader-layout {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    align-items: start;
+  }
+  .reader-sidebar {
+    display: block;
+    position: sticky;
+    top: var(--bar-height);
+    max-height: calc(100vh - var(--bar-height));
+    overflow-y: auto;
+    padding: var(--space);
+    font-family: var(--control-font);
+  }
+  .reader-sidebar h2 {
+    font-size: 1rem;
+  }
+  #reader[data-state] #reader-contents-toggle {
+    display: none;
+  }
+}

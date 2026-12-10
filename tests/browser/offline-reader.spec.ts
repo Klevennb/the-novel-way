@@ -1,0 +1,71 @@
+import { test, expect } from "./fixtures";
+import { addPicture, pngFile, prose, upload } from "./transfer-helpers";
+
+test("the prepared reader opens for the first time offline and keeps its place", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/writing.html");
+  await expect(page.locator("#offline-message")).toContainText(
+    "Ready to reopen offline",
+  );
+  await page.getByRole("button", { name: "Create book" }).click();
+  await prose(page).focus();
+  for (let index = 1; index <= 40; index++) {
+    await page.keyboard.insertText(`Offline paragraph ${index}.`);
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByRole("status")).toHaveText("Saved", {
+    timeout: 30_000,
+  });
+
+  // The reader route has never been opened while online.
+  await context.setOffline(true);
+  await addPicture(page, pngFile("harbour.png"), "Boats at anchor", "Low tide");
+  await expect(upload(page)).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByRole("link", { name: "Read book" }).click();
+  const article = page.getByRole("article");
+  await expect(article).toContainText("Offline paragraph 40.");
+  const picture = article.getByRole("img", { name: "Boats at anchor" });
+  await expect(picture).toBeVisible();
+  await expect
+    .poll(() =>
+      picture.evaluate(
+        (item) => item instanceof HTMLImageElement && item.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  await expect(article.locator("figcaption")).toHaveText("Low tide");
+
+  const target = article.getByText("Offline paragraph 25.", { exact: true });
+  await target.evaluate((element) => {
+    const bar = document.querySelector(".reader-bar");
+    window.scrollBy(
+      0,
+      element.getBoundingClientRect().top -
+        (bar?.getBoundingClientRect().bottom ?? 0) +
+        1,
+    );
+  });
+  await page.getByRole("button", { name: "Reading settings" }).click();
+  await page.getByLabel("Text size (px)").fill("24");
+  await page.getByRole("button", { name: "Done" }).click();
+  // Leaving through the app finishes remembering the place first.
+  await page.getByRole("link", { name: "Write" }).click();
+  await expect(prose(page)).toBeVisible();
+  await page.getByRole("link", { name: "Read book" }).click();
+  await expect(article).toContainText("Offline paragraph 25.");
+  await expect
+    .poll(() =>
+      target.evaluate((element) => {
+        const bar = document.querySelector(".reader-bar");
+        return Math.abs(
+          element.getBoundingClientRect().top -
+            (bar?.getBoundingClientRect().bottom ?? 0),
+        );
+      }),
+    )
+    .toBeLessThan(30);
+  await expect(target).toHaveCSS("font-size", "24px");
+});

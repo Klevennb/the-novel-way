@@ -1,0 +1,33 @@
+/* Shared palette, spacing and focus tokens for every app page. */
+:root {
+  font-family: Georgia, serif;
+  color: #292d25;
+  background: #f8f6ef;
+  --border: #b9beb0;
+  --accent: #355a42;
+  --space: 1rem;
+  --surface: #fffefa;
+  --error: #923521;
+  --radius: 0.5rem;
+  --muted: #5b6156;
+  --control-font: system-ui, sans-serif;
+  /* WCAG 2.5.5 target size for touch controls. */
+  --touch-target: 2.75rem;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+/* Component display rules must never reveal content marked hidden. */
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+[role="alert"] {
+  color: var(--error);
+}

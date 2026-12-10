@@ -99,6 +99,7 @@ export function createTransfer(
       ...record,
       saved: omit(record.saved),
     })),
+    ...(snapshot.reading ? { reading: snapshot.reading } : {}),
   });
 }
 
@@ -203,7 +204,11 @@ export async function importTransfer(
   const parsed = bookTransferSchema.parse(transfer);
   const recovery = transferHistory(parsed.recovery, await repository.history());
   const id = await repository.stage(
-    { active: parsed.active, recovery },
+    {
+      active: parsed.active,
+      recovery,
+      ...(parsed.reading ? { reading: parsed.reading } : {}),
+    },
     { expected: verified ? verified.saved : null },
   );
   await repository.activate(id);

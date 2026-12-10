@@ -29,7 +29,7 @@ export function mountWritingView(
   const session = workspace.session;
   const activeChapter = () =>
     session.hasActiveChapter ? session.activeChapter : undefined;
-  root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/">Open experiments</a></nav></header>
+  root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/">Open experiments</a> <a href="/reader.html">Read book</a></nav></header>
     <section aria-label="Writing controls"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button><button id="release">Release editing control</button><button id="refresh">Check for changes</button><button id="download">Download recovery copy</button><button id="download-saved" hidden>Download saved version</button></section>
     <section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
     <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
@@ -395,17 +395,18 @@ export function mountWritingView(
       showError(error);
     }
   });
-  const link = element<HTMLAnchorElement>("nav a");
-  link.addEventListener("click", (event) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-      return;
-    event.preventDefault();
-    try {
-      dialogs.navigate(link.href, link);
-    } catch (error) {
-      showError(error);
-    }
-  });
+  // Leaving for the reader or experiments keeps the unsaved-work guard.
+  for (const link of root.querySelectorAll<HTMLAnchorElement>("header nav a"))
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+        return;
+      event.preventDefault();
+      try {
+        dialogs.navigate(link.href, link);
+      } catch (error) {
+        showError(error);
+      }
+    });
   buildEditor();
   return {
     hasUnsafeWork,

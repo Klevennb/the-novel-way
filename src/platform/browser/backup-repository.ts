@@ -14,6 +14,7 @@ import {
   type RestoreCandidate,
 } from "../../features/recovery";
 import { verifyPictureAsset, type PictureAsset } from "../../features/media";
+import { openReadingState } from "../../features/reader";
 import {
   WritingDatabase,
   WRITING_DATABASE_NAME,
@@ -95,9 +96,14 @@ export class BrowserBackupRepository implements BackupRepository {
           );
         assets.push(asset);
       }
+      // Unreadable reading state is not backed up; the reader shows that.
+      const reading = openReadingState(
+        (await this.db.reading.get(books.active.book.id))?.payload,
+      );
       return backupSnapshotSchema.parse({
         ...books,
         ...(assets.length ? { assets } : {}),
+        ...(reading.kind === "stored" ? { reading: reading.state } : {}),
       });
     });
   }
@@ -245,6 +251,13 @@ export class BrowserBackupRepository implements BackupRepository {
         payload: { ...stage.snapshot.active, revision },
       });
       await this.db.heads.put({ id: "active", datasetId: id });
+      // Remembered reading follows the book it describes. Without any, the
+      // destination keeps what it already remembers for that book.
+      if (stage.snapshot.reading)
+        await this.db.reading.put({
+          id: stage.snapshot.active.book.id,
+          payload: stage.snapshot.reading,
+        });
       // Revoke every old writer, including this page; claiming is explicit on reopen.
       await this.db.control.put({
         id: "active",

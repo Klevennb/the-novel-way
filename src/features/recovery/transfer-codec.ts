@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { savedWritingBookSchema } from "../book";
+import { readingStateSchema } from "../reader";
 import {
   MAX_RECOVERY_RECORDS,
   mebibytes,
@@ -8,7 +9,9 @@ import {
 } from "./backup-model";
 
 export const TRANSFER_FORMAT = "the-novel-way-transfer";
-export const TRANSFER_FORMAT_VERSION = 1;
+/** Format 2 adds optional reader settings and place; format 1 still imports. */
+export const TRANSFER_FORMAT_VERSION = 2;
+const SUPPORTED_FORMAT_VERSIONS = [1, TRANSFER_FORMAT_VERSION];
 /** The book schema that introduced omitted pictures, and so transfers. */
 const TRANSFER_SCHEMA_VERSION = 8;
 /**
@@ -33,7 +36,7 @@ const reject = (message: string): never => {
 export const bookTransferSchema = z
   .strictObject({
     format: z.literal(TRANSFER_FORMAT),
-    formatVersion: z.literal(TRANSFER_FORMAT_VERSION),
+    formatVersion: z.union([z.literal(1), z.literal(TRANSFER_FORMAT_VERSION)]),
     schemaVersion: z.literal(TRANSFER_SCHEMA_VERSION),
     documentVersion: z.literal(1),
     countVersion: z.literal(1),
@@ -41,10 +44,13 @@ export const bookTransferSchema = z
     mediaPolicy: z.literal("omitted"),
     active: savedWritingBookSchema,
     recovery: z.array(recoveryRecordSchema).max(MAX_RECOVERY_RECORDS),
+    reading: readingStateSchema.optional(),
   })
   .superRefine((transfer, context) => {
     const issue = (message: string) =>
       context.addIssue({ code: "custom", message });
+    if (transfer.formatVersion === 1 && transfer.reading)
+      issue("Format 1 transfers carry no reading settings.");
     if (
       new Set(transfer.recovery.map((item) => item.id)).size !==
       transfer.recovery.length
@@ -138,7 +144,7 @@ export function decodeTransfer(input: Uint8Array): BookTransfer {
       "This transfer was made by a newer version of The Novel Way. Update the app on this computer, then import it again.",
     );
   if (
-    formatVersion !== TRANSFER_FORMAT_VERSION ||
+    !SUPPORTED_FORMAT_VERSIONS.includes(formatVersion) ||
     schemas.some((version) => version !== TRANSFER_SCHEMA_VERSION)
   )
     reject("This transfer's version is not supported.");
