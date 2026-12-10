@@ -84,6 +84,19 @@ body {
 .growth-zero {
   stroke: currentColor;
 }
+.progress-pages {
+  margin-block: 1.5rem;
+  padding: var(--space);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+/* Last-known counts must never look like current ones. */
+.progress-pages:not([data-state="current"]) .pages-total dd,
+.progress-pages:not([data-state="current"]) td {
+  color: var(--muted);
+  font-style: italic;
+}
 #offline {
   padding: var(--space);
 }

@@ -20,6 +20,15 @@ test("prepared progress opens for the first time offline and reflects saved edit
   await expect(
     page.getByRole("img", { name: /Daily net growth/ }),
   ).toBeVisible();
+  // Print page counts use bundled PDF code, fonts and workers offline.
+  await expect(page.locator("#progress-pages")).toHaveAttribute(
+    "data-state",
+    "current",
+    { timeout: 120_000 },
+  );
+  await expect(page.locator("#progress-pages tbody tr").last()).toHaveText(
+    /Total\s*1\s*1/,
+  );
   await page.getByRole("link", { name: "Write", exact: true }).click();
   await expect(text).toHaveAttribute("contenteditable", "false");
   await page
