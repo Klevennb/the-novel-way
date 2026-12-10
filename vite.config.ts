@@ -10,6 +10,7 @@ export default defineConfig({
         writing: "writing.html",
         reader: "reader.html",
         print: "print.html",
+        progress: "progress.html",
       },
     },
   },

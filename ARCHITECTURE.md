@@ -229,3 +229,13 @@ resolve semantic identity before selecting a page. Viewer workers, observers
 and layers are released on mode changes and supersession. See
 [ADR 0018](docs/adr/0018-fixed-page-reader.md) for block-level fallback precision
 and offline assets.
+
+## Writing progress (ticket 20)
+
+The progress feature derives counts and daily/per-chapter growth from a
+validated saved book. Its pure projection uses the shared versioned manuscript
+counter and existing edit-time activity, with structural adjustments separated
+from text changes. The read-only page consumes an injected load/clock port;
+app composition wires browser storage and change notifications. Charts have
+complete tabular equivalents, and no derived progress is persisted. See
+[ADR 0019](docs/adr/0019-derived-writing-progress.md).

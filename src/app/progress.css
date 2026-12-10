@@ -1,0 +1,97 @@
+@import "../shared/ui/tokens.css";
+body {
+  margin: 0;
+  font-family: var(--control-font);
+}
+#progress {
+  max-width: 72rem;
+  margin: auto;
+  padding: var(--space);
+}
+#progress header nav {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+#progress a,
+#progress button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0.5rem 0.75rem;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  font: inherit;
+}
+#progress h1,
+#progress h2,
+#progress p,
+#progress th,
+#progress td {
+  overflow-wrap: anywhere;
+}
+#progress dl {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: 0.75rem;
+  font-size: 1.2rem;
+}
+#progress dd {
+  font-weight: bold;
+}
+.progress-table {
+  overflow-x: auto;
+  margin-block: 1.5rem;
+}
+#progress table {
+  border-collapse: collapse;
+  width: 100%;
+}
+#progress caption {
+  text-align: left;
+  font-weight: bold;
+  font-size: 1.25rem;
+  margin-block: 0.5rem;
+}
+#progress th,
+#progress td {
+  text-align: left;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+#progress tbody th {
+  font-weight: normal;
+}
+#progress figure {
+  margin: 1.5rem 0;
+}
+#progress svg {
+  width: 100%;
+  max-height: 54rem;
+}
+#progress svg text {
+  fill: currentColor;
+  font: 13px var(--control-font);
+}
+.growth-positive {
+  fill: var(--accent);
+}
+.growth-negative {
+  fill: var(--muted);
+}
+.growth-zero {
+  stroke: currentColor;
+}
+#offline {
+  padding: var(--space);
+}
+@media (max-width: 40rem) {
+  #progress dl {
+    grid-template-columns: 1fr;
+  }
+  #progress dd {
+    margin: 0 0 1rem;
+  }
+}

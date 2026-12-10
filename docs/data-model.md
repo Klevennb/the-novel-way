@@ -301,3 +301,14 @@ position instead. Full backups, JSON transfers and retained recovery copies
 preserve the hint with reading state; PDF bytes stay ephemeral. Existing
 reading rows need no rewrite or database migration. See
 [ADR 0018](adr/0018-fixed-page-reader.md).
+
+### Derived writing progress (ticket 20)
+
+Progress stores no additional fields. Current words are counted from live
+chapter documents with count algorithm 1. Daily growth sums existing activity
+`after - before` by its captured `date`; writing and chapter-removed/restored
+adjustments are separate subtotals. Daily/per-chapter totals share the same
+operations. Historical labels use captured chapter titles and stable IDs,
+including chapters retained in trash. Restored books and JSON transfers keep
+their recorded history, so opening progress never counts imports as new work.
+See [ADR 0019](adr/0019-derived-writing-progress.md).

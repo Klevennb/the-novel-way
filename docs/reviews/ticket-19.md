@@ -71,3 +71,13 @@ Final spec re-review: **0 findings**.
 
 The full browser command is not reported as green: the Firefox launch issue
 remains unverified in this environment. No tests were removed, disabled or weakened.
+
+## Follow-up verification during ticket 20
+
+The full browser suite subsequently passed **340 tests in Chromium and
+Firefox**. All six fixed-reader journeys now pass in Firefox. Running the
+checks outside the workspace execution restrictions avoids the pre-page
+Firefox crash without changing application code or Firefox's own sandbox.
+See [ticket 20 verification](ticket-20.md). The earlier test results above
+remain the record of that original run; its Firefox launch blocker is now
+resolved.
