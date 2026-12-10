@@ -42,6 +42,17 @@ saved book and compares it in the safety-copy transaction; the existing
 stage/activate baselines and atomic pointer switch do the rest. No storage
 versions change. See [the replacement decision](docs/adr/0013-verified-book-replacement.md).
 
+Ticket 15 adds the JSON book transfer in book schema 8. Picture blocks carry
+either a stored `assetId` or explicit `omitted` source details. The recovery
+feature owns the pure transfer codec (`transfer-codec`), picture omission,
+summary, history reconciliation and `importTransfer` (`book-transfer`), plus
+the "Book transfer" panel. Export reads the same validated snapshot as full
+backups. Import stages through the existing repository: with `expected: null`
+into an empty installation, or through the verified "Start another book"
+handoff over an existing book. The manuscript adapter renders omitted
+pictures distinctly, and the Pictures panel reattaches files without changing
+block identity. See [the JSON transfer decision](docs/adr/0014-json-book-transfer.md).
+
 A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
 
 The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.

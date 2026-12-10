@@ -94,11 +94,23 @@ export interface StageOptions {
   /**
    * The saved book the author verified an external backup of. Staging
    * refuses, before pinning anything, unless the active book still equals it.
+   * `null` admits only an installation with no book at all.
    */
-  expected?: SavedWritingBook;
+  expected?: SavedWritingBook | null;
+}
+/** Staging into an empty installation found that a book now exists. */
+export class ExistingBookError extends Error {
+  constructor() {
+    super(
+      "A book now exists in this browser, so nothing was imported. Reload to open it; importing over a book needs a checked full backup first.",
+    );
+    this.name = "ExistingBookError";
+  }
 }
 export interface BackupRepository {
   snapshot(): Promise<BackupSnapshot | null>;
+  /** Retained recovery copies, without reading any picture files. */
+  history(): Promise<RecoveryRecord[]>;
   stage(snapshot: BackupSnapshot, options?: StageOptions): Promise<string>;
   activate(id: string): Promise<void>;
   candidates(): Promise<RestoreCandidate[]>;

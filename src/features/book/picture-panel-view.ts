@@ -5,6 +5,7 @@ import {
   pictureUploadMarkup,
   type PictureChoice,
 } from "./picture-upload-dialog";
+import { label, omittedKind, placed } from "./picture-panel-text";
 
 /** The editor operations the panel needs; all are undoable edits. */
 export interface PictureEditor {
@@ -40,11 +41,6 @@ const markup = `<h3>Pictures</h3><p class="help">Pictures sit between paragraphs
 <div data-for="picture-placeholder"><label for="placeholder-description">Placeholder description</label><input id="placeholder-description" type="text"></div>
 <button type="button" data-move="-1">Move up</button><button type="button" data-move="1">Move down</button><button type="button" data-replace>Replace picture file…</button><button type="button" data-remove-picture>Remove from chapter</button></div>
 <p data-picture-message aria-live="polite"></p><p data-picture-error role="alert"></p>${pictureUploadMarkup}`;
-
-const label = (block: MediaBlock, index: number) =>
-  block.kind === "picture"
-    ? `Picture ${index + 1}: ${block.caption || (block.decorative ? "decorative" : block.alt)}`
-    : `Placeholder ${index + 1}: ${block.description || "no description"}`;
 
 export function mountPicturePanel(root: HTMLElement, ports: PicturePanelPorts) {
   root.innerHTML = markup;
@@ -120,13 +116,19 @@ export function mountPicturePanel(root: HTMLElement, ports: PicturePanelPorts) {
       control.disabled = !editable;
     if (!block) return;
     part("[data-picture-kind]").textContent =
-      block.kind === "picture"
-        ? "Selected picture"
-        : "Selected placeholder (shown only while writing)";
+      block.kind !== "picture"
+        ? "Selected placeholder (shown only while writing)"
+        : "omitted" in block
+          ? omittedKind(block)
+          : "Selected picture";
     part('[data-for="picture"]').hidden = block.kind !== "picture";
     part('[data-for="picture-placeholder"]').hidden = block.kind === "picture";
     replace.textContent =
-      block.kind === "picture" ? "Replace picture file…" : "Add picture file…";
+      block.kind !== "picture"
+        ? "Add picture file…"
+        : "omitted" in block
+          ? "Reattach picture file…"
+          : "Replace picture file…";
     const draft = pending?.blockId === block.id ? pending : undefined;
     if (block.kind === "picture") {
       alt.value = draft?.alt ?? block.alt;
@@ -241,6 +243,7 @@ export function mountPicturePanel(root: HTMLElement, ports: PicturePanelPorts) {
       return undefined;
     }
     const id = target.blockId ?? ports.newId();
+    const previous = blocks().find((item) => item.id === id);
     const block: PictureBlock = {
       id,
       kind: "picture",
@@ -253,9 +256,7 @@ export function mountPicturePanel(root: HTMLElement, ports: PicturePanelPorts) {
     if (target.mode === "insert") editor.insertMedia(block);
     else editor.replaceMedia(block);
     current = id;
-    report(
-      target.mode === "insert" ? "Picture added." : "Picture file updated.",
-    );
+    report(placed(target.mode, previous, asset));
     render();
     return asset;
   }
@@ -272,7 +273,11 @@ export function mountPicturePanel(root: HTMLElement, ports: PicturePanelPorts) {
     if (!block) return;
     target = { mode: "replace", blockId: block.id, identity: ports.identity() };
     upload.open(
-      block.kind === "picture" ? "Replace picture file" : "Add picture file",
+      block.kind !== "picture"
+        ? "Add picture file"
+        : "omitted" in block
+          ? "Reattach picture file"
+          : "Replace picture file",
       block.kind === "picture"
         ? block
         : { alt: "", decorative: false, caption: "", width: "medium" },

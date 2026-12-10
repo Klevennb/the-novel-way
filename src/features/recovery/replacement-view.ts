@@ -18,6 +18,13 @@ import {
   verifyReplacementBackup,
   type VerifiedReplacement,
 } from "./book-replacement";
+import {
+  describeTransfer,
+  importTransfer,
+  summarizeTransfer,
+  type TransferSummary,
+} from "./book-transfer";
+import type { BookTransfer } from "./transfer-codec";
 
 export interface ReplacementViewPorts {
   repository: BackupRepository;
@@ -34,13 +41,17 @@ export interface ReplacementViewPorts {
     clear(): void;
   };
   newBook(input: StartingBookInput): WritingBook;
+  /** A transferred book replaced the current one. */
+  transferred(summary: TransferSummary): void;
 }
 export interface ReplacementView {
   /** Show or hide the workflow; any earlier verification is discarded. */
   setAvailable(available: boolean): void;
+  /** Replace the current book with a transfer once a backup is checked. */
+  offerTransfer(transfer: BookTransfer): void;
 }
 const SAFE_MESSAGE =
-  /^(Save or download|The saved book|A picture file|The recovery history|Create or restore)/;
+  /^(Save or download|The saved book|A picture file|The recovery history|Create or restore|Recovery identity)/;
 
 export function mountReplacementView(
   root: HTMLElement,
@@ -54,7 +65,7 @@ export function mountReplacementView(
     <div id="replacement-setup" hidden><h3>New book setup</h3>
     <p>You can keep writing in the current book meanwhile. Any change you make now needs a new backup before the new book can start.</p>
     <div data-form></div><button id="replacement-cancel" type="button">Cancel starting another book</button></div></section>
-    <dialog aria-labelledby="replacement-confirm-title"><h2 id="replacement-confirm-title">Start the new book?</h2><p id="replacement-summary"></p>
+    <dialog aria-labelledby="replacement-confirm-title"><h2 id="replacement-confirm-title"></h2><p id="replacement-summary"></p>
     <button id="replacement-keep" autofocus>Keep current book</button><button id="replacement-confirm">Start new book</button></dialog>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
@@ -72,6 +83,14 @@ export function mountReplacementView(
   let busy = false;
   let verified: VerifiedReplacement | undefined;
   let pending: StartingBookInput | undefined;
+  /** A transfer waiting for a checked backup before it may replace the book. */
+  let transfer: BookTransfer | undefined;
+  const confirm = (title: string, summary: string, action: string) => {
+    element("#replacement-confirm-title").textContent = title;
+    element("#replacement-summary").textContent = summary;
+    element("#replacement-confirm").textContent = action;
+    dialog.showModal();
+  };
 
   const discardVerification = () => {
     verified = undefined;
@@ -140,9 +159,11 @@ export function mountReplacementView(
         remember: ports.draft.save,
         create: async (values) => {
           pending = values;
-          element("#replacement-summary").textContent =
-            `“${check.saved.book.title}” will be replaced by the new book “${values.title}”. Its latest saved state stays in your checked backup and is pinned here as a retained recovery copy. Books are never merged.`;
-          dialog.showModal();
+          confirm(
+            "Start the new book?",
+            `“${check.saved.book.title}” will be replaced by the new book “${values.title}”. Its latest saved state stays in your checked backup and is pinned here as a retained recovery copy. Books are never merged.`,
+            "Start new book",
+          );
         },
       },
     );
@@ -181,42 +202,73 @@ export function mountReplacementView(
         error.textContent = check.reason;
         return;
       }
-      message.textContent = `Backup checked: it preserves the latest saved “${check.saved.book.title}” and its pictures. Choose how the new book starts.`;
-      showSetup(check);
+      message.textContent = `Backup checked: it preserves the latest saved “${check.saved.book.title}” and its pictures.${transfer ? "" : " Choose how the new book starts."}`;
+      if (!transfer) return showSetup(check);
+      verified = check;
+      confirm(
+        "Replace with the transferred book?",
+        `“${check.saved.book.title}” will be replaced by the transferred book ${describeTransfer(summarizeTransfer(transfer))} The current book stays in your checked backup and is pinned here as a retained recovery copy. Books are never merged.`,
+        "Import transferred book",
+      );
     });
   });
   element("#replacement-cancel").addEventListener("click", () => {
     discardVerification();
+    transfer = undefined;
     ports.draft.clear();
     message.textContent =
       "Starting another book was canceled. The current book is unchanged.";
     download.focus();
   });
-  element("#replacement-keep").addEventListener("click", () => dialog.close());
+  element("#replacement-keep").addEventListener("click", () => {
+    dialog.close();
+    if (!transfer) return;
+    transfer = undefined;
+    discardVerification();
+    message.textContent =
+      "Importing the transfer was canceled. The current book is unchanged.";
+  });
   dialog.addEventListener("close", () => {
     pending = undefined;
   });
+  /** Run the handoff; a failure keeps verification only if still valid. */
+  const handoff = async (
+    check: VerifiedReplacement,
+    action: () => Promise<void>,
+  ) => {
+    try {
+      await ports.replace(async () => {
+        await action();
+        await ports.restored();
+      });
+    } catch (cause) {
+      if (await stillVerified(check)) throw cause;
+      discardVerification();
+      throw new OutdatedBackupError();
+    }
+    discardVerification();
+  };
   element("#replacement-confirm").addEventListener("click", () => {
     const check = verified;
     const values = pending;
+    const incoming = transfer;
     dialog.close();
-    if (!check || !values) return;
+    if (!check || (!values && !incoming)) return;
     void run(async () => {
-      try {
-        await ports.replace(async () => {
-          await startAnotherBook(
-            ports.repository,
-            check,
-            ports.newBook(values),
-          );
-          await ports.restored();
-        });
-      } catch (cause) {
-        if (await stillVerified(check)) throw cause;
-        discardVerification();
-        throw new OutdatedBackupError();
+      if (incoming) {
+        await handoff(check, () =>
+          importTransfer(ports.repository, incoming, check),
+        );
+        transfer = undefined;
+        const summary = summarizeTransfer(incoming);
+        message.textContent = `Imported “${summary.title}”. The previous book is in your checked backup and in this browser's retained recovery copies.`;
+        ports.transferred(summary);
+        return;
       }
-      discardVerification();
+      if (!values) return;
+      await handoff(check, () =>
+        startAnotherBook(ports.repository, check, ports.newBook(values)),
+      );
       ports.draft.clear();
       message.textContent = `Started “${values.title}”. The previous book is in your checked backup and in this browser's retained recovery copies.`;
     });
@@ -226,7 +278,16 @@ export function mountReplacementView(
     setAvailable(available) {
       if (dialog.open) dialog.close();
       discardVerification();
+      transfer = undefined;
       section.hidden = !available;
+    },
+    offerTransfer(incoming) {
+      if (dialog.open) dialog.close();
+      discardVerification();
+      transfer = incoming;
+      error.textContent = "";
+      message.textContent = `Ready to import “${incoming.active.book.title}” from a JSON transfer. Download a full backup of the current book, then choose that file here so it can be checked.`;
+      download.focus();
     },
   };
 }

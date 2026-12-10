@@ -87,6 +87,14 @@ function renderBlock(block: Block, book: PrintBook) {
         ***
       </Text>
     );
+  // A file omitted by a book transfer prints its caption alone; an
+  // unexpectedly missing stored file still stops printing.
+  if (!("assetId" in block))
+    return block.caption ? (
+      <Text key={block.id} style={styles.caption}>
+        {prose(block.caption)}
+      </Text>
+    ) : null;
   const asset = book.assets.find((asset) => asset.id === block.assetId);
   if (!asset)
     throw new Error("A required picture is missing; print was stopped.");

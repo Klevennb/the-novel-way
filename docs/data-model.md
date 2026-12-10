@@ -4,6 +4,25 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Ticket 15 adds book schema 8 and JSON transfer format 1. A picture block has
+exactly one source: `assetId` (a stored asset) or `omitted: { name, mediaType,
+size, width, height, sha256 }` (a file a transfer left out, with no asset
+reference). Only schema 8 books may contain omitted pictures; schema 1–7
+books normalize to 8 in memory without rewriting storage. Omitted pictures
+keep block identity, caption, alt/decorative and width, so picture notes and
+caption counts are unchanged, and need no assets in full backups. The
+transfer file is UTF-8 JSON `{ format: "the-novel-way-transfer",
+formatVersion: 1, schemaVersion: 8, documentVersion: 1, countVersion: 1,
+exportedAt, mediaPolicy: "omitted", active, recovery }`, bounded to 128 MiB
+and nesting depth 32. Every picture in the active book, its trash and every
+retained copy must be omitted. Import into an empty installation stages with
+`expected: null` (refused if a book appears); import over a book requires a
+verified full backup as in ticket 14. A retained copy that matches a local
+copy apart from picture sources is not re-imported. `BackupRepository` adds
+`history()`. Database version 4, document version 1, word-count version 1 and
+backup format 2 are unchanged; backup manifests declare schema 8 and accept
+1–8. See [ADR 0014](adr/0014-json-book-transfer.md).
+
 Ticket 14 adds no persisted versions. Starting another book stages the new
 template book as an ordinary staged snapshot `{ active: { revision: 0, book },
 recovery: [] }`. Staging takes an optional verified `expected` saved book,
@@ -170,6 +189,10 @@ The backup includes all data required to resume authoring and restore retained h
 Do not silently truncate an oversized package. Explain the capacity failure and leave the original book and incoming file untouched. A future schema is preserved as an import candidate but cannot be partially activated by an older app.
 
 ## JSON transfer file
+
+Implemented in ticket 15 as described in the identity section above. The
+omitted source uses the presence of `omitted` instead of `assetId` rather than
+a nested `source` union.
 
 Provide an additional standalone UTF-8 `.json` file for moving a book between computers without pictures. It is an authoring transfer format, distinct from reader-facing PDF export and the full `.novelway` backup.
 

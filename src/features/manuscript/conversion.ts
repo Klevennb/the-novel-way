@@ -27,6 +27,22 @@ export function toEditor(
   return editorSchema.node("doc", { notes }, blocks);
 }
 
+/**
+ * Canonical fields of an atom block. A picture's unused source attribute is
+ * null in the editor and absent from canonical content.
+ */
+export function atomBlock(node: Node): Record<string, unknown> {
+  const block: Record<string, unknown> = { kind: node.type.name };
+  for (const [key, value] of Object.entries(node.attrs))
+    if (!(
+      node.type.name === "picture" &&
+      (key === "assetId" || key === "omitted") &&
+      value === null
+    ))
+      block[key] = value;
+  return block;
+}
+
 export function fromEditor(document: Node): ManuscriptDocument {
   const blocks: unknown[] = [];
   document.forEach((block) => {
@@ -40,7 +56,7 @@ export function fromEditor(document: Node): ManuscriptDocument {
       );
       blocks.push({ kind: block.type.name, ...block.attrs, runs });
     } else {
-      blocks.push({ kind: block.type.name, ...block.attrs });
+      blocks.push(atomBlock(block));
     }
   });
   return documentSchema.parse({ version: 1, blocks });

@@ -32,7 +32,9 @@ export const editorSchema = new Schema({
       atom: true,
       attrs: {
         id: {},
-        assetId: {},
+        // Exactly one source is set; the other is null in the editor only.
+        assetId: { default: null },
+        omitted: { default: null },
         caption: {},
         alt: {},
         decorative: {},

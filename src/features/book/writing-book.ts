@@ -27,7 +27,7 @@ export interface WritingActivity {
   chapterTitle?: string;
 }
 export interface WritingBook {
-  schemaVersion: 7;
+  schemaVersion: 8;
   countVersion: 1;
   writingPreferences: WritingPreferences;
   id: string;
@@ -88,7 +88,7 @@ export function createWritingBook(
   const createdAt = ports.now();
   reportingDate(createdAt, timeZone);
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     writingPreferences: { ...defaultWritingPreferences },
     countVersion: WORD_COUNT_VERSION,
     id: ports.id(),
@@ -227,14 +227,20 @@ export function picturesDescribed(document: ManuscriptDocument): boolean {
   );
 }
 
-/** Every stored picture the book refers to, in live chapters and trash. */
+/** Live chapters followed by trashed ones: every chapter the book keeps. */
+export function allChapters(book: WritingBook): WritingChapter[] {
+  return [...orderedChapters(book), ...book.trash.map((item) => item.chapter)];
+}
+
+/**
+ * Every stored picture the book refers to, in live chapters and trash.
+ * Pictures omitted by a book transfer refer to no stored file.
+ */
 export function bookAssetIds(book: WritingBook): Set<string> {
   const ids = new Set<string>();
-  for (const chapter of [
-    ...orderedChapters(book),
-    ...book.trash.map((item) => item.chapter),
-  ])
+  for (const chapter of allChapters(book))
     for (const block of chapter.document.blocks)
-      if (block.kind === "picture") ids.add(block.assetId);
+      if (block.kind === "picture" && "assetId" in block)
+        ids.add(block.assetId);
   return ids;
 }

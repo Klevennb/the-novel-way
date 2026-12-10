@@ -263,7 +263,7 @@ test("stored passage anchors must match their chapter text", () => {
   expect(openWritingBook(future).kind).toBe("recovery");
 });
 
-test("schema 5 books normalize to schema 7 keeping preferences and chapter notes", () => {
+test("schema 5 books normalize to the current schema keeping preferences and chapter notes", () => {
   const { session } = fixture();
   session.addNote();
   session.updateWritingPreferences({
@@ -277,7 +277,7 @@ test("schema 5 books normalize to schema 7 keeping preferences and chapter notes
   const original = JSON.stringify(legacy);
   const opened = openWritingBook(legacy);
   if (opened.kind !== "editable") throw new Error("Schema 5 did not open");
-  expect(opened.saved.book.schemaVersion).toBe(7);
+  expect(opened.saved.book.schemaVersion).toBe(8);
   expect(opened.saved.book.writingPreferences.size).toBe(24);
   expect(opened.saved.book.notes).toEqual(session.state.book.notes);
   expect(JSON.stringify(legacy)).toBe(original);

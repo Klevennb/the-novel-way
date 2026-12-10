@@ -17,7 +17,8 @@ body {
 }
 main,
 #backup,
-#replacement {
+#replacement,
+#transfer {
   max-width: 56rem;
   margin: 3rem auto;
   padding: var(--space);
@@ -250,6 +251,10 @@ summary {
   width: 100%;
   height: auto;
 }
+/* A missing or omitted file hides the image box instead of reserving it. */
+#rich-editor .ProseMirror .picture img[hidden] {
+  display: none;
+}
 #rich-editor .ProseMirror figcaption {
   margin-top: calc(var(--space) / 2);
   font-size: 0.9em;
@@ -260,6 +265,11 @@ summary {
   padding: var(--space);
   color: var(--error);
   border: 1px dashed var(--error);
+}
+/* Deliberately omitted by a book transfer: a task, not a failure. */
+#rich-editor .picture-omitted {
+  padding: var(--space);
+  border: 1px dotted currentColor;
 }
 /* Editor-only marker; reader and print projections omit placeholders. */
 #rich-editor .ProseMirror .picture-placeholder {
