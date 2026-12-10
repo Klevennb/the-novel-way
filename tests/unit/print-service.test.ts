@@ -8,13 +8,13 @@ import {
 import type { PrintArtifact } from "../../src/features/print/artifact";
 import type { PrintInput } from "../../src/features/print/print-input";
 import { defaultPrintLayout } from "../../src/features/print/print-layout";
+import { ContentsNotSettledError } from "../../src/features/print/print-passes";
 
 const MADE = "2026-12-10T09:30:00.000Z";
 const input = (title: string): PrintInput => ({
   manuscript: { title, chapters: [{ id: "c1", title: "One", blocks: [] }] },
   pictures: [],
   layout: defaultPrintLayout,
-  frontMatter: { titlePage: false, contents: false },
 });
 const artifact = (key: string): PrintArtifact => ({
   key,
@@ -190,6 +190,22 @@ describe("print service", () => {
     await settle();
     expect(service.snapshot().activity).toMatchObject({ kind: "failed" });
     expect(service.snapshot().current).toBeUndefined();
+  });
+
+  test("shows contents that never settled as an actionable failure", async () => {
+    const { service, runs, ask } = harness();
+    ask("k1", 1);
+    runs[0]?.reject(new ContentsNotSettledError(3));
+    await settle();
+    expect(service.snapshot()).toMatchObject({
+      activity: {
+        kind: "failed",
+        message: expect.stringContaining(
+          "turn off “Contents” under Front matter",
+        ),
+      },
+      current: undefined,
+    });
   });
 
   test("explains failures without a message and unavailable books", async () => {

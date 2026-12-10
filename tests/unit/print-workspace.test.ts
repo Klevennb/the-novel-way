@@ -196,6 +196,30 @@ describe("print workspace", () => {
     await settle();
   });
 
+  test("each front-matter choice asks for a new PDF and leaves the book alone", async () => {
+    const { workspace, saves, generated } = harness();
+    const before = JSON.stringify(richBook(LIVE, CUT));
+    await workspace.refresh(0);
+    await settle();
+    const choices = [
+      { titlePage: true, contents: false },
+      { titlePage: true, contents: true },
+      { titlePage: false, contents: true },
+      { titlePage: false, contents: false },
+    ];
+    for (const frontMatter of choices) {
+      await workspace.setLayout({ ...defaultPrintLayout, frontMatter });
+      await settle();
+    }
+    expect(saves.map((layout) => layout.frontMatter)).toEqual(choices);
+    expect(
+      generated.map(
+        (layout) => (JSON.parse(layout) as PrintLayout).frontMatter,
+      ),
+    ).toEqual([{ titlePage: false, contents: false }, ...choices]);
+    expect(JSON.stringify(richBook(LIVE, CUT))).toBe(before);
+  });
+
   test("ignores layout changes until a book is open", async () => {
     const { workspace, saves } = harness(null);
     await workspace.refresh(0);

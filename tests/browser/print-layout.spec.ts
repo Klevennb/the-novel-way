@@ -8,7 +8,10 @@ test("a paragraph crossing a page boundary retains every word and avoids single-
     const fixture = await window.experiments.printFixture(0);
     const artifact = await window.experiments.generatePdf({
       ...fixture,
-      frontMatter: { titlePage: false, contents: false },
+      layout: {
+        ...fixture.layout,
+        frontMatter: { titlePage: false, contents: false },
+      },
       pictures: [],
       manuscript: {
         title: fixture.manuscript.title,

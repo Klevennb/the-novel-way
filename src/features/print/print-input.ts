@@ -11,7 +11,7 @@ import {
  * Bump when rendering changes what a given input prints, so artifacts made
  * by an earlier renderer are never mistaken for current ones.
  */
-export const PRINT_RENDERER_VERSION = 1;
+export const PRINT_RENDERER_VERSION = 2;
 /** The bundled print fonts; a unit test keeps this in step with packages. */
 export const PRINT_FONT_VERSION = "noto-serif@5.3.0+noto-sans@5.3.1";
 
@@ -27,14 +27,6 @@ export const printPictureSchema = z.strictObject({
 });
 export type PrintPicture = z.infer<typeof printPictureSchema>;
 
-export const frontMatterSchema = z.strictObject({
-  titlePage: z.boolean(),
-  contents: z.boolean(),
-});
-export type FrontMatter = z.infer<typeof frontMatterSchema>;
-/** Ticket 18 makes front matter configurable; until then none is printed. */
-export const noFrontMatter: FrontMatter = { titlePage: false, contents: false };
-
 /**
  * Everything one PDF is made from, and nothing else. It is immutable once
  * built: the renderer receives a validated copy.
@@ -43,8 +35,8 @@ export const printInputSchema = z
   .strictObject({
     manuscript: printManuscriptSchema,
     pictures: z.array(printPictureSchema),
+    /** Includes the front-matter choices. */
     layout: printLayoutSchema,
-    frontMatter: frontMatterSchema,
   })
   .superRefine((input, context) => {
     const supplied = new Set(input.pictures.map((picture) => picture.id));
@@ -80,7 +72,6 @@ export function buildPrintInput(
   manuscript: PrintManuscript,
   pictures: ReadonlyMap<string, PrintPicture>,
   layout: PrintInput["layout"],
-  frontMatter: FrontMatter,
 ): PrintInput {
   const used: PrintPicture[] = [];
   for (const chapter of manuscript.chapters)
@@ -94,7 +85,6 @@ export function buildPrintInput(
     manuscript,
     pictures: used,
     layout,
-    frontMatter,
   });
 }
 
@@ -108,7 +98,6 @@ export async function printKey(input: PrintInput): Promise<string> {
     renderer: PRINT_RENDERER_VERSION,
     fonts: PRINT_FONT_VERSION,
     layout: input.layout,
-    frontMatter: input.frontMatter,
     manuscript: input.manuscript,
     pictures: input.pictures.map(
       ({ id, mediaType, width, height, sha256 }) => ({

@@ -27,6 +27,21 @@ export const printFontLabels = { serif: "Noto Serif", sans: "Noto Sans" };
 export type PrintFont = keyof typeof printFontLabels;
 
 const percent = z.number().int().min(20).max(100);
+
+/**
+ * Optional pages printed before the first chapter. Each is chosen on its own;
+ * both are generated from the book's title and chapters, never stored text.
+ */
+export const frontMatterSchema = z.strictObject({
+  titlePage: z.boolean(),
+  contents: z.boolean(),
+});
+export type FrontMatter = z.infer<typeof frontMatterSchema>;
+export const noFrontMatter = (): FrontMatter => ({
+  titlePage: false,
+  contents: false,
+});
+
 /**
  * The print layout: the physical presentation of the manuscript. It is
  * separate from writing and reading settings and never changes manuscript
@@ -54,6 +69,11 @@ export const printLayoutSchema = z.strictObject({
       (widths) => widths.small <= widths.medium,
       "Small pictures cannot be wider than medium ones.",
     ),
+  /**
+   * Layouts stored before front matter was offered have no flags; they read
+   * as printing none, which is what they printed.
+   */
+  frontMatter: frontMatterSchema.default(noFrontMatter),
 });
 export type PrintLayout = z.infer<typeof printLayoutSchema>;
 
@@ -72,10 +92,12 @@ export const defaultPrintLayout: PrintLayout = {
   indent: 1.5,
   paragraphSpacing: 0,
   pictureWidths: { small: 35, medium: 65 },
+  frontMatter: noFrontMatter(),
 };
 export const copyPrintLayout = (layout: PrintLayout): PrintLayout => ({
   ...layout,
   pictureWidths: { ...layout.pictureWidths },
+  frontMatter: { ...layout.frontMatter },
 });
 
 /** The page number sits in the bottom margin in a box of fixed height. */

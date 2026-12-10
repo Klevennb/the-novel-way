@@ -4,12 +4,15 @@
  * `index.ts` to generate PDFs.
  */
 export {
+  frontMatterSchema,
+  noFrontMatter,
   copyPrintLayout,
   defaultPrintLayout,
   openPrintLayout,
   printLayoutSchema,
 } from "./print-layout";
 export type {
+  FrontMatter,
   OpenedPrintLayout,
   PrintLayout,
   PrintLayoutStore,

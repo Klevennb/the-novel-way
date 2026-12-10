@@ -138,7 +138,6 @@ test("the print projection and generated PDF exclude private titles, bodies and 
       printManuscript,
       buildPrintInput,
       defaultPrintLayout,
-      noFrontMatter,
     }: typeof import("../../src/features/print") = await import(printPath);
     const repo = new BrowserWritingRepository();
     const opened = openWritingBook(await repo.load());
@@ -148,7 +147,7 @@ test("the print projection and generated PDF exclude private titles, bodies and 
     const manuscript = printManuscript(opened.saved.book);
     if (!manuscript) throw new Error("Nothing to print");
     const artifact = await generatePdf(
-      buildPrintInput(manuscript, new Map(), defaultPrintLayout, noFrontMatter),
+      buildPrintInput(manuscript, new Map(), defaultPrintLayout),
       { diagnostics: true },
     );
     const pdf = await openPdf(artifact.bytes);

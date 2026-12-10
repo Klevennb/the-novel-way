@@ -55,12 +55,39 @@ describe("print layout", () => {
       { ...defaultPrintLayout, pictureWidths: { small: 30.5, medium: 60 } },
       { ...defaultPrintLayout, pictureWidths: { small: 70, medium: 60 } },
       { ...defaultPrintLayout, titlePage: true },
+      { ...defaultPrintLayout, frontMatter: { titlePage: true } },
+      {
+        ...defaultPrintLayout,
+        frontMatter: { titlePage: true, contents: "yes" },
+      },
+      {
+        ...defaultPrintLayout,
+        frontMatter: { titlePage: true, contents: true, dedication: true },
+      },
     ];
     for (const layout of invalid)
       expect(printLayoutSchema.safeParse(layout).success).toBe(false);
     expect(printLayoutSchema.parse(defaultPrintLayout)).toEqual(
       defaultPrintLayout,
     );
+  });
+
+  test("offers no front matter by default and reads earlier layouts as none", () => {
+    expect(defaultPrintLayout.frontMatter).toEqual({
+      titlePage: false,
+      contents: false,
+    });
+    // A layout stored before front matter was offered.
+    const { frontMatter, ...earlier } = defaultPrintLayout;
+    void frontMatter;
+    const opened = openPrintLayout({ ...earlier, trim: "a5" });
+    expect(opened).toEqual({
+      kind: "stored",
+      layout: { ...defaultPrintLayout, trim: "a5" },
+    });
+    const again = openPrintLayout(earlier);
+    again.layout.frontMatter.titlePage = true;
+    expect(openPrintLayout(earlier).layout.frontMatter.titlePage).toBe(false);
   });
 
   test("keeps the page number inside the bottom margin on every page size", () => {
@@ -122,7 +149,17 @@ describe("print layout", () => {
       kind: "unreadable",
       layout: defaultPrintLayout,
     });
+    const withFront: PrintLayout = {
+      ...defaultPrintLayout,
+      frontMatter: { titlePage: true, contents: true },
+    };
+    expect(openPrintLayout(withFront)).toEqual({
+      kind: "stored",
+      layout: withFront,
+    });
     const copy = copyPrintLayout(defaultPrintLayout);
+    copy.frontMatter.contents = true;
+    expect(defaultPrintLayout.frontMatter.contents).toBe(false);
     copy.pictureWidths.small = 20;
     expect(defaultPrintLayout.pictureWidths.small).toBe(35);
     const opened = openPrintLayout(null);

@@ -45,7 +45,10 @@ test("fixed page numbers remain finite through a long chapter", async ({
       ...fixture,
       manuscript: { ...fixture.manuscript, chapters: [chapter] },
       pictures: [],
-      frontMatter: { titlePage: false, contents: false },
+      layout: {
+        ...fixture.layout,
+        frontMatter: { titlePage: false, contents: false },
+      },
     });
     const reader = await window.experiments.openPdf(artifact.bytes);
     try {

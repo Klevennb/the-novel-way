@@ -79,6 +79,14 @@ contract without the renderer, so recovery (backup format 4, transfer format
 3) and platform adapters do not bundle PDF code. See [the print
 decision](docs/adr/0016-print-layout-and-pdf-artifacts.md).
 
+Ticket 18 adds optional front matter. The layout's `frontMatter` flags choose
+a title page and a generated contents; `render-front-matter.tsx` draws them
+from the same print manuscript. `settlePages` (pure, in `print-passes.ts`)
+repeats layout until the contents' printed numbers equal the chapter
+destinations measured from the PDF, within three passes, and
+`checkFrontMatter` checks the settled page count. See [the front matter
+decision](docs/adr/0017-optional-front-matter.md).
+
 A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
 
 The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.

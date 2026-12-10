@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import {
   buildPrintInput,
   MissingPrintPictureError,
-  noFrontMatter,
   printInputSchema,
   printKey,
   PRINT_FONT_VERSION,
@@ -44,7 +43,6 @@ const input = (overrides: Partial<PrintInput> = {}): PrintInput =>
     overrides.manuscript ?? manuscript(),
     new Map([[LIVE, overrides.pictures?.[0] ?? picture()]]),
     overrides.layout ?? defaultPrintLayout,
-    overrides.frontMatter ?? noFrontMatter,
   );
 
 describe("printable manuscript", () => {
@@ -195,20 +193,10 @@ describe("printable manuscript", () => {
 describe("print input and key", () => {
   test("requires every printed picture and carries only those", () => {
     expect(() =>
-      buildPrintInput(
-        manuscript(),
-        new Map(),
-        defaultPrintLayout,
-        noFrontMatter,
-      ),
+      buildPrintInput(manuscript(), new Map(), defaultPrintLayout),
     ).toThrow(MissingPrintPictureError);
     try {
-      buildPrintInput(
-        manuscript(),
-        new Map(),
-        defaultPrintLayout,
-        noFrontMatter,
-      );
+      buildPrintInput(manuscript(), new Map(), defaultPrintLayout);
     } catch (error) {
       expect(String(error)).toContain("“Arrival”");
     }
@@ -219,7 +207,6 @@ describe("print input and key", () => {
         [CUT, picture(CUT)],
       ]),
       defaultPrintLayout,
-      noFrontMatter,
     );
     expect(built.pictures.map((item) => item.id)).toEqual([LIVE]);
   });
@@ -255,7 +242,18 @@ describe("print input and key", () => {
           pictureWidths: { small: 30, medium: 65 },
         },
       }),
-      input({ frontMatter: { titlePage: true, contents: false } }),
+      input({
+        layout: {
+          ...defaultPrintLayout,
+          frontMatter: { titlePage: true, contents: false },
+        },
+      }),
+      input({
+        layout: {
+          ...defaultPrintLayout,
+          frontMatter: { titlePage: false, contents: true },
+        },
+      }),
       input({ pictures: [picture(LIVE, "b")] }),
       input({ pictures: [{ ...picture(), width: 41 }] }),
     ];

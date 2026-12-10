@@ -4,6 +4,14 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Ticket 18 adds `frontMatter: { titlePage: boolean, contents: boolean }` to
+the stored print layout, defaulting to neither. A layout without it (stored,
+backed up or transferred before ticket 18) reads as no front matter, so the
+database version, backup format 4 and transfer format 3 are unchanged; an
+app from ticket 17 refuses a package whose layout has the field. The print
+renderer version in every print key is now 2. See
+[ADR 0017](adr/0017-optional-front-matter.md).
+
 Ticket 17 adds database version 6, backup format 4 and JSON transfer format 3.
 The additive `print` store holds `{ id: bookId, payload }` outside every book
 snapshot, where `payload` is the print layout: `{ trim: "5x8" | "5.25x8" |
@@ -11,7 +19,8 @@ snapshot, where `payload` is the print layout: `{ trim: "5x8" | "5.25x8" |
 lineHeight: 1–2, marginVertical: 0.5–1.5, marginHorizontal: 0.5–1.5, indent:
 0–3, paragraphSpacing: 0–2, pictureWidths: { small, medium } }` (points,
 inches and em; picture widths are integer percentages 20–100 with small ≤
-medium). Defaults are 6x9/serif/11/1.35/0.75/0.75/1.5/0/{35, 65}. Unreadable
+medium, frontMatter }`). Defaults are
+6x9/serif/11/1.35/0.75/0.75/1.5/0/{35, 65}/no front matter. Unreadable
 stored layout opens as the default and is never treated as valid. Full
 backups carry the active book's layout as a hashed `print.json`; a package
 with one is format 4 (which may also hold `reading.json`), otherwise format 3
