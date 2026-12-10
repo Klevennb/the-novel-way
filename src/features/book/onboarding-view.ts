@@ -9,7 +9,7 @@ export type OnboardingPorts = StartingBookFormPorts;
 export function mountOnboardingView(root: HTMLElement, ports: OnboardingPorts) {
   root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>Begin your book</h1></header>
     <section><p>Your book lives in this browser on this device. Clearing browser data can remove it. Download full book backups regularly and keep them somewhere safe. There is no online copy.</p>
-    <p>Already have a book? Use Choose full backup below to preview and restore a .novelway file.</p></section>`;
+    <p>Already have a book? Use Choose full backup below to preview and restore a .novelway file, or Import JSON to continue a book transfer from another computer (pictures not included).</p></section>`;
   const section = root.querySelector("section");
   if (!section) throw new Error("Missing onboarding section.");
   mountStartingBookForm(

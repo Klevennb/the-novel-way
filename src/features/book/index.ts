@@ -12,6 +12,7 @@ export {
   reportingDate,
   manuscriptProjection,
   orderedChapters,
+  allChapters,
   bookAssetIds,
   picturesDescribed,
 } from "./writing-book";

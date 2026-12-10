@@ -5,6 +5,7 @@ import {
   recoveryRecordSchema,
   snapshotAssetIds,
   MAX_RECOVERY_RECORDS,
+  ExistingBookError,
   OutdatedBackupError,
   sameSavedBook,
   type BackupRepository,
@@ -69,6 +70,11 @@ export class BrowserBackupRepository implements BackupRepository {
       unique.set(record.id, record);
     }
     return [...unique.values()];
+  }
+  async history() {
+    return this.db.transaction("r", this.db.recovery, this.db.stages, () =>
+      this.retained(),
+    );
   }
   /**
    * The active book, all retained history and every picture any of them
@@ -142,6 +148,10 @@ export class BrowserBackupRepository implements BackupRepository {
       this.db.tables,
       async () => {
         const raw = await this.db.readActive();
+        // An import into an empty installation must not replace a book that
+        // another tab created meanwhile, even an unreadable one.
+        if (options.expected === null && raw !== null)
+          throw new ExistingBookError();
         const saved = raw === null ? null : savedWritingBookSchema.parse(raw);
         // Replacement is authorized only for the revision the author verified
         // an external backup of; later edits need renewed preservation.

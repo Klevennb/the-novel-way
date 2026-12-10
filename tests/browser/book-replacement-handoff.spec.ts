@@ -79,6 +79,7 @@ async function runHandoff(scenario: Scenario) {
     scenario.point === "before-activation"
       ? {
           snapshot: () => faulty.snapshot(),
+          history: () => faulty.history(),
           candidates: () => faulty.candidates(),
           activate: (id) => faulty.activate(id),
           stage: async (snapshot, options) => {

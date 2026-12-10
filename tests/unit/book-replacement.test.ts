@@ -153,6 +153,7 @@ class RecordingRepository implements BackupRepository {
   staged?: { snapshot: BackupSnapshot; options?: StageOptions };
   failStage?: Error;
   snapshot = () => Promise.resolve(null);
+  history = () => Promise.resolve([]);
   candidates = () => Promise.resolve([]);
   stage(snapshot: BackupSnapshot, options?: StageOptions) {
     this.calls.push("stage");

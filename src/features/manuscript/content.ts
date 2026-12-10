@@ -1,8 +1,11 @@
 // Public editor-independent content contract for domain consumers.
 export type {
+  AvailablePicture,
   Block,
   ManuscriptDocument,
   MediaBlock,
+  OmittedPicture,
+  OmittedPictureSource,
   PictureBlock,
   PlaceholderBlock,
   TextRun,
@@ -13,7 +16,8 @@ export type {
   Position,
   RangeAnchor,
 } from "./notes";
-export { documentSchema } from "./validation";
+export { documentSchema, omittedPictureSourceSchema } from "./validation";
+export { isOmittedPicture } from "./document";
 export { countWords, WORD_COUNT_VERSION } from "./word-count";
 export { passageContextSchema } from "./notes";
 export { excerptOf, resolvePassage } from "./passage-text";

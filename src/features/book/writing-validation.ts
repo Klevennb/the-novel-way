@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { documentSchema, countWords } from "../manuscript/content";
+import {
+  documentSchema,
+  countWords,
+  isOmittedPicture,
+  type ManuscriptDocument,
+} from "../manuscript/content";
 import {
   reportingDate,
   orderedChapters,
@@ -117,10 +122,30 @@ const passageBookSchema = preferencesBookSchema.extend({
   schemaVersion: z.literal(6),
   notes: passageBookNotesSchema,
 });
-const currentBookSchema = preferencesBookSchema.extend({
+const pictureBookSchema = preferencesBookSchema.extend({
   schemaVersion: z.literal(7),
   notes: bookNotesSchema,
 });
+/** Schema 8 adds pictures whose files a book transfer omitted. */
+const currentBookSchema = pictureBookSchema.extend({
+  schemaVersion: z.literal(8),
+});
+interface ChapterDocuments {
+  chapter: { document: ManuscriptDocument } | null;
+  remainingChapters?: { document: ManuscriptDocument }[];
+  trash?: { chapter: { document: ManuscriptDocument } }[];
+}
+/** Omitted picture sources did not exist before schema 8. */
+function hasOmittedPicture(book: ChapterDocuments): boolean {
+  const chapters = [
+    book.chapter,
+    ...(book.remainingChapters ?? []),
+    ...(book.trash ?? []).map((item) => item.chapter),
+  ];
+  return chapters.some((chapter) =>
+    chapter?.document.blocks.some(isOmittedPicture),
+  );
+}
 export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .strictObject({
     revision: count,
@@ -131,17 +156,22 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       organizationBookSchema,
       preferencesBookSchema,
       passageBookSchema,
+      pictureBookSchema,
       currentBookSchema,
     ]),
   })
+  .refine(
+    ({ book }) => book.schemaVersion === 8 || !hasOmittedPicture(book),
+    "Omitted pictures require book schema 8.",
+  )
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 7
+      book.schemaVersion === 8
         ? book
         : {
             ...book,
-            schemaVersion: 7 as const,
+            schemaVersion: 8 as const,
             notes: book.schemaVersion === 1 ? [] : book.notes,
             author: "author" in book ? book.author : "",
             remainingChapters:

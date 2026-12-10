@@ -62,6 +62,8 @@ export default ts.config(
       "src/features/recovery/backup-model.ts",
       "src/features/recovery/backup-codec.ts",
       "src/features/recovery/backup-archive.ts",
+      "src/features/recovery/book-transfer.ts",
+      "src/features/recovery/transfer-codec.ts",
       "src/features/manuscript/word-count.ts",
       "src/features/notes/chapter-notes.ts",
       "src/features/notes/passage-notes.ts",

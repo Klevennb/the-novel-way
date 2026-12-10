@@ -32,6 +32,8 @@ The PDF experiments include 50,000- and 150,000-word sample books, long titles, 
 
 Unfinished onboarding resumes after a reload in the same tab. It is temporary setup, not a saved book or backup. Existing books reopen directly. To start another book, use **Start another book**: download a backup of the current book, then choose that downloaded file so it can be checked. Only a full backup holding the latest saved writing and every picture is accepted. You can keep writing while choosing the new book's template and details, but any change made after the check needs a new backup. Confirming pins the current book as a retained recovery copy and switches to the new book; nothing is merged, and any failure leaves the current book active. Fresh installations can restore a full backup without creating a template book first.
 
+To continue a book on another computer without its picture files, use **Book transfer** (pictures not included): **Export JSON** downloads a `.json` file holding chapters, formatting, notes, writing history, goal, preferences, trash and retained recovery copies. Each picture keeps its place, caption, description and notes, but not its file. On a fresh installation choose **Import JSON** to preview and import it. Over an existing book, importing continues in **Start another book** and requires a checked full backup first. Imported writing history is not counted as new writing. Pictures show as "not included" until you select each one and choose **Reattach picture file…** in the Pictures panel. A JSON transfer is not a backup: keep full backups for picture files.
+
 ### Where the application is headed
 
 The planned writing experience brings together:

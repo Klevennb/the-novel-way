@@ -7,6 +7,7 @@ import {
 import type { MediaBlock } from "./document";
 import { editorSchema } from "./editor-schema";
 import { documentSchema } from "./validation";
+import { atomBlock } from "./conversion";
 
 const MEDIA_KINDS = new Set(["picture", "picture-placeholder"]);
 
@@ -19,7 +20,7 @@ function canonical(nodes: Node[]): MediaBlock[] {
   return documentSchema
     .parse({
       version: 1,
-      blocks: nodes.map((node) => ({ kind: node.type.name, ...node.attrs })),
+      blocks: nodes.map(atomBlock),
     })
     .blocks.filter(
       (block): block is MediaBlock =>
@@ -32,6 +33,7 @@ function editorNode(block: MediaBlock): Node {
   if (parsed?.kind !== "picture" && parsed?.kind !== "picture-placeholder")
     throw new Error("Only pictures and placeholders can be placed here.");
   const { kind, ...attrs } = parsed;
+  // Defaults clear the source a filled or reattached picture no longer has.
   return editorSchema.node(kind, attrs);
 }
 

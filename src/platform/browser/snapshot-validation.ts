@@ -33,7 +33,8 @@ export function validateSnapshot(raw: unknown): BookSnapshot {
   for (const block of snapshot.document.blocks) {
     if (
       block.kind === "picture" &&
-      !snapshot.assets.some((asset) => asset.id === block.assetId)
+      (!("assetId" in block) ||
+        !snapshot.assets.some((asset) => asset.id === block.assetId))
     )
       throw new Error("A picture asset is missing.");
   }

@@ -3,9 +3,12 @@ import { notesSchema, trackedAnchorsSchema, type NoteAnchor } from "./notes";
 import { EditorSession } from "./session";
 
 export type {
+  AvailablePicture,
   Block,
   ManuscriptDocument,
   MediaBlock,
+  OmittedPicture,
+  OmittedPictureSource,
   PictureBlock,
   PlaceholderBlock,
   TextRun,
@@ -21,7 +24,8 @@ export type {
 export type { PictureSource } from "./picture-view";
 export type { EditorCommand } from "./commands";
 export type { EditorSession } from "./session";
-export { documentSchema } from "./validation";
+export { documentSchema, omittedPictureSourceSchema } from "./validation";
+export { isOmittedPicture } from "./document";
 export { notesSchema, noteAnchorSchema, trackedAnchorsSchema } from "./notes";
 export { countWords, WORD_COUNT_VERSION } from "./word-count";
 

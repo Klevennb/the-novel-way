@@ -16,7 +16,12 @@ import { downloadRecovery } from "../platform/browser/recovery-download";
 import { BrowserBackupRepository } from "../platform/browser/backup-repository";
 import { downloadBackup } from "../platform/browser/backup-download";
 import { BrowserPictureLibrary } from "../platform/browser/picture-library";
-import { mountBackupView, mountReplacementView } from "../features/recovery";
+import {
+  mountBackupView,
+  mountReplacementView,
+  mountTransferView,
+} from "../features/recovery";
+import { downloadTransfer } from "../platform/browser/transfer-download";
 import type { WritingView } from "../features/book";
 import "./writing.css";
 import { mountOffline } from "./offline";
@@ -71,6 +76,7 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
 async function start(root: HTMLElement): Promise<void> {
   // Starting another book is offered only while a writable book is open.
   replacement.setAvailable(false);
+  transfer.setBookOpen(false);
   try {
     const opened = openWritingBook(await repository.load());
     if (opened.kind === "empty") {
@@ -94,6 +100,7 @@ async function start(root: HTMLElement): Promise<void> {
     } else {
       await openWorkspace(root);
       replacement.setAvailable(true);
+      transfer.setBookOpen(true);
     }
   } catch {
     root.innerHTML = `<h1>Could not open your book</h1><p role="alert">Browser storage is unavailable. Your stored data has not been replaced. Check browser storage permissions and reload to retry.</p><button>Retry opening</button>`;
@@ -164,5 +171,17 @@ const replacement = mountReplacementView(mountRequired("#replacement"), {
     clear: () => clearOnboardingDraft(REPLACEMENT_DRAFT_KEY),
   },
   newBook: (input) => createStartingBook(input, timeZone(), ports),
+  transferred: (summary) => transfer.showImported(summary),
+});
+const transfer = mountTransferView(mountRequired("#transfer"), {
+  repository: new BrowserBackupRepository(),
+  download: downloadTransfer,
+  prepare: prepareBackup,
+  now: ports.now,
+  replace: guardedReplacement(
+    "Save or download your unsaved draft before importing a book transfer. Your draft remains available in the editor.",
+  ),
+  restored: reopen,
+  replaceBook: (incoming) => replacement.offerTransfer(incoming),
 });
 void start(root);
