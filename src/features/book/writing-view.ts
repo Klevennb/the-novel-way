@@ -9,6 +9,7 @@ import { mountChapterNotesView } from "../notes";
 import { mountChapterOrganizationView } from "./chapter-organization-view";
 import { mountBookDetailsView } from "./book-details-view";
 import type { PictureLibrary } from "../media";
+import { mountIdeaBoardView } from "../brainstorming";
 
 export interface WritingDownloads {
   download(text: string): void;
@@ -31,7 +32,7 @@ export function mountWritingView(
     session.hasActiveChapter ? session.activeChapter : undefined;
   root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/">Open experiments</a> <a href="/reader.html">Read book</a> <a href="/print.html">Print and PDF</a> <a href="/progress.html">Writing progress</a></nav></header>
     <section aria-label="Writing controls"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button><button id="release">Release editing control</button><button id="refresh">Check for changes</button><button id="download">Download recovery copy</button><button id="download-saved" hidden>Download saved version</button></section>
-    <section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
+    <section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><section id="idea-board" aria-label="Idea board"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
     <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
     <section id="conflict" hidden aria-labelledby="conflict-title"><h2 id="conflict-title" tabindex="-1">Your draft needs recovery</h2><p>The saved version and your draft are separate. Download your draft before continuing with the saved version.</p><label for="draft-copy">Your unsaved draft</label><textarea id="draft-copy" readonly></textarea><label for="committed-copy">Committed chapter</label><textarea id="committed-copy" readonly></textarea><button id="use-saved">Download draft and use saved version</button><p id="conflict-message" aria-live="polite"></p></section>
     <p class="help">Writing is stored in this browser on this device. Keep recovery copies. Browser warnings cannot protect against every crash or shutdown.</p>`;
@@ -127,6 +128,29 @@ export function mountWritingView(
       draftChanged: () => refresh(),
     },
   );
+  const board = mountIdeaBoardView(element("#idea-board"), {
+    read: () => {
+      const { book, access, conflict, status, error } = session.state;
+      return {
+        bookId: book.id,
+        board: book.ideaBoard,
+        chapters: orderedChapters(book).map(({ id, title }) => ({ id, title })),
+        removedChapters: book.trash.map(({ chapter }) => ({
+          id: chapter.id,
+          title: chapter.title,
+        })),
+        editable: access === "editable" && !conflict,
+        status,
+        error,
+      };
+    },
+    run: (command) => session.changeIdeaBoard(command),
+    scheduleSave,
+    retry: () => {
+      void session.flush();
+    },
+    draftChanged: () => refresh(),
+  });
   const details = mountBookDetailsView(element("#book-details"), session, {
     scheduleSave,
     canSwitch: () =>
@@ -144,6 +168,7 @@ export function mountWritingView(
       notes.hasUnsafeWork() ||
       details.hasUnsafeWork() ||
       organization.hasUnsafeWork() ||
+      board.hasUnsafeWork() ||
       session.state.status !== "saved" ||
       !!session.state.conflict);
   const recover = () =>
@@ -153,7 +178,8 @@ export function mountWritingView(
         !richEditor?.hasUnsafeWork() &&
         !notes.hasUnsafeWork() &&
         !details.hasUnsafeWork() &&
-        !organization.hasUnsafeWork()
+        !organization.hasUnsafeWork() &&
+        !board.hasUnsafeWork()
         ? session.recoveryDownload()
         : JSON.stringify(
             {
@@ -181,6 +207,9 @@ export function mountWritingView(
                 : {}),
               ...(details.hasUnsafeWork()
                 ? { unprocessedMetadata: details.recoveryDraft() }
+                : {}),
+              ...(board.hasUnsafeWork()
+                ? { unprocessedIdeaBoard: board.recoveryDraft() }
                 : {}),
             },
             null,
@@ -217,6 +246,7 @@ export function mountWritingView(
     details.render();
     organization.render();
     notes.render();
+    board.render();
     const state = session.state;
     element<HTMLElement>("h1").textContent = state.book.title;
     if (!draftTargetMatches()) {
@@ -416,6 +446,7 @@ export function mountWritingView(
     dispose: () => {
       clearTimeout(timer);
       unsubscribe();
+      board.dispose();
       richEditor?.dispose();
     },
   };

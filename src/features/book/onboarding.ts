@@ -36,6 +36,8 @@ export function isNewWritingBook(book: WritingBook): boolean {
   return (
     !book.activity.length &&
     !book.trash.length &&
+    !book.ideaBoard.cards.length &&
+    !book.ideaBoard.cardTrash.length &&
     orderedChapters(book).every((chapter) =>
       chapter.document.blocks.every(
         (block) => block.kind === "paragraph" && !block.runs.length,

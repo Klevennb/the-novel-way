@@ -383,6 +383,7 @@ test("legacy normalization has a stable representation for staged restore baseli
     "goal",
     "trash",
     "writingPreferences",
+    "ideaBoard",
   ])
     Reflect.deleteProperty(legacy.book, key);
   const once = savedWritingBookSchema.parse(legacy);

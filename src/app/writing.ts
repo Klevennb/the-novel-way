@@ -24,6 +24,7 @@ import {
 import { downloadTransfer } from "../platform/browser/transfer-download";
 import type { WritingView } from "../features/book";
 import "./writing.css";
+import "./idea-board.css";
 import { mountOffline } from "./offline";
 import {
   loadOnboardingDraft,

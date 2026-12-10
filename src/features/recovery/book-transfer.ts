@@ -16,6 +16,7 @@ import {
   bookTransferSchema,
   TRANSFER_FORMAT,
   TRANSFER_FORMAT_VERSION,
+  TRANSFER_SCHEMA_VERSION,
   type BookTransfer,
 } from "./transfer-codec";
 
@@ -89,7 +90,7 @@ export function createTransfer(
   return bookTransferSchema.parse({
     format: TRANSFER_FORMAT,
     formatVersion: TRANSFER_FORMAT_VERSION,
-    schemaVersion: 8,
+    schemaVersion: TRANSFER_SCHEMA_VERSION,
     documentVersion: 1,
     countVersion: 1,
     exportedAt,
