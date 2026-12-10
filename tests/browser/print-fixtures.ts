@@ -11,6 +11,8 @@ export interface PdfPage {
   items: { str: string; x: number; y: number; width: number }[];
   /** Painted images: their box in PDF points (origin bottom left). */
   images: { x: number; y: number; width: number; height: number }[];
+  /** The named destination of each internal link on the page. */
+  links: string[];
 }
 export interface PdfFacts {
   pages: PdfPage[];
@@ -81,12 +83,23 @@ export async function inspectPdf(
               });
             }
           });
+          const annotations: unknown[] = await pdfPage.getAnnotations();
+          const links = annotations.flatMap((annotation) => {
+            const { subtype, dest } = annotation as {
+              subtype?: unknown;
+              dest?: unknown;
+            };
+            return subtype === "Link" && dest !== undefined
+              ? [typeof dest === "string" ? dest : JSON.stringify(dest)]
+              : [];
+          });
           pages.push({
             width,
             height,
             text: items.map((item) => item.str).join(" "),
             items,
             images,
+            links,
           });
           pdfPage.cleanup();
         }

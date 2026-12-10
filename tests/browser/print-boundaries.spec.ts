@@ -101,9 +101,13 @@ test("front matter can be omitted without forcing blank chapter-start pages", as
 }) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {
+    const fixture = await window.experiments.printFixture(0);
     const artifact = await window.experiments.generatePdf({
-      ...(await window.experiments.printFixture(0)),
-      frontMatter: { titlePage: false, contents: false },
+      ...fixture,
+      layout: {
+        ...fixture.layout,
+        frontMatter: { titlePage: false, contents: false },
+      },
     });
     return {
       front: artifact.frontMatterPages,

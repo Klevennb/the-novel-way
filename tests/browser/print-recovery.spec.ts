@@ -21,6 +21,7 @@ const layout: PrintLayout = {
   indent: 2,
   paragraphSpacing: 0.25,
   pictureWidths: { small: 25, medium: 50 },
+  frontMatter: { titlePage: true, contents: true },
 };
 
 /** WCAG's enhanced touch-target size, in CSS pixels. */
@@ -102,9 +103,18 @@ test("full backups and book transfers carry the print layout", async ({
   await page.goto("/print.html");
   await expect(page.getByLabel("Page size")).toHaveValue("5x8");
   await expect(page.getByLabel("Font", { exact: true })).toHaveValue("sans");
+  await expect(
+    page.getByRole("checkbox", { name: "Title page", exact: true }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "Contents", exact: true }),
+  ).toBeChecked();
   await expect(printStatus(page)).toContainText("PDF ready", {
     timeout: 60_000,
   });
+  await expect(page.locator(".print-ranges tbody tr").first()).toContainText(
+    "Front matter",
+  );
 });
 
 test("a missing picture file stops printing with an actionable message", async ({
@@ -168,12 +178,18 @@ for (const width of [360, 1024]) {
     ).toBe(true);
     for (const control of await page
       .locator(
-        ".print-panel button:visible, .print-header a, .print-layout input, .print-layout select",
+        // A checkbox's target is its whole label row, which wraps it.
+        ".print-panel button:visible, .print-header a, .print-layout input:not([type=checkbox]), .print-layout select, .print-check label",
       )
       .all()) {
       const box = await control.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(MIN_TARGET - LAYOUT_ROUNDING);
     }
+    // Each front-matter checkbox sits inside its measured label row.
+    await expect(page.locator(".print-check input")).toHaveCount(2);
+    await expect(
+      page.locator(".print-check label:has(> input[type=checkbox])"),
+    ).toHaveCount(2);
     // Keyboard users reach the download before the layout form.
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");

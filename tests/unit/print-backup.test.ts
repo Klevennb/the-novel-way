@@ -28,7 +28,11 @@ const print: PrintLayout = {
   trim: "5.5x8.5",
   font: "sans",
   pictureWidths: { small: 30, medium: 70 },
+  frontMatter: { titlePage: true, contents: true },
 };
+/** A layout as stored before front matter was offered. */
+const { frontMatter: _omitted, ...earlierPrint } = print;
+void _omitted;
 const reading: ReadingState = {
   preferences: { ...defaultReadingPreferences },
   position: null,
@@ -72,6 +76,18 @@ describe("full backups of the print layout", () => {
       expect(decoded.reading).toEqual(extra.reading);
       expect(decoded.active).toEqual(snapshot.active);
     }
+  });
+
+  test("restore a layout saved before front matter as printing none", async () => {
+    const { snapshot } = await richSnapshot();
+    const archive = await encodeBackup({ ...snapshot, print });
+    const earlier = await resigned(unzipSync(archive), (entries) => {
+      entries["print.json"] = strToU8(JSON.stringify(earlierPrint));
+    });
+    expect((await decodeBackup(earlier)).print).toEqual({
+      ...print,
+      frontMatter: { titlePage: false, contents: false },
+    });
   });
 
   test("keep older formats when there is no layout", async () => {
@@ -154,6 +170,13 @@ describe("book transfers of the print layout", () => {
       JSON.stringify({ ...transfer, print: { ...print, trim: "7x10" } }),
     );
     expect(() => decodeTransfer(invalid)).toThrow(/inconsistent/);
+    const earlier = new TextEncoder().encode(
+      JSON.stringify({ ...transfer, print: earlierPrint }),
+    );
+    expect(decodeTransfer(earlier).print?.frontMatter).toEqual({
+      titlePage: false,
+      contents: false,
+    });
   });
 
   test("importing stages the transferred layout", async () => {

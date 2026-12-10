@@ -1,12 +1,14 @@
 export * from "./content";
 export {
+  frontMatterSchema,
+  noFrontMatter,
   pictureSize,
   printFontLabels,
   printGeometry,
   trimSizes,
   POINTS_PER_INCH,
 } from "./print-layout";
-export type { PrintGeometry, TrimSize } from "./print-layout";
+export type { FrontMatter, PrintGeometry, TrimSize } from "./print-layout";
 export {
   printBlockSchema,
   printManuscript,
@@ -16,14 +18,13 @@ export {
 export type { PrintBlock, PrintManuscript } from "./print-content";
 export {
   buildPrintInput,
-  noFrontMatter,
   printInputSchema,
   printKey,
   MissingPrintPictureError,
   PRINT_FONT_VERSION,
   PRINT_RENDERER_VERSION,
 } from "./print-input";
-export type { FrontMatter, PrintInput, PrintPicture } from "./print-input";
+export type { PrintInput, PrintPicture } from "./print-input";
 export { chapterRanges, pageCount, PageRangeError } from "./artifact";
 export type { ChapterPages, PrintArtifact, PrintDiagnostics } from "./artifact";
 export { PrintService, PRINT_COALESCE_MS } from "./print-service";
@@ -43,7 +44,13 @@ export type {
   PrintWorkspacePorts,
 } from "./print-workspace";
 export { mountPrintView, pdfFileName } from "./print-view";
-export { generatePdf, MAX_PRINT_PASSES } from "./generate";
+export { generatePdf } from "./generate";
+export {
+  checkFrontMatter,
+  ContentsNotSettledError,
+  MAX_PRINT_PASSES,
+  settlePages,
+} from "./print-passes";
 export type { GenerateOptions } from "./generate";
 export { openPdf } from "./pdf-reader";
 export { mountPdf } from "./viewer";

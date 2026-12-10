@@ -92,7 +92,11 @@ export async function printFixture(wordCount: number): Promise<PrintInput> {
         bytes,
       },
     ],
-    layout: { ...defaultPrintLayout, indent: 0, paragraphSpacing: 0.8 },
-    frontMatter: { titlePage: true, contents: true },
+    layout: {
+      ...defaultPrintLayout,
+      indent: 0,
+      paragraphSpacing: 0.8,
+      frontMatter: { titlePage: true, contents: true },
+    },
   };
 }

@@ -44,8 +44,24 @@ test("the prepared print page makes and downloads PDFs offline with bundled font
   const sans = await download();
   expect(sans.toString("latin1")).toContain("NotoSans");
 
+  // Front matter is drawn with the same bundled fonts.
+  await page
+    .getByRole("checkbox", { name: "Contents", exact: true })
+    .setChecked(true);
+  await expect(
+    page.getByRole("button", { name: "Download PDF", exact: true }),
+  ).toBeDisabled();
+  const withContents = await download();
+  expect(withContents.toString("latin1")).toContain("NotoSans");
+  await expect(page.locator(".print-ranges tbody tr").first()).toHaveText(
+    /^Front matter\s*1\s*1$/,
+  );
+
   // Reopening offline keeps the chosen layout.
   await page.reload();
   await expect(page.getByLabel("Font", { exact: true })).toHaveValue("sans");
+  await expect(
+    page.getByRole("checkbox", { name: "Contents", exact: true }),
+  ).toBeChecked();
   await expect(status).toContainText("PDF ready", { timeout: 90_000 });
 });

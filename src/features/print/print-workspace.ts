@@ -2,7 +2,6 @@ import { openWritingBook, type SavedWritingBook } from "../book";
 import { printManuscript, printPictureIds } from "./print-content";
 import {
   buildPrintInput,
-  noFrontMatter,
   printKey,
   MissingPrintPictureError,
   type PrintPicture,
@@ -138,12 +137,7 @@ export class PrintWorkspace {
       const pictures = await this.ports.pictures.read(
         printPictureIds(manuscript),
       );
-      const input = buildPrintInput(
-        manuscript,
-        pictures,
-        this.layout,
-        noFrontMatter,
-      );
+      const input = buildPrintInput(manuscript, pictures, this.layout);
       const key = await printKey(input);
       if (signature !== this.requested) return;
       service.request(key, input, { revision: saved.revision }, delay);

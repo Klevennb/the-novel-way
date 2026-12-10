@@ -97,7 +97,8 @@ last-write-wins.
 including a title-only chapter, starts on a new page, left or right. No blank
 page is inserted to force right-hand starts. Front matter (an optional title
 page and contents) is supported by the renderer and counted in the artifact,
-but the page does not offer it yet. Ticket 18 adds those settings.
+but the page does not offer it yet. Ticket 18 adds those settings; see
+[ADR 0017](0017-optional-front-matter.md).
 
 **Pictures fit and missing ones stop the PDF.** A picture's width is its
 size setting's share of the text width. Its height is limited to the text

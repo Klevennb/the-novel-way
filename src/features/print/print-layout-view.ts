@@ -9,7 +9,7 @@ import {
 
 type NumericField = Exclude<
   keyof PrintLayout,
-  "trim" | "font" | "pictureWidths"
+  "trim" | "font" | "pictureWidths" | "frontMatter"
 >;
 const numeric: readonly [NumericField, string, number, number, number][] = [
   ["fontSize", "Text size (pt)", 9, 14, 0.5],
@@ -23,6 +23,23 @@ const pictureFields = [
   ["small", "Small pictures (% of text width)"],
   ["medium", "Medium pictures (% of text width)"],
 ] as const;
+
+const frontMatterFields = [
+  ["titlePage", "Title page", "The book title on a page of its own."],
+  [
+    "contents",
+    "Contents",
+    "Every chapter title with the page it starts on, linked to the chapter.",
+  ],
+] as const;
+const frontMatterGroup = `<fieldset class="print-front-matter"><legend>Front matter</legend>${frontMatterFields
+  .map(
+    ([name, label, hint]) =>
+      `<div class="print-check"><label for="print-${name}"><input id="print-${name}" name="${name}" type="checkbox" aria-describedby="print-${name}-hint">${label}</label><p id="print-${name}-hint" class="print-hint">${hint}</p></div>`,
+  )
+  .join(
+    "",
+  )}<p class="print-hint">Front matter is made from the book and chapter titles. Page numbers count it, but the title page shows none.</p></fieldset>`;
 
 const options = (entries: [string, string][]) =>
   entries
@@ -63,7 +80,7 @@ export function mountPrintLayoutView(
   root: HTMLElement,
   ports: PrintLayoutViewPorts,
 ): { show(layout: PrintLayout): void } {
-  root.innerHTML = `<h2 id="layout-title">Print layout</h2><p>These settings change only the PDF. Your manuscript text, writing settings and reading settings stay as they are.</p><form aria-labelledby="layout-title">${select(
+  root.innerHTML = `<h2 id="layout-title">Print layout</h2><p>These settings change only the PDF. Your manuscript text, writing settings and reading settings stay as they are.</p><form aria-labelledby="layout-title">${frontMatterGroup}${select(
     "trim",
     "Page size",
     Object.entries(trimSizes).map(([id, size]) => [id, size.label]),
@@ -86,7 +103,15 @@ export function mountPrintLayoutView(
       throw new Error(`Print layout control is missing: ${name}`);
     return element;
   };
+  const checkbox = (name: string) => {
+    const element = control(name);
+    if (!(element instanceof HTMLInputElement))
+      throw new Error(`Print layout control is missing: ${name}`);
+    return element;
+  };
   const show = (layout: PrintLayout) => {
+    for (const [name] of frontMatterFields)
+      checkbox(name).checked = layout.frontMatter[name];
     control("trim").value = layout.trim;
     control("font").value = layout.font;
     for (const [name] of numeric) control(name).value = String(layout[name]);
@@ -95,7 +120,9 @@ export function mountPrintLayoutView(
     error.textContent = "";
   };
   const read = (): unknown => {
-    const all = [...form.querySelectorAll<HTMLInputElement>("input")];
+    const all = [
+      ...form.querySelectorAll<HTMLInputElement>("input:not([type=checkbox])"),
+    ];
     if (all.some((input) => input.value.trim() === "")) return undefined;
     return {
       trim: control("trim").value,
@@ -105,6 +132,9 @@ export function mountPrintLayoutView(
       ),
       pictureWidths: Object.fromEntries(
         pictureFields.map(([name]) => [name, Number(control(name).value)]),
+      ),
+      frontMatter: Object.fromEntries(
+        frontMatterFields.map(([name]) => [name, checkbox(name).checked]),
       ),
     };
   };
@@ -121,8 +151,13 @@ export function mountPrintLayoutView(
     ports.change(parsed.data);
   });
   form.addEventListener("submit", (event) => event.preventDefault());
+  // The recommended layout concerns the pages' look; front matter is a
+  // separate choice and is kept.
   form.querySelector("[data-reset]")?.addEventListener("click", () => {
-    const layout = copyPrintLayout(defaultPrintLayout);
+    const layout = {
+      ...copyPrintLayout(defaultPrintLayout),
+      frontMatter: { ...ports.current().frontMatter },
+    };
     show(layout);
     ports.change(layout);
   });
