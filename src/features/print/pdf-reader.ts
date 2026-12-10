@@ -1,7 +1,7 @@
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import PdfWorker from "pdfjs-dist/build/pdf.worker.mjs?worker&inline";
 import { z } from "zod";
-import type { PrintBook, ChapterPages } from "./model";
+import { chapterRanges } from "./artifact";
 
 const pageReference = z.object({ num: z.number(), gen: z.number() });
 
@@ -33,28 +33,26 @@ export async function openPdf(bytes: Uint8Array<ArrayBuffer>) {
 
 export async function inspectPdf(
   bytes: Uint8Array<ArrayBuffer>,
-  book: PrintBook,
+  chapters: readonly { id: string; title: string }[],
+  diagnostics = false,
 ) {
   const reader = await openPdf(bytes);
   try {
-    const chapters: ChapterPages[] = [];
-    for (const chapter of book.chapters) {
-      const destination: unknown = await reader.document.getDestination(
-        chapter.id,
-      );
+    const starts: { id: string; title: string; start: number }[] = [];
+    for (const { id, title } of chapters) {
+      const destination: unknown = await reader.document.getDestination(id);
       if (!Array.isArray(destination))
         throw new Error("A chapter destination is missing.");
       const reference = pageReference.parse(destination[0]);
-      chapters.push({
-        id: chapter.id,
+      starts.push({
+        id,
+        title,
         start: (await reader.document.getPageIndex(reference)) + 1,
-        end: reader.document.numPages,
       });
     }
-    chapters.forEach((chapter, index) => {
-      const next = chapters[index + 1];
-      if (next) chapter.end = next.start - 1;
-    });
+    const ranges = chapterRanges(starts, reader.document.numPages);
+    const totalPages = reader.document.numPages;
+    if (!diagnostics) return { totalPages, ...ranges };
     const texts: string[] = [];
     let contentLinks = 0;
     for (let number = 1; number <= reader.document.numPages; number++) {
@@ -73,12 +71,9 @@ export async function inspectPdf(
     const first = await reader.document.getPage(1);
     const tagged = (await first.getStructTree()) !== null;
     return {
-      totalPages: reader.document.numPages,
-      frontMatterPages: (chapters[0]?.start ?? 1) - 1,
-      chapters,
-      text: texts.join("\n"),
-      tagged,
-      contentLinks,
+      totalPages,
+      ...ranges,
+      diagnostics: { text: texts.join("\n"), tagged, contentLinks },
     };
   } finally {
     await reader.close();

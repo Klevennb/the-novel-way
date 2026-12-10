@@ -11,7 +11,7 @@ test("one local PDF supplies chapter destinations, page totals, text, and viewer
       pages: artifact.totalPages,
       front: artifact.frontMatterPages,
       chapters: artifact.chapters,
-      text: artifact.text,
+      text: artifact.diagnostics?.text ?? "",
       passes: artifact.passes,
       bytes: artifact.bytes.byteLength,
     };

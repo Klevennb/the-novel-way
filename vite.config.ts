@@ -9,6 +9,7 @@ export default defineConfig({
         experiments: "index.html",
         writing: "writing.html",
         reader: "reader.html",
+        print: "print.html",
       },
     },
   },

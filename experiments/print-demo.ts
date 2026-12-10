@@ -33,10 +33,10 @@ export function mountPrintDemo(section: HTMLElement): void {
     result.textContent = "Generating locally…";
     cancel.disabled = false;
     try {
-      const artifact = await generatePdf(
-        printFixture(words),
-        controller.signal,
-      );
+      const artifact = await generatePdf(await printFixture(words), {
+        signal: controller.signal,
+        diagnostics: true,
+      });
       if (current !== request) return;
       await viewer?.close();
       if (current !== request) return;
@@ -55,7 +55,7 @@ export function mountPrintDemo(section: HTMLElement): void {
       latest = artifact;
       readViewer = mounted.readBytes;
       download.disabled = false;
-      result.textContent = `${artifact.totalPages} pages · ${artifact.passes} passes · ${(artifact.elapsedMs / 1000).toFixed(2)} seconds · ${artifact.bytes.byteLength.toLocaleString()} bytes. PDF tagging: ${artifact.tagged ? "present; quality requires review" : "not present"}.`;
+      result.textContent = `${artifact.totalPages} pages · ${artifact.passes} passes · ${(artifact.elapsedMs / 1000).toFixed(2)} seconds · ${artifact.bytes.byteLength.toLocaleString()} bytes. PDF tagging: ${artifact.diagnostics?.tagged ? "present; quality requires review" : "not present"}.`;
     } catch (error) {
       if (current === request)
         result.textContent =

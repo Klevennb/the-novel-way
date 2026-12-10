@@ -6,115 +6,230 @@ import {
   Image,
   Link,
   pdf,
-  StyleSheet,
 } from "@react-pdf/renderer";
-import type { Block, TextRun } from "../manuscript";
-import type { PrintBook } from "./model";
-import { fontRuns } from "./fonts";
+import type { ReactNode } from "react";
+import type { PrintBlock, PrintChapter } from "./print-content";
+import type { PrintInput, PrintPicture } from "./print-input";
+import {
+  FOOTER_SIZE,
+  pictureSize,
+  printGeometry,
+  type PrintLayout,
+} from "./print-layout";
+import { fontRuns, fontFamilies } from "./fonts";
 
-const styles = StyleSheet.create({
-  page: {
-    padding: 54,
-    fontFamily: "Noto-latin",
-    fontSize: 11,
-    lineHeight: 1.35,
-  },
-  title: { fontSize: 24, lineHeight: 1.35, marginBottom: 18 },
-  paragraph: { marginBottom: 9 },
-  heading: { fontSize: 15, lineHeight: 1.35, marginTop: 12, marginBottom: 9 },
-  quote: { marginLeft: 18, marginRight: 18, marginBottom: 9 },
-  // Bound the footer within the fixed 6-by-9-inch fixture page.
-  // Fixed height avoids long-document layout overflow (#3416).
-  footer: {
-    position: "absolute",
-    top: 600,
-    height: 24,
-    left: 54,
-    right: 54,
-    textAlign: "center",
-  },
-  footerText: { fontSize: 9, lineHeight: 1.1, fontFamily: "Noto-latin" },
-  contents: {
-    fontSize: 10,
-    marginBottom: 9,
-    color: "#263a30",
-    textDecoration: "none",
-  },
-  caption: { fontSize: 9, marginTop: 5, marginBottom: 9 },
-});
+/** Fixed dates keep identical inputs producing identical bytes. */
+const PRINT_EPOCH = new Date("2026-01-01T00:00:00Z");
+const HEADING_SCALE = { 1: 1.45, 2: 1.25, 3: 1.1 } as const;
 
-function prose(text: string, marks: TextRun["marks"] = []) {
-  return fontRuns(text).map((run, index) => (
+// Every text style states its own line height: react-pdf multiplies
+// inherited numeric line heights during repeated pagination passes.
+function stylesFor(layout: PrintLayout) {
+  const geometry = printGeometry(layout);
+  const size = layout.fontSize;
+  const body = {
+    fontFamily: fontFamilies(layout.font)[0],
+    fontSize: size,
+    lineHeight: layout.lineHeight,
+  };
+  const spacing = layout.paragraphSpacing * size;
+  return {
+    geometry,
+    page: {
+      ...body,
+      paddingTop: geometry.margin.vertical,
+      paddingBottom: geometry.margin.vertical,
+      paddingLeft: geometry.margin.horizontal,
+      paddingRight: geometry.margin.horizontal,
+    },
+    title: {
+      ...body,
+      fontSize: size * 2,
+      lineHeight: 1.25,
+      marginBottom: size * 2,
+    },
+    paragraph: { ...body, marginBottom: spacing },
+    quotation: {
+      ...body,
+      marginLeft: size * 1.5,
+      marginRight: size * 1.5,
+      marginTop: size * 0.5,
+      marginBottom: Math.max(spacing, size * 0.5),
+    },
+    heading: (level: 1 | 2 | 3) => ({
+      ...body,
+      fontSize: size * HEADING_SCALE[level],
+      lineHeight: 1.3,
+      marginTop: size,
+      marginBottom: size * 0.5,
+    }),
+    sceneBreak: {
+      ...body,
+      textAlign: "center" as const,
+      marginTop: size * 0.5,
+      marginBottom: size * 0.5,
+    },
+    caption: {
+      ...body,
+      fontSize: geometry.captionSize,
+      textAlign: "center" as const,
+      marginTop: 4,
+      marginBottom: size,
+    },
+    contents: {
+      ...body,
+      marginBottom: size * 0.5,
+      color: "#263a30",
+      textDecoration: "none" as const,
+    },
+    footer: {
+      position: "absolute" as const,
+      top: geometry.footer.top,
+      height: geometry.footer.height,
+      left: geometry.margin.horizontal,
+      right: geometry.margin.horizontal,
+      textAlign: "center" as const,
+    },
+    footerText: { ...body, fontSize: FOOTER_SIZE, lineHeight: 1.1 },
+  };
+}
+type Styles = ReturnType<typeof stylesFor>;
+
+interface RenderContext {
+  layout: PrintLayout;
+  styles: Styles;
+  sources: ReadonlyMap<string, { src: string; picture: PrintPicture }>;
+}
+
+type Marks = readonly ("bold" | "italic")[];
+/**
+ * Text split into bundled-font runs. react-pdf reads a paragraph's first-line
+ * indent from its first run, and does not inherit it, so `indent` is set on
+ * that run.
+ */
+function prose(
+  runs: readonly { text: string; marks?: Marks }[],
+  layout: PrintLayout,
+  indent = 0,
+) {
+  const pieces = runs.flatMap((run) =>
+    fontRuns(run.text, layout.font).map((piece) => ({
+      ...piece,
+      marks: run.marks ?? [],
+    })),
+  );
+  return pieces.map((piece, index) => (
     <Text
       key={index}
       style={{
-        fontFamily: run.family,
-        fontWeight: marks.includes("bold") ? 700 : 400,
-        fontStyle: marks.includes("italic") ? "italic" : "normal",
+        fontFamily: piece.family,
+        fontWeight: piece.marks.includes("bold") ? 700 : 400,
+        fontStyle: piece.marks.includes("italic") ? "italic" : "normal",
+        ...(index === 0 && indent ? { textIndent: indent } : {}),
       }}
     >
-      {run.text}
+      {piece.text}
     </Text>
   ));
 }
+const plain = (text: string, layout: PrintLayout) => prose([{ text }], layout);
 
-function renderBlock(block: Block, book: PrintBook) {
-  if ("runs" in block)
-    return (
+function renderPicture(
+  block: Extract<PrintBlock, { kind: "picture" }>,
+  context: RenderContext,
+) {
+  const source = context.sources.get(block.assetId);
+  if (!source)
+    throw new Error("A required picture is missing, so no PDF was made.");
+  const size = pictureSize(context.layout, block.width, source.picture);
+  const captionLine =
+    context.styles.geometry.captionSize * context.layout.lineHeight;
+  return [
+    <View
+      key={block.id}
+      id={block.id}
+      wrap={false}
+      minPresenceAhead={block.caption ? captionLine * 2 : 0}
+      style={{ alignItems: "center", marginTop: context.layout.fontSize * 0.5 }}
+    >
+      <Image src={source.src} style={size} />
+    </View>,
+    block.caption ? (
       <Text
-        key={block.id}
-        id={block.id}
-        style={
-          block.kind === "heading"
-            ? styles.heading
-            : block.kind === "quotation"
-              ? styles.quote
-              : styles.paragraph
-        }
+        key={`${block.id}-caption`}
+        style={context.styles.caption}
         orphans={2}
         widows={2}
-        minPresenceAhead={block.kind === "heading" ? 36 : 0}
       >
-        {block.runs.length
-          ? block.runs.map((run) => prose(run.text, run.marks))
-          : "\u00a0"}
+        {plain(block.caption, context.layout)}
       </Text>
-    );
-  if (block.kind === "picture-placeholder") return null;
-  if (block.kind === "scene-break")
-    return (
-      <Text key={block.id} style={{ textAlign: "center", marginBottom: 9 }}>
-        ***
-      </Text>
-    );
-  // A file omitted by a book transfer prints its caption alone; an
-  // unexpectedly missing stored file still stops printing.
-  if (!("assetId" in block))
-    return block.caption ? (
-      <Text key={block.id} style={styles.caption}>
-        {prose(block.caption)}
-      </Text>
-    ) : null;
-  const asset = book.assets.find((asset) => asset.id === block.assetId);
-  if (!asset)
-    throw new Error("A required picture is missing; print was stopped.");
-  const availableWidth =
-    block.width === "small" ? 100 : block.width === "medium" ? 200 : 324;
-  const ratio = Math.min(availableWidth / asset.width, 360 / asset.height);
-  return (
-    <View key={block.id} wrap={false} style={{ alignItems: "center" }}>
-      <Image
-        src={asset.data}
-        style={{ width: asset.width * ratio, height: asset.height * ratio }}
+    ) : (
+      <View
+        key={`${block.id}-space`}
+        style={{ height: context.layout.fontSize }}
       />
-      <Text style={styles.caption}>{prose(block.caption)}</Text>
-    </View>
-  );
+    ),
+  ];
 }
 
-const footer = (
-  // Recreate text with explicit typography: pagination repeatedly resolves
-  // inherited numeric line heights, eventually making dynamic text disappear.
+function renderBlock(
+  block: PrintBlock,
+  previous: PrintBlock | undefined,
+  context: RenderContext,
+): ReactNode {
+  const { styles, layout } = context;
+  switch (block.kind) {
+    case "paragraph":
+    case "quotation":
+    case "heading": {
+      // Conventionally only a paragraph following another is indented.
+      const indented =
+        block.kind === "paragraph" && previous?.kind === "paragraph";
+      const style =
+        block.kind === "heading"
+          ? styles.heading(block.level)
+          : block.kind === "quotation"
+            ? styles.quotation
+            : styles.paragraph;
+      return (
+        <Text
+          key={block.id}
+          id={block.id}
+          style={style}
+          orphans={2}
+          widows={2}
+          minPresenceAhead={block.kind === "heading" ? layout.fontSize * 3 : 0}
+        >
+          {block.runs.some((run) => run.text)
+            ? prose(
+                block.runs,
+                layout,
+                indented ? layout.indent * layout.fontSize : 0,
+              )
+            : " "}
+        </Text>
+      );
+    }
+    case "scene-break":
+      return (
+        <Text key={block.id} id={block.id} style={styles.sceneBreak}>
+          {"*   *   *"}
+        </Text>
+      );
+    case "caption":
+      return (
+        <Text key={block.id} id={block.id} style={styles.caption}>
+          {plain(block.caption, layout)}
+        </Text>
+      );
+    case "picture":
+      return renderPicture(block, context);
+  }
+}
+
+const footer = (styles: Styles) => (
+  // Recreate text with explicit typography on every pass; dynamic text that
+  // inherits its line height eventually disappears (see ADR 0002).
   <View
     fixed
     style={styles.footer}
@@ -124,48 +239,92 @@ const footer = (
   />
 );
 
+function chapterPage(chapter: PrintChapter, context: RenderContext) {
+  const { styles, layout } = context;
+  const { width, height } = styles.geometry.page;
+  return (
+    <Page key={chapter.id} size={[width, height]} style={styles.page}>
+      <Text id={chapter.id} style={styles.title}>
+        {plain(chapter.title, layout)}
+      </Text>
+      {chapter.blocks.map((block, index) =>
+        renderBlock(block, chapter.blocks[index - 1], context),
+      )}
+      {footer(styles)}
+    </Page>
+  );
+}
+
+function base64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk)
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  return btoa(binary);
+}
+
 export async function renderBook(
-  book: PrintBook,
+  input: PrintInput,
   starts: Record<string, number>,
 ): Promise<ArrayBuffer> {
+  const { manuscript, layout, frontMatter } = input;
+  const styles = stylesFor(layout);
+  const context: RenderContext = {
+    layout,
+    styles,
+    sources: new Map(
+      input.pictures.map((picture) => [
+        picture.id,
+        {
+          src: `data:${picture.mediaType};base64,${base64(picture.bytes)}`,
+          picture,
+        },
+      ]),
+    ),
+  };
+  const size: [number, number] = [
+    styles.geometry.page.width,
+    styles.geometry.page.height,
+  ];
   const document = (
     <Document
-      title={book.title}
-      author="The Novel Way fixture"
-      creationDate={new Date("2026-12-01T00:00:00Z")}
-      modificationDate={new Date("2026-12-01T00:00:00Z")}
+      title={manuscript.title}
+      creator="The Novel Way"
+      producer="The Novel Way"
+      creationDate={PRINT_EPOCH}
+      modificationDate={PRINT_EPOCH}
     >
-      {book.titlePage && (
-        <Page size={[432, 648]} style={styles.page}>
-          <Text style={[styles.title, { marginTop: 120 }]}>
-            {prose(book.title)}
+      {frontMatter.titlePage && (
+        <Page size={size} style={styles.page}>
+          <Text
+            style={[
+              styles.title,
+              { marginTop: styles.geometry.text.height / 4 },
+            ]}
+          >
+            {plain(manuscript.title, layout)}
           </Text>
         </Page>
       )}
-      {book.contents && (
-        <Page size={[432, 648]} style={styles.page}>
-          <Text style={styles.title}>Contents</Text>
-          {book.chapters.map((chapter) => (
+      {frontMatter.contents && (
+        <Page size={size} style={styles.page}>
+          <Text style={styles.title}>{plain("Contents", layout)}</Text>
+          {manuscript.chapters.map((chapter) => (
             <Link
               key={chapter.id}
               src={`#${chapter.id}`}
               style={styles.contents}
             >
-              {prose(`${chapter.title}    ${starts[chapter.id] ?? "?"}`)}
+              {plain(
+                `${chapter.title}    ${starts[chapter.id] ?? "?"}`,
+                layout,
+              )}
             </Link>
           ))}
-          {footer}
+          {footer(styles)}
         </Page>
       )}
-      {book.chapters.map((chapter) => (
-        <Page key={chapter.id} size={[432, 648]} style={styles.page}>
-          <Text id={chapter.id} style={styles.title}>
-            {prose(chapter.title)}
-          </Text>
-          {chapter.document.blocks.map((block) => renderBlock(block, book))}
-          {footer}
-        </Page>
-      ))}
+      {manuscript.chapters.map((chapter) => chapterPage(chapter, context))}
     </Document>
   );
   const blob = await pdf(document).toBlob();

@@ -5,7 +5,10 @@ test("wrapped title lines do not overlap in the generated PDF", async ({
 }) => {
   await page.goto("/");
   const spacing = await page.evaluate(async () => {
-    const artifact = await window.experiments.generateFixture(0);
+    const fixture = await window.experiments.printFixture(0);
+    fixture.manuscript.title =
+      "The Lantern and the Harbour beyond the Northern Lights";
+    const artifact = await window.experiments.generatePdf(fixture);
     const reader = await window.experiments.openPdf(artifact.bytes);
     try {
       const page = await reader.document.getPage(1);
@@ -32,17 +35,17 @@ test("fixed page numbers remain finite through a long chapter", async ({
 }) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {
-    const fixture = window.experiments.printFixture(40_000);
-    const chapter = fixture.chapters[0];
+    const fixture = await window.experiments.printFixture(40_000);
+    const chapter = fixture.manuscript.chapters[0];
     if (!chapter) throw new Error("Fixture chapter missing");
-    chapter.document.blocks = chapter.document.blocks.filter(
+    chapter.blocks = chapter.blocks.filter(
       (block) => block.kind === "paragraph",
     );
     const artifact = await window.experiments.generatePdf({
       ...fixture,
-      chapters: [chapter],
-      titlePage: false,
-      contents: false,
+      manuscript: { ...fixture.manuscript, chapters: [chapter] },
+      pictures: [],
+      frontMatter: { titlePage: false, contents: false },
     });
     const reader = await window.experiments.openPdf(artifact.bytes);
     try {

@@ -132,25 +132,31 @@ test("the print projection and generated PDF exclude private titles, bodies and 
       BrowserWritingRepository,
     }: typeof import("../../src/platform/browser/writing-repository") =
       await import(repoPath);
-    const { generatePdf, openPdf }: typeof import("../../src/features/print") =
-      await import(printPath);
+    const {
+      generatePdf,
+      openPdf,
+      printManuscript,
+      buildPrintInput,
+      defaultPrintLayout,
+      noFrontMatter,
+    }: typeof import("../../src/features/print") = await import(printPath);
     const repo = new BrowserWritingRepository();
     const opened = openWritingBook(await repo.load());
     repo.close();
     if (opened.kind !== "editable") throw new Error("Book not open");
     const projection = manuscriptProjection(opened.saved.book);
-    const artifact = await generatePdf({
-      ...projection,
-      assets: [],
-      titlePage: false,
-      contents: false,
-    });
+    const manuscript = printManuscript(opened.saved.book);
+    if (!manuscript) throw new Error("Nothing to print");
+    const artifact = await generatePdf(
+      buildPrintInput(manuscript, new Map(), defaultPrintLayout, noFrontMatter),
+      { diagnostics: true },
+    );
     const pdf = await openPdf(artifact.bytes);
     const metadata = await pdf.document.getMetadata();
     await pdf.close();
     return {
       projection,
-      text: artifact.text,
+      text: artifact.diagnostics?.text ?? "",
       metadata: JSON.stringify(metadata),
     };
   });

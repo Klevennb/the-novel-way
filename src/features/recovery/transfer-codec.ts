@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { savedWritingBookSchema } from "../book";
 import { readingStateSchema } from "../reader";
+import { printLayoutSchema } from "../print/content";
 import {
   MAX_RECOVERY_RECORDS,
   mebibytes,
@@ -9,9 +10,12 @@ import {
 } from "./backup-model";
 
 export const TRANSFER_FORMAT = "the-novel-way-transfer";
-/** Format 2 adds optional reader settings and place; format 1 still imports. */
-export const TRANSFER_FORMAT_VERSION = 2;
-const SUPPORTED_FORMAT_VERSIONS = [1, TRANSFER_FORMAT_VERSION];
+/**
+ * Format 2 adds optional reader settings and place; format 3 adds an
+ * optional print layout. Formats 1 and 2 still import.
+ */
+export const TRANSFER_FORMAT_VERSION = 3;
+const SUPPORTED_FORMAT_VERSIONS = [1, 2, TRANSFER_FORMAT_VERSION];
 /** The book schema that introduced omitted pictures, and so transfers. */
 const TRANSFER_SCHEMA_VERSION = 8;
 /**
@@ -36,7 +40,11 @@ const reject = (message: string): never => {
 export const bookTransferSchema = z
   .strictObject({
     format: z.literal(TRANSFER_FORMAT),
-    formatVersion: z.union([z.literal(1), z.literal(TRANSFER_FORMAT_VERSION)]),
+    formatVersion: z.union([
+      z.literal(1),
+      z.literal(2),
+      z.literal(TRANSFER_FORMAT_VERSION),
+    ]),
     schemaVersion: z.literal(TRANSFER_SCHEMA_VERSION),
     documentVersion: z.literal(1),
     countVersion: z.literal(1),
@@ -45,12 +53,15 @@ export const bookTransferSchema = z
     active: savedWritingBookSchema,
     recovery: z.array(recoveryRecordSchema).max(MAX_RECOVERY_RECORDS),
     reading: readingStateSchema.optional(),
+    print: printLayoutSchema.optional(),
   })
   .superRefine((transfer, context) => {
     const issue = (message: string) =>
       context.addIssue({ code: "custom", message });
     if (transfer.formatVersion === 1 && transfer.reading)
       issue("Format 1 transfers carry no reading settings.");
+    if (transfer.formatVersion < TRANSFER_FORMAT_VERSION && transfer.print)
+      issue("Format 1 and 2 transfers carry no print layout.");
     if (
       new Set(transfer.recovery.map((item) => item.id)).size !==
       transfer.recovery.length

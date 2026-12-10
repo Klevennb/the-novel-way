@@ -100,6 +100,7 @@ export function createTransfer(
       saved: omit(record.saved),
     })),
     ...(snapshot.reading ? { reading: snapshot.reading } : {}),
+    ...(snapshot.print ? { print: snapshot.print } : {}),
   });
 }
 
@@ -208,6 +209,7 @@ export async function importTransfer(
       active: parsed.active,
       recovery,
       ...(parsed.reading ? { reading: parsed.reading } : {}),
+      ...(parsed.print ? { print: parsed.print } : {}),
     },
     { expected: verified ? verified.saved : null },
   );
