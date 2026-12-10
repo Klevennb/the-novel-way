@@ -13,11 +13,17 @@ import {
   type PictureAsset,
 } from "../media";
 import { readArchive, writeArchive } from "./backup-archive";
+import { readingStateSchema } from "../reader";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
-/** Format 2 adds picture files; format 1 packages contain none. */
-const BACKUP_FORMAT_VERSION = 2;
+/**
+ * Format 2 adds picture files; format 1 packages contain none. Format 3 adds
+ * `reading.json`, the reader's settings and place. A package without one is
+ * still written as format 2, so older apps can restore it.
+ */
+const PICTURE_FORMAT_VERSION = 2;
+const READING_FORMAT_VERSION = 3;
 const manifestFields = {
   format: z.literal("the-novel-way-backup"),
   schemaVersion: z.union([
@@ -43,11 +49,24 @@ const manifestSchema = z.union([
   z.strictObject({ ...manifestFields, formatVersion: z.literal(1) }),
   z.strictObject({
     ...manifestFields,
-    formatVersion: z.literal(BACKUP_FORMAT_VERSION),
+    formatVersion: z.union([
+      z.literal(PICTURE_FORMAT_VERSION),
+      z.literal(READING_FORMAT_VERSION),
+    ]),
     assets: z.array(assetMetadataSchema),
   }),
 ]);
 const jsonBytes = (value: unknown) => encoder.encode(JSON.stringify(value));
+/** Present exactly when a package is format 3. */
+const READING_PATH = "reading.json";
+
+function readReading(formatVersion: number, bytes: Uint8Array | undefined) {
+  if ((formatVersion === READING_FORMAT_VERSION) !== !!bytes)
+    throw new Error("Backup reading settings do not match its format.");
+  return bytes
+    ? { reading: readingStateSchema.parse(JSON.parse(decoder.decode(bytes))) }
+    : {};
+}
 const assetPath = (id: string, part: "original" | "display") =>
   `assets/${id}/${part}`;
 
@@ -67,6 +86,7 @@ export async function encodeBackup(
   };
   for (const record of snapshot.recovery)
     entries[`recovery/${record.id}.json`] = jsonBytes(record);
+  if (snapshot.reading) entries[READING_PATH] = jsonBytes(snapshot.reading);
   for (const asset of assets) {
     entries[assetPath(asset.metadata.id, "original")] = asset.original;
     entries[assetPath(asset.metadata.id, "display")] = asset.display;
@@ -80,7 +100,9 @@ export async function encodeBackup(
   );
   entries["manifest.json"] = jsonBytes({
     format: "the-novel-way-backup",
-    formatVersion: BACKUP_FORMAT_VERSION,
+    formatVersion: snapshot.reading
+      ? READING_FORMAT_VERSION
+      : PICTURE_FORMAT_VERSION,
     schemaVersion: snapshot.active.book.schemaVersion,
     bookId: snapshot.active.book.id,
     files,
@@ -163,6 +185,7 @@ export async function decodeBackup(input: Uint8Array): Promise<BackupSnapshot> {
     active,
     recovery,
     ...(assets.length ? { assets } : {}),
+    ...readReading(manifest.formatVersion, entries[READING_PATH]),
   });
   requireCompleteAssets(snapshot);
   return snapshot;

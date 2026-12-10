@@ -4,6 +4,24 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Ticket 16 adds database version 5, backup format 3 and JSON transfer format 2.
+The additive `reading` store holds `{ id: bookId, payload: { preferences,
+position } }` outside every book snapshot, so reading never changes a book
+revision or needs editing control. `preferences` is `{ font: "serif" | "sans"
+| "mono", size: 14–32, lineHeight: 1.2–2.4, measure: 20–48, paragraphSpacing:
+0–2 }` (defaults serif/20/1.6/36/1); `position` is null or `{ chapterId,
+chapterIndex, blockId | null, blockIndex, offset }`, where `offset` is a UTF-16
+offset into the block's reading text and the ordinals only guide fallback to
+the nearest surviving block or chapter. Unreadable stored state opens as
+defaults and is never treated as valid. Full backups carry the active book's
+reading state as a hashed `reading.json`; a package with one is format 3,
+otherwise format 2 as before, and formats 1–2 may not contain it. Transfer
+format 2 adds optional `reading`; format 1 still imports without it.
+Activation writes incoming reading state for the incoming book ID and
+otherwise leaves the destination's. Book schema 8, document version 1 and
+word-count version 1 are unchanged. See
+[ADR 0015](adr/0015-scrolling-reader-and-reading-state.md).
+
 Ticket 15 adds book schema 8 and JSON transfer format 1. A picture block has
 exactly one source: `assetId` (a stored asset) or `omitted: { name, mediaType,
 size, width, height, sha256 }` (a file a transfer left out, with no asset
@@ -131,7 +149,7 @@ A storage dataset identifies one coherent book state. An active pointer selects 
 | WritingGoal | Target words, inclusive start/end dates, revision; absence represents no goal. Dates are valid calendar dates with start no later than end. |
 | ActivityOperation | Unique operation ID, chapter ID, UTC occurrence instant, reporting date, change kind, before/after counts and count-algorithm version. Retry of the same operation is idempotent. |
 | Preferences | Independent writing, scrolling-reading, and print settings; print settings include trim size, margins, font, size, leading, indentation, spacing, and front-matter flags. |
-| ReadingPosition | Chapter/block identity and semantic offset, mode, plus artifact key/page index for fixed pages. Missing content falls back to the nearest surviving chapter. |
+| ReadingPosition | Chapter/block identity and semantic offset, with ordinal hints (implemented for scrolling reading in ticket 16, outside the book snapshot); fixed pages will add mode plus artifact key/page index. Missing content falls back to the nearest surviving block, then chapter. |
 | RestorePoint | ID, reason, timestamp, book revision, immutable snapshot manifest and asset references, retention/pinned state. |
 | TrashEntry | Original entity/subtree, original ordering/links, deletion date, restoration context, referenced assets. |
 | PrintArtifact | Derivation key, PDF bytes or cache reference, total pages, front-matter pages, chapter ranges and destinations. Disposable derived state, never manuscript truth. |

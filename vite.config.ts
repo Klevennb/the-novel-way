@@ -5,7 +5,11 @@ export default defineConfig({
   plugins: [offlineBuild()],
   build: {
     rollupOptions: {
-      input: { experiments: "index.html", writing: "writing.html" },
+      input: {
+        experiments: "index.html",
+        writing: "writing.html",
+        reader: "reader.html",
+      },
     },
   },
   worker: { format: "es" },

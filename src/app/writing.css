@@ -1,20 +1,4 @@
-:root {
-  font-family: Georgia, serif;
-  color: #292d25;
-  background: #f8f6ef;
-  --border: #b9beb0;
-  --accent: #355a42;
-  --space: 1rem;
-  --surface: #fffefa;
-  --error: #923521;
-  --radius: 0.5rem;
-}
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-}
+@import "../shared/ui/tokens.css";
 main,
 #backup,
 #replacement,
@@ -72,13 +56,6 @@ button {
   border: 1px solid var(--border);
   border-radius: 0.3rem;
   cursor: pointer;
-}
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
-[role="alert"] {
-  color: var(--error);
 }
 .help {
   font:

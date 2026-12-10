@@ -53,6 +53,17 @@ handoff over an existing book. The manuscript adapter renders omitted
 pictures distinctly, and the Pictures panel reattaches files without changing
 block identity. See [the JSON transfer decision](docs/adr/0014-json-book-transfer.md).
 
+Ticket 16 adds the reader feature and `/reader.html`. `readerBook` narrows
+the book's `manuscriptProjection` to reader-facing blocks; omitted pictures
+become captions. The scrolling reader view renders it as DOM text, resolves
+semantic positions (`resolvePosition`) and remembers reading state through an
+injected `ReadingStore`. The browser adapter keeps that state in database
+version 5's `reading` store, keyed by book ID and outside the book snapshot,
+so the reader only loads the book and never claims editing control. Recovery
+composes reading state into full backups (format 3) and transfers (format
+2). Shared design tokens live in `src/shared/ui/tokens.css`. See [the reader
+decision](docs/adr/0015-scrolling-reader-and-reading-state.md).
+
 A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
 
 The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.

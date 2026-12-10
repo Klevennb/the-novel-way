@@ -55,7 +55,7 @@ describe("exporting a book transfer", () => {
     const transfer = createTransfer(snapshot, LATER);
     expect(transfer).toMatchObject({
       format: "the-novel-way-transfer",
-      formatVersion: 1,
+      formatVersion: 2,
       schemaVersion: 8,
       documentVersion: 1,
       countVersion: 1,
@@ -181,7 +181,7 @@ describe("reading a book transfer", () => {
     expect(rejected(bytes({ format: "the-novel-way-backup" }))).toMatch(
       /not a book transfer/,
     );
-    expect(rejected(bytes({ ...valid, formatVersion: 2 }))).toMatch(
+    expect(rejected(bytes({ ...valid, formatVersion: 3 }))).toMatch(
       /newer version/,
     );
     expect(rejected(bytes({ ...valid, schemaVersion: 9 }))).toMatch(
