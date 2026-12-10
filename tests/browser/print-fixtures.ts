@@ -32,6 +32,8 @@ export async function inspectPdf(
       const readerPath = "/src/features/print/pdf-reader.ts";
       const { openPdf }: typeof import("../../src/features/print/pdf-reader") =
         await import(readerPath);
+      const namesPath = "/src/features/print/content.ts";
+      const { chapterDestination } = await import(namesPath);
       const reader = await openPdf(new Uint8Array(data));
       try {
         const { document } = reader;
@@ -90,7 +92,13 @@ export async function inspectPdf(
               dest?: unknown;
             };
             return subtype === "Link" && dest !== undefined
-              ? [typeof dest === "string" ? dest : JSON.stringify(dest)]
+              ? [
+                  typeof dest === "string"
+                    ? (chapterIds.find(
+                        (id) => chapterDestination(id) === dest,
+                      ) ?? dest)
+                    : JSON.stringify(dest),
+                ]
               : [];
           });
           pages.push({
@@ -105,7 +113,9 @@ export async function inspectPdf(
         }
         const destinations: Record<string, number> = {};
         for (const id of chapterIds) {
-          const destination = await document.getDestination(id);
+          const destination = await document.getDestination(
+            chapterDestination(id),
+          );
           if (destination?.[0] && typeof destination[0] === "object")
             destinations[id] =
               (await document.getPageIndex(

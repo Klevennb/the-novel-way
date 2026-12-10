@@ -218,3 +218,14 @@ Apply AGENTS.md coverage and release checks. Focus contract tests on persistence
 
 The print and editor adapters remain conditional on the early experiments in the implementation plan. Record short accepted ADRs only after evidence supports the editor-independent schema and shared-PDF approach. This planning document does not claim those experiments have passed.
 
+
+## Fixed-page reading (ticket 19)
+
+The reader composes the scrolling presentation with the print service and a
+PDF.js viewer of the current immutable artifact. Download and viewer receive
+the same bytes; scale never changes pagination. Reader state stores an optional
+artifact key and physical page index beside the semantic place. New artifacts
+resolve semantic identity before selecting a page. Viewer workers, observers
+and layers are released on mode changes and supersession. See
+[ADR 0018](docs/adr/0018-fixed-page-reader.md) for block-level fallback precision
+and offline assets.

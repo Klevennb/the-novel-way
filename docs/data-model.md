@@ -177,7 +177,7 @@ A storage dataset identifies one coherent book state. An active pointer selects 
 | WritingGoal | Target words, inclusive start/end dates, revision; absence represents no goal. Dates are valid calendar dates with start no later than end. |
 | ActivityOperation | Unique operation ID, chapter ID, UTC occurrence instant, reporting date, change kind, before/after counts and count-algorithm version. Retry of the same operation is idempotent. |
 | Preferences | Independent writing, scrolling-reading, and print settings; print settings include trim size, margins, font, size, leading, indentation, spacing, and front-matter flags. |
-| ReadingPosition | Chapter/block identity and semantic offset, with ordinal hints (implemented for scrolling reading in ticket 16, outside the book snapshot); fixed pages will add mode plus artifact key/page index. Missing content falls back to the nearest surviving block, then chapter. |
+| ReadingPosition | Chapter/block identity and semantic offset, with ordinal hints (implemented for scrolling reading in ticket 16, outside the book snapshot); fixed pages add an optional artifact key/page index hint. Missing content falls back to the nearest surviving block, then chapter. |
 | RestorePoint | ID, reason, timestamp, book revision, immutable snapshot manifest and asset references, retention/pinned state. |
 | TrashEntry | Original entity/subtree, original ordering/links, deletion date, restoration context, referenced assets. |
 | PrintArtifact | Derivation key, PDF bytes or cache reference, total pages, front-matter pages, chapter ranges and destinations. Disposable derived state, never manuscript truth. |
@@ -290,3 +290,14 @@ Include fixtures for every supported prior version, interrupted conversion, futu
 - JSON round trips preserve non-image authoring content and picture metadata without changing the source book's pictures; import regenerates derived page counts.
 - Page artifacts are keyed to all relevant inputs; chapter counts plus front matter equal total pages; reader-facing PDF exports contain no author-only data. Backups and JSON transfers deliberately include private authoring material.
 
+
+### Fixed-page reading hints (ticket 19)
+
+The validated reading payload additionally accepts optional
+`fixed: { artifactKey: string, pageIndex: nonnegative safe integer }`.
+`pageIndex` is zero-based, includes front matter, and is used only with the
+matching artifact key. A new artifact resolves the semantic chapter/block
+position instead. Full backups, JSON transfers and retained recovery copies
+preserve the hint with reading state; PDF bytes stay ephemeral. Existing
+reading rows need no rewrite or database migration. See
+[ADR 0018](adr/0018-fixed-page-reader.md).

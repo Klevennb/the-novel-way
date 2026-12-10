@@ -92,6 +92,16 @@ function harness(saved: unknown = richBook(LIVE, CUT)) {
 }
 
 describe("print workspace", () => {
+  test("reader refresh picks up a layout changed in another tab without a book revision", async () => {
+    const { workspace, stored, service } = harness();
+    await workspace.refresh(0);
+    if (workspace.book.kind !== "ready") throw new Error("Missing book");
+    stored.set(workspace.book.bookId, { ...defaultPrintLayout, fontSize: 14 });
+    await workspace.refresh(0, true);
+    expect(workspace.layout.fontSize).toBe(14);
+    service.dispose();
+  });
+
   test("explains when there is no book, an unreadable book or no chapters", async () => {
     const none = harness(null);
     await none.workspace.refresh(0);

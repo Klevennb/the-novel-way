@@ -231,3 +231,26 @@ describe("remembering reading state", () => {
     session.dispose();
   });
 });
+
+test("fixed artifact hints are optional, validated and saved with semantic position", async () => {
+  const store = new MemoryStore();
+  const session = await ReadingSession.open(store, "book");
+  session.setPosition(place);
+  session.setFixed({ artifactKey: "key", pageIndex: 3 });
+  await session.flush();
+  const reopened = await ReadingSession.open(store, "book");
+  expect(reopened.fixed).toEqual({ artifactKey: "key", pageIndex: 3 });
+  expect(reopened.position).toEqual(place);
+  const stored = store.writes.at(-1);
+  expect(
+    openReadingState({
+      ...stored,
+      fixed: { artifactKey: "key", pageIndex: -1 },
+    }).kind,
+  ).toBe("unreadable");
+  reopened.setFixed(undefined);
+  await reopened.flush();
+  expect(store.writes.at(-1)?.fixed).toBeUndefined();
+  session.dispose();
+  reopened.dispose();
+});

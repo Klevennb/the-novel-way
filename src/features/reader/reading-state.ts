@@ -42,6 +42,12 @@ export type ReadingPosition = z.infer<typeof readingPositionSchema>;
 export const readingStateSchema = z.strictObject({
   preferences: readingPreferencesSchema,
   position: readingPositionSchema.nullable(),
+  fixed: z
+    .strictObject({
+      artifactKey: z.string().min(1),
+      pageIndex: index,
+    })
+    .optional(),
 });
 export type ReadingState = z.infer<typeof readingStateSchema>;
 export const defaultReadingState = (): ReadingState => ({

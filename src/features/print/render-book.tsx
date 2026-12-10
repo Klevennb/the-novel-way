@@ -1,3 +1,4 @@
+import { chapterDestination, blockDestination } from "./print-destinations";
 import { Document, Page, Text, View, Image, pdf } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import type { PrintBlock, PrintChapter } from "./print-content";
@@ -17,9 +18,13 @@ interface RenderContext {
   sources: ReadonlyMap<string, { src: string; picture: PrintPicture }>;
 }
 
+interface ChapterContext extends RenderContext {
+  chapterId: string;
+}
+
 function renderPicture(
   block: Extract<PrintBlock, { kind: "picture" }>,
-  context: RenderContext,
+  context: ChapterContext,
 ) {
   const source = context.sources.get(block.assetId);
   if (!source)
@@ -30,7 +35,7 @@ function renderPicture(
   return [
     <View
       key={block.id}
-      id={block.id}
+      id={blockDestination(context.chapterId, block.id)}
       wrap={false}
       minPresenceAhead={block.caption ? captionLine * 2 : 0}
       style={{ alignItems: "center", marginTop: context.layout.fontSize * 0.5 }}
@@ -58,7 +63,7 @@ function renderPicture(
 function renderBlock(
   block: PrintBlock,
   previous: PrintBlock | undefined,
-  context: RenderContext,
+  context: ChapterContext,
 ): ReactNode {
   const { styles, layout } = context;
   switch (block.kind) {
@@ -77,7 +82,7 @@ function renderBlock(
       return (
         <Text
           key={block.id}
-          id={block.id}
+          id={blockDestination(context.chapterId, block.id)}
           style={style}
           orphans={2}
           widows={2}
@@ -95,13 +100,21 @@ function renderBlock(
     }
     case "scene-break":
       return (
-        <Text key={block.id} id={block.id} style={styles.sceneBreak}>
+        <Text
+          key={block.id}
+          id={blockDestination(context.chapterId, block.id)}
+          style={styles.sceneBreak}
+        >
           {"*   *   *"}
         </Text>
       );
     case "caption":
       return (
-        <Text key={block.id} id={block.id} style={styles.caption}>
+        <Text
+          key={block.id}
+          id={blockDestination(context.chapterId, block.id)}
+          style={styles.caption}
+        >
           {plain(block.caption, layout)}
         </Text>
       );
@@ -115,11 +128,14 @@ function chapterPage(chapter: PrintChapter, context: RenderContext) {
   const { width, height } = styles.geometry.page;
   return (
     <Page key={chapter.id} size={[width, height]} style={styles.page}>
-      <Text id={chapter.id} style={styles.title}>
+      <Text id={chapterDestination(chapter.id)} style={styles.title}>
         {plain(chapter.title, layout)}
       </Text>
       {chapter.blocks.map((block, index) =>
-        renderBlock(block, chapter.blocks[index - 1], context),
+        renderBlock(block, chapter.blocks[index - 1], {
+          ...context,
+          chapterId: chapter.id,
+        }),
       )}
       {footer(styles)}
     </Page>

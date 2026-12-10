@@ -77,6 +77,12 @@ export class ReadingSession {
   setPosition(position: ReadingPosition | null): void {
     this.change({ ...this.state, position: position && { ...position } });
   }
+  get fixed(): ReadingState["fixed"] {
+    return this.state.fixed;
+  }
+  setFixed(fixed: ReadingState["fixed"]): void {
+    this.change({ ...this.state, fixed });
+  }
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

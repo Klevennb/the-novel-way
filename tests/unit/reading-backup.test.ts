@@ -21,6 +21,7 @@ import { richSnapshot } from "./transfer-fixtures";
 const LATER = "2026-12-10T08:00:00.000Z";
 const reading: ReadingState = {
   preferences: { ...defaultReadingPreferences, font: "sans", size: 24 },
+  fixed: { artifactKey: "pdf-key", pageIndex: 4 },
   position: {
     chapterId: "book-ch1",
     chapterIndex: 0,

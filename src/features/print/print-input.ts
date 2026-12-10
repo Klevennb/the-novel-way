@@ -11,7 +11,7 @@ import {
  * Bump when rendering changes what a given input prints, so artifacts made
  * by an earlier renderer are never mistaken for current ones.
  */
-export const PRINT_RENDERER_VERSION = 2;
+export const PRINT_RENDERER_VERSION = 3;
 /** The bundled print fonts; a unit test keeps this in step with packages. */
 export const PRINT_FONT_VERSION = "noto-serif@5.3.0+noto-sans@5.3.1";
 

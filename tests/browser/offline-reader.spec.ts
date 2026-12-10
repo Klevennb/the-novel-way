@@ -69,3 +69,31 @@ test("the prepared reader opens for the first time offline and keeps its place",
     .toBeLessThan(30);
   await expect(target).toHaveCSS("font-size", "24px");
 });
+
+test("prepared fixed pages load their viewer and fonts offline", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/writing.html");
+  await expect(page.locator("#offline-message")).toContainText(
+    "Ready to reopen offline",
+  );
+  await page.getByRole("button", { name: "Create book" }).click();
+  await prose(page).fill("The tide returned while the village slept.");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Read book" }).click();
+  await page.getByRole("button", { name: "Fixed pages", exact: true }).click();
+  await expect(page.locator(".fixed-pdf")).toHaveAttribute(
+    "data-artifact-key",
+    /.+/,
+    { timeout: 60000 },
+  );
+  await expect(page.locator(".fixed-pdf .textLayer").first()).toContainText(
+    "The tide returned",
+  );
+  await page
+    .getByRole("button", { name: "Scrolling reading", exact: true })
+    .click();
+  await expect(page.getByRole("article")).toContainText("The tide returned");
+});

@@ -68,7 +68,7 @@ export class PrintWorkspace {
    * Reload the saved book and ask for its PDF. Overlapping refreshes are
    * ordered: only the latest one requests anything.
    */
-  async refresh(delay = PRINT_COALESCE_MS): Promise<void> {
+  async refresh(delay = PRINT_COALESCE_MS, readLayout = false): Promise<void> {
     const refresh = ++this.refreshes;
     const opened = openWritingBook(await this.ports.load());
     if (refresh !== this.refreshes) return;
@@ -84,7 +84,11 @@ export class PrintWorkspace {
       return;
     }
     const { book, revision } = opened.saved;
-    if (this.book.kind !== "ready" || this.book.bookId !== book.id) {
+    if (
+      this.book.kind !== "ready" ||
+      this.book.bookId !== book.id ||
+      (readLayout && this.saveStatus === "saved")
+    ) {
       const stored = openPrintLayout(await this.ports.layouts.load(book.id));
       if (refresh !== this.refreshes) return;
       this.layout = stored.layout;

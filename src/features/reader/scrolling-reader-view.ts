@@ -1,3 +1,4 @@
+import { mountFixedReader, type FixedReaderPorts } from "./fixed-page-reader";
 import { openWritingBook } from "../book";
 import { isTitleOnly, readerBook, type ReaderBook } from "./reader-content";
 import {
@@ -24,6 +25,7 @@ export interface ScrollingReaderPorts {
   /** The stored book, unvalidated; null when there is none. */
   load(): Promise<unknown>;
   store: ReadingStore;
+  fixed?: FixedReaderPorts;
   pictures: PictureDisplay;
   navigate(href: string): void;
 }
@@ -170,17 +172,39 @@ export function mountScrollingReader(
 
   async function openChapter(id: string) {
     if (!book || !session) return;
+    session.setFixed(undefined);
     session.setPosition(positionIn(book, id, null));
+    if (fixed?.active) {
+      fixed.openChapter(id);
+      return;
+    }
     await show(book, id, { blockId: null, offset: 0 }, true);
   }
 
   const recordPlace = () => {
-    if (!book || !session || !chapterId || restoring) return;
+    if (!book || !session || !chapterId || restoring || fixed?.active) return;
     const place = shownPlace(text, line());
-    session.setPosition(
-      positionIn(book, chapterId, place?.blockId ?? null, place?.offset ?? 0),
+    const position = positionIn(
+      book,
+      chapterId,
+      place?.blockId ?? null,
+      place?.offset ?? 0,
     );
+    if (JSON.stringify(position) !== JSON.stringify(session.position))
+      session.setFixed(undefined);
+    session.setPosition(position);
   };
+  const fixed = ports.fixed
+    ? mountFixedReader(root, ports.fixed, {
+        current: () => (book && session ? { book, session } : undefined),
+        remember: recordPlace,
+        restore: async () => {
+          if (!book || !session) return;
+          const place = resolvePosition(book, session.position);
+          if (place) await show(book, place.chapterId, place, false);
+        },
+      })
+    : undefined;
   async function flush() {
     clearTimeout(scrollTimer);
     recordPlace();
@@ -196,11 +220,13 @@ export function mountScrollingReader(
     const opened = openWritingBook(await ports.load());
     if (opened.kind === "empty") {
       book = undefined;
+      fixed?.refresh();
       showMessage(readerMessages.noBookTitle, readerMessages.noBook);
       return;
     }
     if (opened.kind === "recovery") {
       book = undefined;
+      fixed?.refresh();
       showMessage(readerMessages.recoveryTitle, readerMessages.recovery);
       return;
     }
@@ -212,7 +238,10 @@ export function mountScrollingReader(
       session.subscribe(report);
       applyReadingPreferences(root, session.preferences);
       shown = "";
-    } else if (serialized === shown) return;
+    } else if (serialized === shown) {
+      fixed?.refresh();
+      return;
+    }
     // Remember the place in the content still shown before replacing it.
     if (shown && chapterId) recordPlace();
     book = next;
@@ -222,6 +251,7 @@ export function mountScrollingReader(
     report();
     const resolved = resolvePosition(next, session.position);
     if (!resolved) {
+      fixed?.refresh();
       showMessage(readerMessages.noChaptersTitle, readerMessages.noChapters);
       return;
     }
@@ -240,6 +270,7 @@ export function mountScrollingReader(
       offset,
     });
     await show(next, id, { blockId, offset }, false);
+    fixed?.refresh();
   }
 
   const attempt = async () => {
@@ -283,6 +314,7 @@ export function mountScrollingReader(
     dispose: () => {
       clearTimeout(scrollTimer);
       window.removeEventListener("scroll", onScroll);
+      fixed?.dispose();
       session?.dispose();
     },
   };

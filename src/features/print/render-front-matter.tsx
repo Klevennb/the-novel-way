@@ -1,3 +1,4 @@
+import { chapterDestination } from "./print-destinations";
 import { Link, Page, Text } from "@react-pdf/renderer";
 import type { PrintManuscript } from "./print-content";
 import type { PrintLayout } from "./print-layout";
@@ -47,7 +48,7 @@ function contentsPages(
       {manuscript.chapters.map((chapter) => (
         <Link
           key={chapter.id}
-          src={`#${chapter.id}`}
+          src={`#${chapterDestination(chapter.id)}`}
           style={styles.contentsEntry}
         >
           <Text style={styles.contentsTitle} orphans={2} widows={2}>

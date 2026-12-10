@@ -36,6 +36,8 @@
 .reader-contents-entry,
 .reader-drawer button,
 .reader-settings button,
+.fixed-reader nav button,
+.fixed-reader nav a,
 #reader-retry {
   min-height: var(--touch-target);
   min-width: var(--touch-target);
@@ -48,7 +50,8 @@
   border-radius: 0.3rem;
   cursor: pointer;
 }
-.reader-bar a {
+.reader-bar a,
+.fixed-reader nav a {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
@@ -280,4 +283,51 @@ dialog::backdrop {
   #reader[data-state] #reader-contents-toggle {
     display: none;
   }
+}
+
+.fixed-reader nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.fixed-reader {
+  min-width: 0;
+  font-family: var(--control-font);
+}
+.fixed-reader:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto auto minmax(20rem, 1fr);
+  height: 80vh;
+}
+.fixed-viewport {
+  position: relative;
+  min-width: 0;
+}
+.fixed-pdf {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--border);
+}
+.fixed-pdf .pdfViewer {
+  min-width: 0;
+}
+
+@media (max-width: 40rem) {
+  .reader-bar {
+    flex-wrap: wrap;
+  }
+  .reader-book-title {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .reader-bar button,
+  .reader-bar a {
+    flex-shrink: 0;
+  }
+}
+.fixed-reader button:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.65;
 }

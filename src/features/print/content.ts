@@ -17,3 +17,5 @@ export type {
   PrintLayout,
   PrintLayoutStore,
 } from "./print-layout";
+
+export { chapterDestination, blockDestination } from "./print-destinations";
