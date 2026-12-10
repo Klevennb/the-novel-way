@@ -1,34 +1,42 @@
-import type { PrintBook } from "./model";
+import { sha256Hex } from "../media";
+import type { PrintPicture } from "./print-input";
 
-const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+const signatures: Record<PrintPicture["mediaType"], number[]> = {
+  "image/png": [137, 80, 78, 71, 13, 10, 26, 10],
+  "image/jpeg": [0xff, 0xd8, 0xff],
+};
 
 // React PDF warns and omits undecodable images. Reject them before rendering
-// so a successful artifact never silently loses a requested picture.
+// so a successful artifact never silently loses or distorts a picture.
 export async function validatePictures(
-  assets: PrintBook["assets"],
+  pictures: readonly PrintPicture[],
 ): Promise<void> {
-  for (const asset of assets) {
+  for (const picture of pictures) {
+    if ((await sha256Hex(picture.bytes)) !== picture.sha256)
+      throw new Error(
+        `Picture ${picture.id} does not match its stored hash, so no PDF was made.`,
+      );
     let bitmap: ImageBitmap;
     try {
-      const encoded = asset.data.slice("data:image/png;base64,".length);
-      const bytes = Uint8Array.from(atob(encoded), (character) =>
-        character.charCodeAt(0),
-      );
-      if (pngSignature.some((byte, index) => bytes[index] !== byte))
-        throw new Error("Picture bytes are not PNG data.");
+      if (
+        signatures[picture.mediaType].some(
+          (byte, index) => picture.bytes[index] !== byte,
+        )
+      )
+        throw new Error("Picture bytes do not match their type.");
       bitmap = await createImageBitmap(
-        new Blob([bytes], { type: "image/png" }),
+        new Blob([new Uint8Array(picture.bytes)], { type: picture.mediaType }),
       );
     } catch (cause) {
       throw new Error(
-        `Picture ${asset.id} cannot be decoded; print was stopped.`,
+        `Picture ${picture.id} cannot be decoded, so no PDF was made.`,
         { cause },
       );
     }
     try {
-      if (bitmap.width !== asset.width || bitmap.height !== asset.height)
+      if (bitmap.width !== picture.width || bitmap.height !== picture.height)
         throw new Error(
-          `Picture ${asset.id} dimensions do not match its bytes; print was stopped.`,
+          `Picture ${picture.id} dimensions do not match its bytes, so no PDF was made.`,
         );
     } finally {
       bitmap.close();

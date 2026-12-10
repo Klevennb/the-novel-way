@@ -5,17 +5,17 @@ test("a paragraph crossing a page boundary retains every word and avoids single-
 }) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {
-    const fixture = window.experiments.printFixture(0);
+    const fixture = await window.experiments.printFixture(0);
     const artifact = await window.experiments.generatePdf({
       ...fixture,
-      titlePage: false,
-      contents: false,
-      chapters: [
-        {
-          id: "boundary",
-          title: "Boundary",
-          document: {
-            version: 1,
+      frontMatter: { titlePage: false, contents: false },
+      pictures: [],
+      manuscript: {
+        title: fixture.manuscript.title,
+        chapters: [
+          {
+            id: "boundary",
+            title: "Boundary",
             blocks: [
               {
                 id: "prose",
@@ -24,8 +24,8 @@ test("a paragraph crossing a page boundary retains every word and avoids single-
               },
             ],
           },
-        },
-      ],
+        ],
+      },
     });
     const reader = await window.experiments.openPdf(artifact.bytes);
     try {
@@ -71,7 +71,7 @@ test("print input rejects author-only data instead of silently accepting it", as
   const error = await page.evaluate(async () => {
     try {
       await window.experiments.generatePdf({
-        ...window.experiments.printFixture(0),
+        ...(await window.experiments.printFixture(0)),
         notes: [{ body: "PRIVATE" }],
       });
       return "";

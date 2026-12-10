@@ -6,6 +6,7 @@ import {
 } from "../book";
 import { pictureAssetSchema } from "../media";
 import { readingStateSchema } from "../reader";
+import { printLayoutSchema } from "../print/content";
 
 const MIB = 1024 * 1024;
 /**
@@ -35,7 +36,8 @@ export const recoveryRecordSchema = z.strictObject({
  * A complete book state plus retained history. `assets` carries picture
  * files; it may be omitted when the destination already holds them, such as
  * when restoring a locally retained copy. `reading` is the active book's
- * scrolling-reader settings and place, when any were remembered.
+ * scrolling-reader settings and place, when any were remembered, and `print`
+ * its print layout, when one was chosen.
  */
 export const backupSnapshotSchema = z
   .strictObject({
@@ -43,6 +45,7 @@ export const backupSnapshotSchema = z
     recovery: z.array(recoveryRecordSchema).max(MAX_RECOVERY_RECORDS),
     assets: z.array(pictureAssetSchema).max(MAX_BACKUP_ASSETS).optional(),
     reading: readingStateSchema.optional(),
+    print: printLayoutSchema.optional(),
   })
   .superRefine((snapshot, context) => {
     const issue = (message: string) =>

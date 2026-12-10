@@ -15,6 +15,7 @@ import {
 } from "../../features/recovery";
 import { verifyPictureAsset, type PictureAsset } from "../../features/media";
 import { openReadingState } from "../../features/reader";
+import { openPrintLayout } from "../../features/print/content";
 import {
   WritingDatabase,
   WRITING_DATABASE_NAME,
@@ -100,10 +101,15 @@ export class BrowserBackupRepository implements BackupRepository {
       const reading = openReadingState(
         (await this.db.reading.get(books.active.book.id))?.payload,
       );
+      // Likewise an unreadable print layout; the print page shows that.
+      const print = openPrintLayout(
+        (await this.db.print.get(books.active.book.id))?.payload,
+      );
       return backupSnapshotSchema.parse({
         ...books,
         ...(assets.length ? { assets } : {}),
         ...(reading.kind === "stored" ? { reading: reading.state } : {}),
+        ...(print.kind === "stored" ? { print: print.layout } : {}),
       });
     });
   }
@@ -257,6 +263,11 @@ export class BrowserBackupRepository implements BackupRepository {
         await this.db.reading.put({
           id: stage.snapshot.active.book.id,
           payload: stage.snapshot.reading,
+        });
+      if (stage.snapshot.print)
+        await this.db.print.put({
+          id: stage.snapshot.active.book.id,
+          payload: stage.snapshot.print,
         });
       // Revoke every old writer, including this page; claiming is explicit on reopen.
       await this.db.control.put({

@@ -2,19 +2,28 @@ import { openEditor } from "../src/features/manuscript";
 import { manuscriptFixture, noteFixture } from "./fixtures/manuscript";
 import "./style.css";
 import "prosemirror-view/style/prosemirror.css";
+import "pdfjs-dist/web/pdf_viewer.css";
 import {
   BrowserBookRepository,
   type RepositoryOptions,
 } from "../src/platform/browser/book-repository";
 import { storageFixture } from "./fixtures/storage";
-import { generatePdf, openPdf } from "../src/features/print";
-import { printFixture } from "./fixtures/print";
+import {
+  generatePdf as generate,
+  openPdf,
+  type GenerateOptions,
+} from "../src/features/print";
+import { printFixture, sha256 } from "./fixtures/print";
 import {
   currentArtifact,
   currentViewerBytes,
   mountPrintDemo,
 } from "./print-demo";
 import { mountStorageDemo } from "./storage-demo";
+
+/** Experiments always read text and links back from the PDF. */
+const generatePdf = (input: unknown, options: GenerateOptions = {}) =>
+  generate(input, { ...options, diagnostics: true });
 
 export const experiments = {
   openEditor,
@@ -24,11 +33,13 @@ export const experiments = {
   createRepository: (name: string, options?: RepositoryOptions) =>
     new BrowserBookRepository(name, options),
   printFixture,
+  sha256,
   generatePdf,
   openPdf,
   currentArtifact,
   currentViewerBytes,
-  generateFixture: (words: number) => generatePdf(printFixture(words)),
+  generateFixture: async (words: number) =>
+    generatePdf(await printFixture(words)),
 };
 declare global {
   interface Window {

@@ -112,11 +112,15 @@ describe("full backups of reading state", () => {
 });
 
 describe("book transfers of reading state", () => {
-  test("format 2 carries reader settings and place", async () => {
+  test("current transfers carry reader settings and place", async () => {
     const { snapshot } = await richSnapshot();
     const transfer = createTransfer({ ...snapshot, reading }, LATER);
-    expect(transfer.formatVersion).toBe(2);
+    expect(transfer.formatVersion).toBe(3);
     expect(decodeTransfer(encodeTransfer(transfer)).reading).toEqual(reading);
+    const format2 = new TextEncoder().encode(
+      JSON.stringify({ ...transfer, formatVersion: 2 }),
+    );
+    expect(decodeTransfer(format2).reading).toEqual(reading);
     const without = createTransfer(snapshot, LATER);
     expect("reading" in without).toBe(false);
   });

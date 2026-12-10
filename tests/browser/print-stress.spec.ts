@@ -11,8 +11,9 @@ for (const words of [50_000, 150_000]) {
       const timer = setInterval(() => beats++, 20);
       const before = performance.memory?.usedJSHeapSize ?? null;
       try {
-        const fixture = window.experiments.printFixture(words);
+        const fixture = await window.experiments.printFixture(words);
         const artifact = await window.experiments.generatePdf(fixture);
+        const text = artifact.diagnostics?.text ?? "";
         return {
           bodyWords: words,
           beats,
@@ -24,13 +25,11 @@ for (const words of [50_000, 150_000]) {
           elapsedMs: artifact.elapsedMs,
           bytes: artifact.bytes.byteLength,
           passes: artifact.passes,
-          tagged: artifact.tagged,
-          links: artifact.contentLinks,
-          mixed:
-            artifact.text.includes("Ελληνικά") &&
-            artifact.text.includes("Привет"),
-          privateLeak: artifact.text.includes("PRIVATE"),
-          finalChapter: artifact.text.includes("An empty chapter"),
+          tagged: artifact.diagnostics?.tagged,
+          links: artifact.diagnostics?.contentLinks,
+          mixed: text.includes("Ελληνικά") && text.includes("Привет"),
+          privateLeak: text.includes("PRIVATE"),
+          finalChapter: text.includes("An empty chapter"),
         };
       } finally {
         clearInterval(timer);
@@ -67,8 +66,8 @@ test("cancelling generation releases the worker and a subsequent print succeeds"
   const result = await page.evaluate(async () => {
     const controller = new AbortController();
     const promise = window.experiments.generatePdf(
-      window.experiments.printFixture(150_000),
-      controller.signal,
+      await window.experiments.printFixture(150_000),
+      { signal: controller.signal },
     );
     setTimeout(() => controller.abort(), 100);
     let error = "";

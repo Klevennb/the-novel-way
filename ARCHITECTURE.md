@@ -64,6 +64,21 @@ composes reading state into full backups (format 3) and transfers (format
 2). Shared design tokens live in `src/shared/ui/tokens.css`. See [the reader
 decision](docs/adr/0015-scrolling-reader-and-reading-state.md).
 
+Ticket 17 adds `/print.html` and the production print feature. `printManuscript`
+narrows the book's `manuscriptProjection` to print-facing blocks, and
+`buildPrintInput` adds the print-only layout and exactly the used pictures.
+`printKey` hashes every input. `generatePdf` renders in a worker and returns an
+immutable `PrintArtifact` (bytes, page total, front-matter pages, chapter
+ranges from named destinations). `PrintService` coalesces, supersedes,
+cancels and retries generation and publishes only results for the current
+key; the previous artifact stays available, labeled with its saved revision.
+`PrintWorkspace` loads the book read-only and the layout through an injected
+`PrintLayoutStore`, kept in database version 6's `print` store, keyed by book
+ID. The feature's `content` entry exposes the layout schema and store
+contract without the renderer, so recovery (backup format 4, transfer format
+3) and platform adapters do not bundle PDF code. See [the print
+decision](docs/adr/0016-print-layout-and-pdf-artifacts.md).
+
 A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
 
 The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.

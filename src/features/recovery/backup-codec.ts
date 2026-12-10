@@ -14,16 +14,20 @@ import {
 } from "../media";
 import { readArchive, writeArchive } from "./backup-archive";
 import { readingStateSchema } from "../reader";
+import { printLayoutSchema } from "../print/content";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 /**
  * Format 2 adds picture files; format 1 packages contain none. Format 3 adds
- * `reading.json`, the reader's settings and place. A package without one is
- * still written as format 2, so older apps can restore it.
+ * `reading.json`, the reader's settings and place. Format 4 adds
+ * `print.json`, the print layout, and may also hold `reading.json`. Each
+ * package uses the oldest format that can hold it, so older apps can still
+ * restore packages without the newer settings.
  */
 const PICTURE_FORMAT_VERSION = 2;
 const READING_FORMAT_VERSION = 3;
+const PRINT_FORMAT_VERSION = 4;
 const manifestFields = {
   format: z.literal("the-novel-way-backup"),
   schemaVersion: z.union([
@@ -52,20 +56,38 @@ const manifestSchema = z.union([
     formatVersion: z.union([
       z.literal(PICTURE_FORMAT_VERSION),
       z.literal(READING_FORMAT_VERSION),
+      z.literal(PRINT_FORMAT_VERSION),
     ]),
     assets: z.array(assetMetadataSchema),
   }),
 ]);
 const jsonBytes = (value: unknown) => encoder.encode(JSON.stringify(value));
-/** Present exactly when a package is format 3. */
+/** Required in format 3, optional in format 4 and absent before. */
 const READING_PATH = "reading.json";
+/** Present exactly when a package is format 4. */
+const PRINT_PATH = "print.json";
 
-function readReading(formatVersion: number, bytes: Uint8Array | undefined) {
-  if ((formatVersion === READING_FORMAT_VERSION) !== !!bytes)
+function readSettings(
+  formatVersion: number,
+  reading: Uint8Array | undefined,
+  print: Uint8Array | undefined,
+) {
+  const readingAllowed = formatVersion >= READING_FORMAT_VERSION;
+  const readingRequired = formatVersion === READING_FORMAT_VERSION;
+  if ((reading && !readingAllowed) || (!reading && readingRequired))
     throw new Error("Backup reading settings do not match its format.");
-  return bytes
-    ? { reading: readingStateSchema.parse(JSON.parse(decoder.decode(bytes))) }
-    : {};
+  if ((formatVersion === PRINT_FORMAT_VERSION) !== !!print)
+    throw new Error("Backup print layout does not match its format.");
+  const parse = (bytes: Uint8Array): unknown =>
+    JSON.parse(decoder.decode(bytes));
+  return {
+    ...(reading ? { reading: readingStateSchema.parse(parse(reading)) } : {}),
+    ...(print ? { print: printLayoutSchema.parse(parse(print)) } : {}),
+  };
+}
+function formatFor(snapshot: BackupSnapshot): number {
+  if (snapshot.print) return PRINT_FORMAT_VERSION;
+  return snapshot.reading ? READING_FORMAT_VERSION : PICTURE_FORMAT_VERSION;
 }
 const assetPath = (id: string, part: "original" | "display") =>
   `assets/${id}/${part}`;
@@ -87,6 +109,7 @@ export async function encodeBackup(
   for (const record of snapshot.recovery)
     entries[`recovery/${record.id}.json`] = jsonBytes(record);
   if (snapshot.reading) entries[READING_PATH] = jsonBytes(snapshot.reading);
+  if (snapshot.print) entries[PRINT_PATH] = jsonBytes(snapshot.print);
   for (const asset of assets) {
     entries[assetPath(asset.metadata.id, "original")] = asset.original;
     entries[assetPath(asset.metadata.id, "display")] = asset.display;
@@ -100,9 +123,7 @@ export async function encodeBackup(
   );
   entries["manifest.json"] = jsonBytes({
     format: "the-novel-way-backup",
-    formatVersion: snapshot.reading
-      ? READING_FORMAT_VERSION
-      : PICTURE_FORMAT_VERSION,
+    formatVersion: formatFor(snapshot),
     schemaVersion: snapshot.active.book.schemaVersion,
     bookId: snapshot.active.book.id,
     files,
@@ -185,7 +206,11 @@ export async function decodeBackup(input: Uint8Array): Promise<BackupSnapshot> {
     active,
     recovery,
     ...(assets.length ? { assets } : {}),
-    ...readReading(manifest.formatVersion, entries[READING_PATH]),
+    ...readSettings(
+      manifest.formatVersion,
+      entries[READING_PATH],
+      entries[PRINT_PATH],
+    ),
   });
   requireCompleteAssets(snapshot);
   return snapshot;

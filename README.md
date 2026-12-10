@@ -36,6 +36,8 @@ To continue a book on another computer without its picture files, use **Book tra
 
 To read the book, choose **Read book** on the writing page (or open `/reader.html`). Chapters appear in manuscript order as long scrolling pages with their headings, emphasis, quotations, scene breaks, pictures and captions; private notes, starting guidance, statuses, act groups and placeholders are never shown. Use **Contents** (a drawer on phones and tablets, a side list on wider screens) or the previous/next chapter buttons to move between chapters. **Reading settings** change the reader's font, text size, line spacing, line length and paragraph spacing without affecting your writing surface, print layout or text. The reader remembers your chapter and the passage you were reading, by content rather than screen position, and returns to the nearest surviving passage if the text changes. A picture left out by a book transfer shows only its caption; a stored picture whose file is missing or damaged shows a message saying how to recover it. Reading works offline once prepared, and never takes editing control. Reader settings and your place are included in full backups and book transfers.
 
+To make a PDF, choose **Print and PDF** on the writing page (or open `/print.html`). Choose a trim size, font (Noto Serif or Noto Sans), text size, line spacing, margins, first-line indent, paragraph spacing and picture widths; the recommended 6×9-inch layout is the starting point, and **Use the recommended layout** returns to it. These settings affect only the PDF, never your text or the writing and reading screens. The PDF is made on your computer a second after the saved book or layout changes, while you keep writing in another tab; the page shows progress, the page total and each chapter's page range, and lets you cancel or try again. **Download PDF** is offered only for a PDF of the current saved book. When the book has changed since the last PDF, the earlier one is offered separately, labeled with the saved revision it was made from. Every chapter, including one with only a title, starts on a new page. Private notes, starting guidance, statuses, placeholders and picture file names never appear in the PDF; a picture left out by a book transfer prints only its caption, and a missing or damaged picture stops the PDF with a message saying how to fix it. Printing works offline once prepared. The print layout is included in full backups and book transfers.
+
 ### Where the application is headed
 
 The planned writing experience brings together:
@@ -89,7 +91,7 @@ The implementation uses strict TypeScript and Vite, with ProseMirror behind a ca
 | -------------------------- | ------------------------------------------------------------------------------------------ |
 | `src/features/manuscript/` | Canonical content, editor conversion, commands, and note-anchor mapping.                   |
 | `src/features/book/`       | Writing model, validation, save session and screen; separate storage experiment contracts. |
-| `src/features/print/`      | Print input validation, bundled fonts, worker generation, PDF inspection, and viewing.     |
+| `src/features/print/`      | Print layout, print input, bundled fonts, worker generation, artifacts and the print page. |
 | `src/platform/browser/`    | IndexedDB persistence, revision checks, and staged restore activation.                     |
 | `experiments/`             | Runnable demonstrations and deterministic sample data.                                     |
 | `tests/unit/`              | Document and anchor behavior tests.                                                        |
@@ -227,8 +229,9 @@ When reporting a problem, include the browser/version, reproduction steps, expec
 - [Experiment results and known limits](docs/experiments/phase-0.md)
 - [Editor-independent document decision](docs/adr/0001-editor-independent-manuscript.md)
 - [Shared PDF artifact decision](docs/adr/0002-shared-pdf-artifact.md)
+- [Print layout and PDF artifact decision](docs/adr/0016-print-layout-and-pdf-artifacts.md)
 - [Implementation review and resolved findings](docs/reviews/phase-0.md)
 
 ## Third-party assets
 
-Bundled Noto Serif fonts use the SIL Open Font License; the license is included in [public/fonts/OFL.txt](public/fonts/OFL.txt). Dependencies retain their respective licenses.
+Bundled Noto Serif and Noto Sans fonts use the SIL Open Font License; the license is included in [public/fonts/OFL.txt](public/fonts/OFL.txt). Dependencies retain their respective licenses.

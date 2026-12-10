@@ -4,6 +4,25 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Ticket 17 adds database version 6, backup format 4 and JSON transfer format 3.
+The additive `print` store holds `{ id: bookId, payload }` outside every book
+snapshot, where `payload` is the print layout: `{ trim: "5x8" | "5.25x8" |
+"5.5x8.5" | "6x9" | "a5" | "letter", font: "serif" | "sans", fontSize: 9–14,
+lineHeight: 1–2, marginVertical: 0.5–1.5, marginHorizontal: 0.5–1.5, indent:
+0–3, paragraphSpacing: 0–2, pictureWidths: { small, medium } }` (points,
+inches and em; picture widths are integer percentages 20–100 with small ≤
+medium). Defaults are 6x9/serif/11/1.35/0.75/0.75/1.5/0/{35, 65}. Unreadable
+stored layout opens as the default and is never treated as valid. Full
+backups carry the active book's layout as a hashed `print.json`; a package
+with one is format 4 (which may also hold `reading.json`), otherwise format 3
+or 2 as before, and formats 1–3 may not contain it. Transfer format 3 adds
+optional `print`; formats 1–2 still import without it. Activation writes the
+incoming layout for the incoming book ID and otherwise leaves the
+destination's. PDF artifacts are derived data kept in memory only and are
+never persisted or backed up. Book schema 8, document version 1 and
+word-count version 1 are unchanged. See
+[ADR 0016](adr/0016-print-layout-and-pdf-artifacts.md).
+
 Ticket 16 adds database version 5, backup format 3 and JSON transfer format 2.
 The additive `reading` store holds `{ id: bookId, payload: { preferences,
 position } }` outside every book snapshot, so reading never changes a book

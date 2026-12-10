@@ -33,6 +33,8 @@ export default ts.config(
             {
               group: [
                 "**/features/*/*",
+                // A feature's light public contract, as check-boundaries allows.
+                "!**/features/*/content",
                 "../manuscript/*",
                 "../book/*",
                 "../print/*",
@@ -76,6 +78,12 @@ export default ts.config(
       "src/features/reader/reader-content.ts",
       "src/features/reader/reading-position.ts",
       "src/features/reader/reading-session.ts",
+      "src/features/print/artifact.ts",
+      "src/features/print/print-content.ts",
+      "src/features/print/print-input.ts",
+      "src/features/print/print-layout.ts",
+      "src/features/print/print-service.ts",
+      "src/features/print/print-workspace.ts",
     ],
     rules: {
       "no-restricted-imports": [

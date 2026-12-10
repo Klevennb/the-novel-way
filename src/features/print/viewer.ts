@@ -4,8 +4,8 @@ import {
   PDFViewer,
 } from "pdfjs-dist/web/pdf_viewer.mjs";
 import { openPdf } from "./pdf-reader";
-import "pdfjs-dist/web/pdf_viewer.css";
 
+/** Show PDF pages; the presenting page imports "pdfjs-dist/web/pdf_viewer.css". */
 export async function mountPdf(
   container: HTMLDivElement,
   bytes: Uint8Array<ArrayBuffer>,

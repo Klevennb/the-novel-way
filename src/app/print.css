@@ -1,0 +1,135 @@
+@import "../shared/ui/tokens.css";
+
+#print {
+  min-height: 100vh;
+  font-family: var(--control-font);
+}
+.print-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem var(--space);
+  padding: var(--space);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.print-header p {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.print-header h1 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 1.5rem;
+}
+.print-header nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.print-header a,
+.print-panel button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: none;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+.print-panel button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.print-columns {
+  display: grid;
+  gap: var(--space);
+  padding: var(--space);
+}
+@media (min-width: 64rem) {
+  .print-columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+.print-panel {
+  min-width: 0;
+  padding: var(--space);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.print-panel h2 {
+  margin-top: 0;
+}
+.print-book,
+.print-ranges th[scope="row"] {
+  overflow-wrap: anywhere;
+}
+.print-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.print-previous {
+  margin-top: var(--space);
+  padding: 0.75rem;
+  border-left: 4px solid var(--accent);
+  background: #f1efe4;
+}
+.print-previous p {
+  margin-top: 0;
+}
+.print-ranges {
+  width: 100%;
+  margin-top: var(--space);
+  border-collapse: collapse;
+}
+.print-ranges caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.5rem;
+}
+.print-ranges th,
+.print-ranges td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.print-ranges td,
+.print-ranges thead th:not(:first-child),
+.print-ranges tbody tr:last-child th:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.print-layout form {
+  display: grid;
+  gap: 0.75rem;
+}
+.print-field {
+  display: grid;
+  gap: 0.25rem;
+}
+.print-layout input,
+.print-layout select {
+  min-height: var(--touch-target);
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+}
+.print-hint,
+.print-save {
+  color: var(--muted);
+}
+.print-layout-error:empty,
+.print-save:empty {
+  display: none;
+}
