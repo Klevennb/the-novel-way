@@ -22,6 +22,8 @@ import { changeChapters, type ChapterCommand } from "./chapter-commands";
 import { bookMetadataSchema, writingGoalSchema } from "./onboarding";
 import { manuscriptWords, goalSummary } from "./writing-goal";
 import { reportingDate } from "./writing-book";
+import { changeIdeaBoard } from "./idea-board-change";
+import type { IdeaBoardCommand } from "../brainstorming/content";
 
 import { writingPreferencesSchema } from "./writing-preferences";
 
@@ -86,6 +88,20 @@ export class WritingSession {
     if (this.current.access !== "editable" || this.current.conflict) return;
     const book = changeChapters(this.current.book, command, this.ports);
     this.enqueue(book);
+  }
+  /**
+   * Queue one idea board command. Returns the created card or connection, if
+   * any. Refused commands throw and leave the book unchanged; no-op commands
+   * queue nothing. Board changes never add writing activity.
+   */
+  changeIdeaBoard(command: IdeaBoardCommand): { createdId?: string } {
+    if (this.current.access !== "editable" || this.current.conflict)
+      throw new Error(
+        "Take editing control before changing the idea board. Your entered text is retained.",
+      );
+    const result = changeIdeaBoard(this.current.book, command, this.ports);
+    if (result.changed) this.enqueue(result.book);
+    return { createdId: result.createdId };
   }
   selectChapter(id: string): void {
     if (

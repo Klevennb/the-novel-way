@@ -7,3 +7,10 @@ export type {
 
 export { mountProgressView } from "./progress-view";
 export type { ProgressPorts } from "./progress-view";
+export { printPageCounts, printPagesState } from "./print-pages";
+export type {
+  ChapterPrintPages,
+  PrintPageCounts,
+  PrintPagesState,
+} from "./print-pages";
+export type { PrintPagesPorts } from "./print-pages-view";

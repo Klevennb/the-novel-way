@@ -2,6 +2,17 @@
 
 Accepted December 10, 2026 for ticket 21.
 
+Integration update: main independently used schema 9 for the idea board
+([ADR 0021](0021-idea-board-in-book-snapshot.md)). The merged contract is
+**schema 10**, containing both the board and optional goal baseline. Loading
+accepts each strict earlier schema-9 shape: goal-only books gain an empty board;
+board-only books retain the entire board. Existing baselines are retained, never
+recomputed during migration. Schema 10 requires a board and validates any
+baseline. Backups and transfers export 10 and admit 8 and both earlier 9 shapes.
+No records are rewritten on load, and the database version stays 6. This
+supersedes the original version numbers described below. This ADR was renumbered
+to avoid colliding with main's ADR 0020 for print page counts.
+
 The book feature owns goal validation, commands and pure calendar calculations.
 The progress page consumes this public contract and remains read-only. Goal
 changes use the existing ownership-fenced save queue, so failed writes retain

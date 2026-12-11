@@ -16,8 +16,12 @@ export const TRANSFER_FORMAT = "the-novel-way-transfer";
  */
 export const TRANSFER_FORMAT_VERSION = 3;
 const SUPPORTED_FORMAT_VERSIONS = [1, 2, TRANSFER_FORMAT_VERSION];
-/** Current exported book schema; schema 8 transfers remain supported. */
-const TRANSFER_SCHEMA_VERSION = 9;
+/**
+ * Schema 10 combines goal baselines and the idea board. Both earlier schema-9
+ * contracts and schema 8 still import without discarding authoring material.
+ */
+export const TRANSFER_SCHEMA_VERSION = 10;
+const SUPPORTED_SCHEMA_VERSIONS = [8, 9, TRANSFER_SCHEMA_VERSION];
 /**
  * Transfers are text only but repeat the book in every retained recovery
  * copy. This bound keeps parsing memory predictable in both browsers.
@@ -45,7 +49,11 @@ export const bookTransferSchema = z
       z.literal(2),
       z.literal(TRANSFER_FORMAT_VERSION),
     ]),
-    schemaVersion: z.union([z.literal(8), z.literal(TRANSFER_SCHEMA_VERSION)]),
+    schemaVersion: z.union([
+      z.literal(8),
+      z.literal(9),
+      z.literal(TRANSFER_SCHEMA_VERSION),
+    ]),
     documentVersion: z.literal(1),
     countVersion: z.literal(1),
     exportedAt: z.iso.datetime(),
@@ -146,6 +154,8 @@ export function decodeTransfer(input: Uint8Array): BookTransfer {
       "This file is not a book transfer from The Novel Way. Restore a .novelway full backup with Choose full backup.",
     );
   const { formatVersion, schemaVersion, active } = header.data;
+  // Compare the raw header with the raw book: normalization would hide a
+  // schema 8 book declared as schema 9.
   const schemas = [schemaVersion, active.book.schemaVersion];
   if (
     formatVersion > TRANSFER_FORMAT_VERSION ||
@@ -156,7 +166,8 @@ export function decodeTransfer(input: Uint8Array): BookTransfer {
     );
   if (
     !SUPPORTED_FORMAT_VERSIONS.includes(formatVersion) ||
-    schemas.some((version) => ![8, TRANSFER_SCHEMA_VERSION].includes(version))
+    !SUPPORTED_SCHEMA_VERSIONS.includes(schemaVersion) ||
+    schemaVersion !== active.book.schemaVersion
   )
     reject("This transfer's version is not supported.");
   const parsed = bookTransferSchema.safeParse(raw);

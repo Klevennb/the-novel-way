@@ -1,21 +1,29 @@
 import { openWritingBook, goalSummary, goalMessage } from "../book";
 import { progressSummary, signedWords } from "./progress-summary";
 import { growthChart, renderProgressTables } from "./progress-render";
+import { mountPrintPages, type PrintPagesPorts } from "./print-pages-view";
 
 export interface ProgressPorts {
   load(): Promise<unknown>;
   now(): string;
+  /** Start print page counting; omitted where no PDF can be made. */
+  pages?: () => Promise<PrintPagesPorts>;
 }
 
 /** Read-only presentation: all persistence remains behind the injected load port. */
 export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
-  root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>Writing progress</h1><nav aria-label="App"><a href="/writing.html">Write</a> <a href="/reader.html">Read book</a></nav></header><p id="progress-error" role="alert" hidden></p><button id="progress-retry" type="button" hidden>Retry progress</button><main><h2 id="progress-title">Opening your book...</h2><p id="progress-message"></p><section id="progress-data" hidden><dl><dt>Total manuscript words</dt><dd id="progress-total"></dd><dt>Today's net growth</dt><dd id="progress-today"></dd></dl><p id="progress-zone"></p><p id="progress-goal"></p><p id="progress-goal-pace" aria-live="polite"></p><a href="/writing.html#writing-goal">Set or revise writing goal</a><p>Text changes are net additions minus deletions, including paste and undo/redo. Formatting, titles, notes and brainstorming do not add manuscript words. Chapter removal and restoration are structural adjustments.</p><p id="progress-no-chapters" hidden>No chapters remain in the manuscript. Create or restore a chapter on the writing page.</p><p id="progress-no-history" hidden>No word-count changes have been recorded yet. Start writing; daily growth works with or without a writing goal.</p><section id="progress-chart" aria-label="Daily growth chart"></section><section id="progress-tables" aria-label="Progress tables"></section></section></main>`;
+  root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>Writing progress</h1><nav aria-label="App"><a href="/writing.html">Write</a> <a href="/reader.html">Read book</a></nav></header><p id="progress-error" role="alert" hidden></p><button id="progress-retry" type="button" hidden>Retry progress</button><main><h2 id="progress-title">Opening your book...</h2><p id="progress-message"></p><section id="progress-data" hidden><dl><dt>Total manuscript words</dt><dd id="progress-total"></dd><dt>Today's net growth</dt><dd id="progress-today"></dd></dl><p id="progress-zone"></p><p id="progress-goal"></p><p id="progress-goal-pace" aria-live="polite"></p><a href="/writing.html#writing-goal">Set or revise writing goal</a><section id="progress-pages" class="progress-pages" aria-label="Print pages"></section><p>Text changes are net additions minus deletions, including paste and undo/redo. Formatting, titles, notes and brainstorming do not add manuscript words. Chapter removal and restoration are structural adjustments.</p><p id="progress-no-chapters" hidden>No chapters remain in the manuscript. Create or restore a chapter on the writing page.</p><p id="progress-no-history" hidden>No word-count changes have been recorded yet. Start writing; daily growth works with or without a writing goal.</p><section id="progress-chart" aria-label="Daily growth chart"></section><section id="progress-tables" aria-label="Progress tables"></section></section></main>`;
   const find = <T extends HTMLElement>(selector: string): T => {
     const item = root.querySelector<T>(selector);
     if (!item) throw new Error(`Progress control missing: ${selector}`);
     return item;
   };
   let shown = "";
+  /** The saved revision whose words are on screen. */
+  let revision: number | undefined;
+  const pages = ports.pages
+    ? mountPrintPages(find("#progress-pages"), ports.pages)
+    : undefined;
   let loading: Promise<void> | undefined;
   let disposed = false;
   async function load() {
@@ -26,6 +34,7 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
       find("#progress-retry").hidden = true;
       if (opened.kind !== "editable") {
         shown = "";
+        revision = undefined;
         find("#progress-data").hidden = true;
         find("#progress-title").textContent =
           opened.kind === "empty" ? "No book yet" : "This book needs recovery";
@@ -36,6 +45,7 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
         return;
       }
       const { book } = opened.saved;
+      revision = opened.saved.revision;
       const now = ports.now();
       const summary = progressSummary(book, now);
       const goal = goalSummary(book, now);
@@ -85,9 +95,11 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
     }
   }
   const refresh = (): Promise<void> =>
-    (loading ??= load().finally(() => {
-      loading = undefined;
-    }));
+    (loading ??= load()
+      .then(() => pages?.refresh(revision))
+      .finally(() => {
+        loading = undefined;
+      }));
   find("#progress-retry").addEventListener("click", () => {
     void refresh();
   });
@@ -96,6 +108,7 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
     refresh,
     dispose() {
       disposed = true;
+      pages?.dispose();
     },
   };
 }

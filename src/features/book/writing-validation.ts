@@ -18,6 +18,11 @@ import {
   passageBookNotesSchema,
 } from "../notes";
 import { writingGoalSchema } from "./onboarding";
+import {
+  emptyIdeaBoard,
+  ideaBoardIssues,
+  ideaBoardSchema,
+} from "../brainstorming/content";
 
 import {
   writingPreferencesSchema,
@@ -130,9 +135,18 @@ const pictureBookSchema = preferencesBookSchema.extend({
 const transferBookSchema = pictureBookSchema.extend({
   schemaVersion: z.literal(8),
 });
-const currentBookSchema = transferBookSchema.extend({
+const goalBookSchema = transferBookSchema.extend({
   schemaVersion: z.literal(9),
   goalBaseline: z.strictObject({ date: z.iso.date(), words: count }).optional(),
+});
+const boardBookSchema = transferBookSchema.extend({
+  schemaVersion: z.literal(9),
+  ideaBoard: ideaBoardSchema,
+});
+/** Schema 10 combines the two independently published schema-9 contracts. */
+const currentBookSchema = boardBookSchema.extend({
+  schemaVersion: z.literal(10),
+  goalBaseline: goalBookSchema.shape.goalBaseline,
 });
 interface ChapterDocuments {
   chapter: { document: ManuscriptDocument } | null;
@@ -162,21 +176,23 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       passageBookSchema,
       pictureBookSchema,
       transferBookSchema,
+      goalBookSchema,
+      boardBookSchema,
       currentBookSchema,
     ]),
   })
   .refine(
     ({ book }) => book.schemaVersion >= 8 || !hasOmittedPicture(book),
-    "Omitted pictures require book schema 8.",
+    "Omitted pictures require book schema 8 or later.",
   )
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 9
+      book.schemaVersion === 10
         ? book
         : {
             ...book,
-            schemaVersion: 9 as const,
+            schemaVersion: 10 as const,
             notes: book.schemaVersion === 1 ? [] : book.notes,
             author: "author" in book ? book.author : "",
             remainingChapters:
@@ -188,6 +204,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
               "writingPreferences" in book
                 ? book.writingPreferences
                 : { ...defaultWritingPreferences },
+            ideaBoard: "ideaBoard" in book ? book.ideaBoard : emptyIdeaBoard(),
           },
   }))
   .superRefine(({ book }, context) => {
@@ -204,6 +221,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       issue("Duplicate chapter identity.");
     if (book.notes.some((note) => !chapterIds.has(note.chapterId)))
       issue("A note belongs to an unavailable chapter.");
+    ideaBoardIssues(book.ideaBoard, chapterIds).forEach(issue);
     if (
       book.notes.some((note) => {
         const chapter = chapters.find((item) => item.id === note.chapterId);

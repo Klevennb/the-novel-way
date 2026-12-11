@@ -137,6 +137,7 @@ test("schema-two content and private notes normalize without rewriting original 
     "goal",
     "trash",
     "writingPreferences",
+    "ideaBoard",
   ])
     Reflect.deleteProperty(legacy.book, key);
   // A schema-two book has just its original chapter and its own notes.
@@ -150,7 +151,13 @@ test("schema-two content and private notes normalize without rewriting original 
     saved: {
       revision: 4,
       book: {
-        schemaVersion: 9,
+        schemaVersion: 10,
+        ideaBoard: {
+          cards: [],
+          connections: [],
+          cardTrash: [],
+          connectionTrash: [],
+        },
         author: "",
         remainingChapters: [],
         groups: [],

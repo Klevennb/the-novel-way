@@ -77,6 +77,7 @@ export default ts.config(
       "src/features/media/image-format.ts",
       "src/features/media/asset.ts",
       "src/features/progress/progress-summary.ts",
+      "src/features/progress/print-pages.ts",
       "src/features/reader/reading-state.ts",
       "src/features/reader/reader-content.ts",
       "src/features/reader/reading-position.ts",

@@ -20,4 +20,4 @@
 
 Implemented on `feature/21-adaptive-writing-goals`. See the
 [review and verification notes](../../../docs/reviews/ticket-21.md) and
-[ADR 0020](../../../docs/adr/0020-adaptive-writing-goals.md).
+[ADR 0022](../../../docs/adr/0022-adaptive-writing-goals.md).

@@ -14,6 +14,10 @@ const repository = new BrowserWritingRepository();
 const view = mountProgressView(root, {
   load: () => repository.load(),
   now: () => new Date().toISOString(),
+  pages: () =>
+    import("./progress-pages").then(({ startPrintPages }) =>
+      startPrintPages(() => repository.load()),
+    ),
 });
 let unwatch = watchWritingChanges(WRITING_DATABASE_NAME, () => {
   void view.refresh();
