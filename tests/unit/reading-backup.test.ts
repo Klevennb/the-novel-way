@@ -116,7 +116,7 @@ describe("book transfers of reading state", () => {
   test("current transfers carry reader settings and place", async () => {
     const { snapshot } = await richSnapshot();
     const transfer = createTransfer({ ...snapshot, reading }, LATER);
-    expect(transfer.formatVersion).toBe(3);
+    expect(transfer.formatVersion).toBe(4);
     expect(decodeTransfer(encodeTransfer(transfer)).reading).toEqual(reading);
     const format2 = new TextEncoder().encode(
       JSON.stringify({ ...transfer, formatVersion: 2 }),

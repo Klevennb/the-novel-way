@@ -28,7 +28,7 @@ for (const file of collected) {
     if (url.searchParams.has("worker")) continue;
     const filename = path.resolve(decodeURIComponent(url.pathname).slice(1));
     if (
-      /[/\\]features[/\\](book[/\\](writing-(book|session|validation|control)|editing-workspace)|notes[/\\]chapter-notes|media[/\\](image-format|asset)|manuscript[/\\]word-count|recovery[/\\](backup-(model|codec|archive)|book-replacement)|brainstorming[/\\](idea-board|board-(commands|trash|transition|errors)|trash-preservation|mind-map(-(commands|nodes|transition|errors|layout|moves))?))\.ts$/.test(
+      /[/\\]features[/\\](book[/\\](writing-(book|session|validation|control)|editing-workspace|chapter-recovery|trash-retention)|notes[/\\]chapter-notes|media[/\\](image-format|asset)|manuscript[/\\]word-count|recovery[/\\](backup-(model|codec|archive|reminder)|book-replacement|restore-points|storage-cleanup|checkpoint-scheduler)|brainstorming[/\\](idea-board|board-(commands|trash|transition|errors)|trash-(preservation|expiry)|mind-map(-(commands|nodes|transition|errors|layout|moves))?))\.ts$/.test(
         filename,
       ) &&
       unitCoverage.files().includes(filename)
@@ -49,7 +49,7 @@ for (const file of unitCoverage.files()) {
 const critical = coverageLibrary.createCoverageMap({});
 for (const file of coverage.files()) {
   if (
-    /[/\\](features[/\\](manuscript|book|notes|recovery|media)[/\\]|features[/\\]brainstorming[/\\](idea-board|board-(commands|trash|transition|errors)|trash-preservation|mind-map(-(commands|nodes|transition|errors|layout|moves))?)\.ts$|platform[/\\]browser[/\\])/.test(
+    /[/\\](features[/\\](manuscript|book|notes|recovery|media)[/\\]|features[/\\]brainstorming[/\\](idea-board|board-(commands|trash|transition|errors)|trash-(preservation|expiry)|mind-map(-(commands|nodes|transition|errors|layout|moves))?)\.ts$|platform[/\\]browser[/\\])/.test(
       file,
     )
   )

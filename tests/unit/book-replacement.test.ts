@@ -188,7 +188,10 @@ describe("starting another book", () => {
       active: { revision: 0, book },
       recovery: [],
     });
-    expect(repository.staged?.options).toEqual({ expected: verified.saved });
+    expect(repository.staged?.options).toEqual({
+      expected: verified.saved,
+      reason: "pre-replacement",
+    });
   });
 
   test("refuses a book with writing history and never stages it", async () => {

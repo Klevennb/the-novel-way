@@ -24,6 +24,19 @@ export const MAX_BACKUP_ASSETS = Math.floor(
 );
 export const mebibytes = (bytes: number) => `${bytes / MIB} MiB`;
 
+/**
+ * Why a restore point exists. Automatic points form the rolling history;
+ * every other reason is a safety point, pinned until explicitly removed.
+ * Records without a reason predate ticket 26: all were safety copies.
+ */
+export const RESTORE_POINT_REASONS = [
+  "automatic",
+  "pre-restore",
+  "pre-replacement",
+  "pre-chapter-recovery",
+  "pre-migration",
+] as const;
+export type RestorePointReason = (typeof RESTORE_POINT_REASONS)[number];
 export const recoveryRecordSchema = z.strictObject({
   id: z
     .string()
@@ -31,6 +44,7 @@ export const recoveryRecordSchema = z.strictObject({
     .regex(/^[0-9a-f-]+$/),
   createdAt: z.iso.datetime(),
   saved: savedWritingBookSchema,
+  reason: z.enum(RESTORE_POINT_REASONS).optional(),
 });
 /**
  * A complete book state plus retained history. `assets` carries picture
@@ -97,6 +111,8 @@ export interface RestoreCandidate {
   snapshot: BackupSnapshot;
 }
 export interface StageOptions {
+  /** Why the current book's safety copy is made; defaults to "pre-restore". */
+  reason?: Exclude<RestorePointReason, "automatic">;
   /**
    * The saved book the author verified an external backup of. Staging
    * refuses, before pinning anything, unless the active book still equals it.

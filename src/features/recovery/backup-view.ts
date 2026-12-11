@@ -1,12 +1,18 @@
 import { encodeBackup, decodeBackup } from "./backup-codec";
-import { orderedChapters } from "../book";
+import { orderedChapters, type SavedWritingBook } from "../book";
 import {
   MAX_BACKUP_BYTES,
   mebibytes,
   snapshotAssetIds,
   type BackupRepository,
   type BackupSnapshot,
+  type RecoveryRecord,
 } from "./backup-model";
+import {
+  backupReminder,
+  reminderText,
+  type BackupRequestLog,
+} from "./backup-reminder";
 
 export interface BackupViewPorts {
   repository: BackupRepository;
@@ -14,11 +20,19 @@ export interface BackupViewPorts {
   download(bytes: Uint8Array<ArrayBuffer>): void;
   restored(): Promise<void>;
   replace(action: () => Promise<void>): Promise<void>;
+  /** Remembers download requests to remind gently about external backups. */
+  reminder?: {
+    log: BackupRequestLog;
+    now(): string;
+    saved(): Promise<SavedWritingBook | null>;
+  };
 }
 
 export interface BackupView {
-  /** Re-read interrupted stages and retained copies; failures are shown. */
+  /** Re-read interrupted stages and the reminder; failures are shown. */
   refresh(): Promise<void>;
+  /** Preview restoring the whole book from a retained restore point. */
+  previewRetained(record: RecoveryRecord, history: RecoveryRecord[]): void;
 }
 
 export function mountBackupView(
@@ -30,6 +44,7 @@ export function mountBackupView(
     <label for="backup-file">Choose full backup</label><input id="backup-file" type="file" accept=".novelway,application/zip">
     <button id="preview-selected">Preview selected backup again</button>
     <p class="help">A full backup includes private authoring material and retained recovery copies. A download request does not prove the file is stored safely outside this browser. Keep and check your downloaded file.</p>
+    <p id="backup-reminder" aria-live="polite"></p>
     <p id="backup-message" aria-live="polite"></p><p id="backup-error" role="alert"></p>
     <div id="pending-backups"></div></section>
     <dialog aria-labelledby="restore-title"><h2 id="restore-title">Restore full backup</h2><p id="backup-preview"></p>
@@ -94,18 +109,17 @@ export function mountBackupView(
       });
       container.append(button);
     }
-    const snapshot = await ports.repository.snapshot();
-    for (const record of [...(snapshot?.recovery ?? [])].sort((a, b) =>
-      b.createdAt.localeCompare(a.createdAt),
-    )) {
-      const button = document.createElement("button");
-      button.textContent = `Review retained copy: ${record.saved.book.title} (${record.createdAt})`;
-      button.addEventListener("click", () => {
-        if (!busy && snapshot)
-          preview({ active: record.saved, recovery: snapshot.recovery });
-      });
-      container.append(button);
-    }
+    await refreshReminder();
+  };
+  const refreshReminder = async () => {
+    const reminder = ports.reminder;
+    const saved = reminder ? await reminder.saved() : null;
+    element<HTMLElement>("#backup-reminder").textContent =
+      reminder && saved
+        ? reminderText(
+            backupReminder(saved, reminder.log.read(), reminder.now()),
+          )
+        : "";
   };
   download.addEventListener("click", () => {
     void run(async () => {
@@ -116,8 +130,14 @@ export function mountBackupView(
           "Create or restore a book before downloading a full backup.",
         );
       ports.download(await encodeBackup(snapshot));
+      ports.reminder?.log.record({
+        bookId: snapshot.active.book.id,
+        revision: snapshot.active.revision,
+        requestedAt: ports.reminder.now(),
+      });
       message.textContent =
         "Backup download requested. Check the downloaded file and keep an external copy.";
+      await refreshReminder();
     });
   });
   const readSelected = () => {
@@ -167,5 +187,10 @@ export function mountBackupView(
   });
   const refresh = () => refreshCandidates().catch(report);
   void refresh();
-  return { refresh };
+  return {
+    refresh,
+    previewRetained(record, history) {
+      if (!busy) preview({ active: record.saved, recovery: history });
+    },
+  };
 }

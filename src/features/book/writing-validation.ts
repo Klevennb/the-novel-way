@@ -51,6 +51,17 @@ const legacyChapterSchema = z.strictObject({
   title: z.string(),
   document: documentSchema,
 });
+const activityFields = {
+  id,
+  chapterId: id,
+  occurredAt: instant,
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  before: count,
+  after: count,
+  countVersion: z.literal(1),
+  kind: z.enum(["writing", "chapter-removed", "chapter-restored"]).optional(),
+  chapterTitle: z.string().optional(),
+};
 const bookFields = {
   countVersion: z.literal(1),
   id,
@@ -58,21 +69,7 @@ const bookFields = {
   createdAt: instant,
   reportingTimeZone: z.string().refine(validTimeZone),
   chapter: legacyChapterSchema,
-  activity: z.array(
-    z.strictObject({
-      id,
-      chapterId: id,
-      occurredAt: instant,
-      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      before: count,
-      after: count,
-      countVersion: z.literal(1),
-      kind: z
-        .enum(["writing", "chapter-removed", "chapter-restored"])
-        .optional(),
-      chapterTitle: z.string().optional(),
-    }),
-  ),
+  activity: z.array(z.strictObject(activityFields)),
 };
 const legacyBookSchema = z.strictObject({
   ...bookFields,
@@ -159,6 +156,27 @@ const mindMapBookSchema = currentBookSchema.extend({
   schemaVersion: z.literal(11),
   mindMaps: mindMapsSchema,
 });
+/**
+ * Schema 12 adds chapter recovery from a restore point, recorded as a
+ * labeled current-day adjustment, and permits the explicit permanent removal
+ * of expired trash (a chapter whose history ends in its removal).
+ */
+const recoveryBookSchema = mindMapBookSchema.extend({
+  schemaVersion: z.literal(12),
+  activity: z.array(
+    z.strictObject({
+      ...activityFields,
+      kind: z
+        .enum([
+          "writing",
+          "chapter-removed",
+          "chapter-restored",
+          "chapter-recovered",
+        ])
+        .optional(),
+    }),
+  ),
+});
 interface ChapterDocuments {
   chapter: { document: ManuscriptDocument } | null;
   remainingChapters?: { document: ManuscriptDocument }[];
@@ -191,6 +209,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       boardBookSchema,
       currentBookSchema,
       mindMapBookSchema,
+      recoveryBookSchema,
     ]),
   })
   .refine(
@@ -200,11 +219,11 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 11
+      book.schemaVersion === 12
         ? book
         : {
             ...book,
-            schemaVersion: 11 as const,
+            schemaVersion: 12 as const,
             notes: book.schemaVersion === 1 ? [] : book.notes,
             author: "author" in book ? book.author : "",
             remainingChapters:
@@ -217,7 +236,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
                 ? book.writingPreferences
                 : { ...defaultWritingPreferences },
             ideaBoard: "ideaBoard" in book ? book.ideaBoard : emptyIdeaBoard(),
-            mindMaps: emptyMindMaps(),
+            mindMaps: "mindMaps" in book ? book.mindMaps : emptyMindMaps(),
           },
   }))
   .superRefine(({ book }, context) => {
@@ -269,14 +288,13 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
     if (!validTimeZone(book.reportingTimeZone)) return;
     const removed = new Set<string>();
     const removedCounts = new Map<string, number>();
-    const previous = new Map(chapters.map((chapter) => [chapter.id, 0]));
+    const previous = new Map<string, number>();
     const ids = new Set<string>();
     for (const operation of book.activity) {
       if (!instant.safeParse(operation.occurredAt).success) continue;
       if (
         ids.has(operation.id) ||
-        !chapterIds.has(operation.chapterId) ||
-        operation.before !== previous.get(operation.chapterId) ||
+        operation.before !== (previous.get(operation.chapterId) ?? 0) ||
         operation.date !==
           reportingDate(operation.occurredAt, book.reportingTimeZone)
       )
@@ -290,11 +308,20 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
         if (!removed.has(operation.chapterId) || operation.before !== 0)
           issue("Invalid chapter restoration.");
         removed.delete(operation.chapterId);
+      } else if (operation.kind === "chapter-recovered") {
+        // Recovery from a restore point may return a chapter whose removal
+        // was made permanent; its count then starts again from zero.
+        removed.delete(operation.chapterId);
       } else if (removed.has(operation.chapterId))
         issue("Cannot write to trash.");
       ids.add(operation.id);
       previous.set(operation.chapterId, operation.after);
     }
+    // A chapter the book no longer keeps must have left through its removal:
+    // only expired trash is ever removed permanently.
+    for (const chapterId of previous.keys())
+      if (!chapterIds.has(chapterId) && !removed.has(chapterId))
+        issue("Inconsistent writing activity.");
     if (
       book.trash.some(
         (item) =>
@@ -306,7 +333,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
     if (
       chapters.some(
         (chapter) =>
-          previous.get(chapter.id) !==
+          (previous.get(chapter.id) ?? 0) !==
             (removed.has(chapter.id) ? 0 : countWords(chapter.document)) ||
           removed.has(chapter.id) !==
             book.trash.some((item) => item.chapter.id === chapter.id),

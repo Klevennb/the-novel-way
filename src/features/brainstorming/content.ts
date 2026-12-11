@@ -59,6 +59,12 @@ export type {
 } from "./mind-map-commands";
 export { MindMapCommandError } from "./mind-map-errors";
 export { validateMindMapsTransition } from "./mind-map-transition";
+export {
+  brainstormingTrash,
+  purgeBrainstormingTrash,
+  vanishedBrainstormingKeys,
+} from "./trash-expiry";
+export type { BrainstormingTrashItem } from "./trash-expiry";
 
 /** A copy is a book command because it changes the board, not the maps. */
 export type MindMapAction =

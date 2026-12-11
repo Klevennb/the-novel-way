@@ -95,7 +95,7 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
   await expect(page.locator("#backup-error")).toContainText("preview again");
   await page
     .getByRole("button", {
-      name: /^Review retained copy: Interrupted incoming book/,
+      name: /^Restore whole book: Interrupted incoming book/,
     })
     .click();
   await page
@@ -103,7 +103,7 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
     .click();
   await expect(editor).toHaveText("");
   await page
-    .getByRole("button", { name: /^Review retained copy: My book/ })
+    .getByRole("button", { name: /^Restore whole book: My book/ })
     .first()
     .click();
   await page

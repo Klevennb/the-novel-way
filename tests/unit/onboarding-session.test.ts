@@ -152,7 +152,7 @@ test("schema-two content and private notes normalize without rewriting original 
     saved: {
       revision: 4,
       book: {
-        schemaVersion: 11,
+        schemaVersion: 12,
         ideaBoard: {
           cards: [],
           connections: [],

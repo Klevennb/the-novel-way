@@ -280,7 +280,7 @@ test("schema 5 books normalize to the current schema keeping preferences and cha
   const original = JSON.stringify(legacy);
   const opened = openWritingBook(legacy);
   if (opened.kind !== "editable") throw new Error("Schema 5 did not open");
-  expect(opened.saved.book.schemaVersion).toBe(11);
+  expect(opened.saved.book.schemaVersion).toBe(12);
   expect(opened.saved.book.writingPreferences.size).toBe(24);
   expect(opened.saved.book.notes).toEqual(session.state.book.notes);
   expect(JSON.stringify(legacy)).toBe(original);

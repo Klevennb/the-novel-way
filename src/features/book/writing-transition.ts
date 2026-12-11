@@ -1,5 +1,6 @@
 import { countWords } from "../manuscript/content";
 import { orderedChapters, type WritingBook } from "./writing-book";
+import { validateTrashPurge, vanishedTrashKeys } from "./trash-retention";
 import {
   validateIdeaBoardTransition,
   validateMindMapsTransition,
@@ -8,10 +9,15 @@ import {
 const equal = (left: unknown, right: unknown) =>
   JSON.stringify(left) === JSON.stringify(right);
 
-/** Check preservation against the committed snapshot inside the fenced transaction. */
+/**
+ * Check preservation against the committed snapshot inside the fenced
+ * transaction. `now` is the commit time; without it no trash is eligible
+ * for permanent removal.
+ */
 export function validateWritingTransition(
   current: WritingBook,
   next: WritingBook,
+  now?: string,
 ): void {
   if (
     next.id !== current.id ||
@@ -21,6 +27,13 @@ export function validateWritingTransition(
     throw new Error(
       "Book identity and reporting timezone cannot change during writing.",
     );
+  // Without a commit time nothing is eligible, and the preservation checks
+  // below refuse any removal with their specific messages.
+  const purged = vanishedTrashKeys(current, next);
+  if (purged.length && now) {
+    validateTrashPurge(current, next, purged, now);
+    return;
+  }
   const addedActivity = next.activity.slice(current.activity.length);
   if (
     !equal(next.activity.slice(0, current.activity.length), current.activity) ||
@@ -64,8 +77,13 @@ export function validateWritingTransition(
     } else if (!equal(chapter.document, replacement.document))
       changedDocuments.push(chapter.id);
   }
+  const operation = addedActivity[0];
+  const recovered =
+    operation?.kind === "chapter-recovered" ? operation.chapterId : undefined;
   for (const chapter of allAfter.filter(
-    (chapter) => !allBefore.some((item) => item.id === chapter.id),
+    (chapter) =>
+      chapter.id !== recovered &&
+      !allBefore.some((item) => item.id === chapter.id),
   )) {
     if (
       !after.some((item) => item.id === chapter.id) ||
@@ -76,7 +94,6 @@ export function validateWritingTransition(
     )
       throw new Error("New chapters must start empty.");
   }
-  const operation = addedActivity[0];
   const structural = removed[0] ?? restored[0]?.chapter;
   if (structural) {
     const kind = removed.length ? "chapter-removed" : "chapter-restored";
@@ -104,6 +121,8 @@ export function validateWritingTransition(
       )
         throw new Error("Trash must retain the chapter's ordering context.");
     }
+  } else if (operation?.kind === "chapter-recovered") {
+    validateRecovery(current, next, operation, changedDocuments);
   } else if (operation) {
     if (
       (operation.kind ?? "writing") !== "writing" ||
@@ -113,4 +132,28 @@ export function validateWritingTransition(
       throw new Error("Activity must describe the changed chapter.");
   } else if (changedDocuments.length)
     throw new Error("Writing changes require activity.");
+}
+
+/** A recovery restores one live chapter and records its exact count change. */
+function validateRecovery(
+  current: WritingBook,
+  next: WritingBook,
+  operation: WritingBook["activity"][number],
+  changedDocuments: readonly string[],
+): void {
+  const find = (book: WritingBook) =>
+    orderedChapters(book).find((chapter) => chapter.id === operation.chapterId);
+  const before = find(current);
+  const after = find(next);
+  if (
+    !after ||
+    current.trash.some((item) => item.chapter.id === operation.chapterId) ||
+    changedDocuments.some((id) => id !== operation.chapterId) ||
+    operation.before !== (before ? countWords(before.document) : 0) ||
+    operation.after !== countWords(after.document) ||
+    operation.chapterTitle !== after.title
+  )
+    throw new Error(
+      "Chapter recovery must restore one chapter with a labeled adjustment.",
+    );
 }

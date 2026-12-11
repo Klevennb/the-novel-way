@@ -23,7 +23,7 @@ import {
 } from "./writing-database";
 import { publishWritingChange } from "./writing-signals";
 
-const stageSchema = z.strictObject({
+export const stageSchema = z.strictObject({
   snapshot: backupSnapshotSchema,
   baseline: savedWritingBookSchema.nullable(),
   control: controlSchema,
@@ -179,7 +179,12 @@ export class BrowserBackupRepository implements BackupRepository {
           const id = crypto.randomUUID();
           await this.db.recovery.add({
             id,
-            payload: { id, createdAt: new Date().toISOString(), saved },
+            payload: {
+              id,
+              createdAt: new Date().toISOString(),
+              saved,
+              reason: options.reason ?? "pre-restore",
+            },
           });
         }
         return { saved, control: await this.db.readControl() };

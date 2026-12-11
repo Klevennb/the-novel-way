@@ -5,6 +5,7 @@ import {
   openWritingBook,
   EditingWorkspace,
   mountWritingView,
+  trashItems,
 } from "../features/book";
 import {
   BrowserWritingRepository,
@@ -17,10 +18,21 @@ import { BrowserBackupRepository } from "../platform/browser/backup-repository";
 import { downloadBackup } from "../platform/browser/backup-download";
 import { BrowserPictureLibrary } from "../platform/browser/picture-library";
 import {
+  CheckpointScheduler,
   mountBackupView,
   mountReplacementView,
+  mountRestorePointsView,
+  mountStorageView,
   mountTransferView,
 } from "../features/recovery";
+import { BrowserRestorePoints } from "../platform/browser/restore-point-store";
+import { BrowserStorageMaintenance } from "../platform/browser/storage-maintenance";
+import { browserBackupRequestLog } from "../platform/browser/backup-request-log";
+import {
+  purgeExpiredTrash,
+  recoverChapterFromPoint,
+  type RestoreWorkflowPorts,
+} from "./restore-workflows";
 import { downloadTransfer } from "../platform/browser/transfer-download";
 import type { WritingView } from "../features/book";
 import "./writing.css";
@@ -67,7 +79,16 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
     void workspace.refresh();
   });
   const unprotect = protectWritingLifecycle(workspace, view);
+  // Checkpoint after saves commit; opening also expires old points.
+  let lastStatus = workspace.session.status;
+  const unsubscribe = workspace.session.subscribe(() => {
+    const status = workspace.session.status;
+    if (status === "saved" && lastStatus !== "saved") checkpoints.saved();
+    lastStatus = status;
+  });
+  void checkpoints.run();
   cleanup = () => {
+    unsubscribe();
     unwatch();
     unprotect();
     view.dispose();
@@ -142,6 +163,8 @@ async function reopen(): Promise<void> {
   currentView = undefined;
   await start(root);
   await backup.refresh();
+  await points.refresh();
+  await storage.refresh();
 }
 
 function mountRequired(selector: string): HTMLElement {
@@ -149,8 +172,25 @@ function mountRequired(selector: string): HTMLElement {
   if (!found) throw new Error(`Mount is missing: ${selector}`);
   return found;
 }
+const restorePoints = new BrowserRestorePoints();
+// Lists every retained copy, including those held by interrupted restores.
+const backupRepository = new BrowserBackupRepository();
+const workflows: RestoreWorkflowPorts = {
+  workspace: () => currentWorkspace,
+  hasUnsafeWork: () => currentView?.hasUnsafeWork() ?? false,
+  points: restorePoints,
+  writing: ports,
+};
 const backup = mountBackupView(mountRequired("#backup"), {
-  repository: new BrowserBackupRepository(),
+  repository: backupRepository,
+  reminder: {
+    log: browserBackupRequestLog,
+    now: ports.now,
+    saved: async () => {
+      const opened = openWritingBook(await repository.load());
+      return opened.kind === "editable" ? opened.saved : null;
+    },
+  },
   download: downloadBackup,
   prepare: prepareBackup,
   replace: guardedReplacement(
@@ -186,4 +226,31 @@ const transfer = mountTransferView(mountRequired("#transfer"), {
   restored: reopen,
   replaceBook: (incoming) => replacement.offerTransfer(incoming),
 });
-void start(root);
+const points = mountRestorePointsView(mountRequired("#restore-points"), {
+  history: () => backupRepository.history(),
+  now: ports.now,
+  restoreBook: (record, history) => backup.previewRetained(record, history),
+  recoverChapter: (record, chapterId) =>
+    recoverChapterFromPoint(workflows, record, chapterId),
+  remove: (id) => restorePoints.remove(id),
+});
+const storage = mountStorageView(mountRequired("#storage"), {
+  maintenance: new BrowserStorageMaintenance(),
+  now: ports.now,
+  trash: () =>
+    currentWorkspace ? trashItems(currentWorkspace.session.state.book) : null,
+  purgeTrash: () => purgeExpiredTrash(workflows),
+  prepare: prepareBackup,
+});
+const checkpoints = new CheckpointScheduler(
+  restorePoints,
+  ports.now,
+  (state) => {
+    points.showCheckpoint(state);
+    if (state.kind === "failed" && state.quota) storage.showPressure();
+  },
+);
+void start(root).then(() => {
+  void points.refresh();
+  void storage.refresh();
+});

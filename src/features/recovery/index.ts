@@ -2,6 +2,7 @@ export { encodeBackup, decodeBackup } from "./backup-codec";
 export {
   backupSnapshotSchema,
   recoveryRecordSchema,
+  RESTORE_POINT_REASONS,
   ExistingBookError,
   requireCompleteAssets,
   snapshotAssetIds,
@@ -14,6 +15,7 @@ export {
 export type {
   BackupSnapshot,
   RecoveryRecord,
+  RestorePointReason,
   RestoreCandidate,
   BackupRepository,
   StageOptions,
@@ -50,3 +52,56 @@ export {
 export type { BookTransfer } from "./transfer-codec";
 export { mountTransferView } from "./transfer-view";
 export type { TransferView, TransferViewPorts } from "./transfer-view";
+export {
+  RETENTION_POLICY,
+  checkpointDue,
+  expiredPoints,
+  isPinned,
+  reasonLabel,
+  retentionLabel,
+  retentionOf,
+  retentionRules,
+  stableJson,
+} from "./restore-points";
+export type {
+  CheckpointResult,
+  PointInfo,
+  RestorePointStore,
+  Retention,
+  SafetyReason,
+} from "./restore-points";
+export {
+  BACKUP_REMINDER_HOURS,
+  backupReminder,
+  backupRequestSchema,
+  reminderText,
+} from "./backup-reminder";
+export type {
+  BackupReminder,
+  BackupRequest,
+  BackupRequestLog,
+} from "./backup-reminder";
+export {
+  PICTURE_GRACE_HOURS,
+  STORAGE_PRESSURE_RATIO,
+  cleanupTotal,
+  megabytes,
+  storagePressure,
+  unreachablePictures,
+} from "./storage-cleanup";
+export type {
+  PictureCleanup,
+  StorageEstimate,
+  StorageMaintenance,
+  StoragePressure,
+  StoredPicture,
+} from "./storage-cleanup";
+export { CheckpointScheduler } from "./checkpoint-scheduler";
+export type { CheckpointState } from "./checkpoint-scheduler";
+export { mountRestorePointsView } from "./restore-points-view";
+export type {
+  RestorePointsView,
+  RestorePointsViewPorts,
+} from "./restore-points-view";
+export { mountStorageView } from "./storage-view";
+export type { StorageView, StorageViewPorts } from "./storage-view";

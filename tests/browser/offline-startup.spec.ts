@@ -138,7 +138,8 @@ test("an available update waits while unsaved writing and navigation protection 
     );
     await page.getByRole("button", { name: "Create book" }).click();
     await page.clock.install();
-    await page.clock.pauseAt(new Date());
+    // The fake clock keeps running until pauseAt arrives, so aim ahead of it.
+    await page.clock.pauseAt(Date.now() + 5_000);
     const editor = page.getByRole("textbox", {
       name: "Chapter text",
       exact: true,
