@@ -23,11 +23,13 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
  * `reading.json`, the reader's settings and place. Format 4 adds
  * `print.json`, the print layout, and may also hold `reading.json`. Each
  * package uses the oldest format that can hold it, so older apps can still
- * restore packages without the newer settings.
+ * restore packages without the newer settings. Format 5 adds restore point
+ * reasons to recovery records and may hold either settings file.
  */
 const PICTURE_FORMAT_VERSION = 2;
 const READING_FORMAT_VERSION = 3;
 const PRINT_FORMAT_VERSION = 4;
+const RETENTION_FORMAT_VERSION = 5;
 const manifestFields = {
   format: z.literal("the-novel-way-backup"),
   schemaVersion: z.union([
@@ -42,6 +44,7 @@ const manifestFields = {
     z.literal(9),
     z.literal(10),
     z.literal(11),
+    z.literal(12),
   ]),
   bookId: z.string().min(1),
   files: z.array(
@@ -60,14 +63,15 @@ const manifestSchema = z.union([
       z.literal(PICTURE_FORMAT_VERSION),
       z.literal(READING_FORMAT_VERSION),
       z.literal(PRINT_FORMAT_VERSION),
+      z.literal(RETENTION_FORMAT_VERSION),
     ]),
     assets: z.array(assetMetadataSchema),
   }),
 ]);
 const jsonBytes = (value: unknown) => encoder.encode(JSON.stringify(value));
-/** Required in format 3, optional in format 4 and absent before. */
+/** Required in format 3, optional from format 4 and absent before. */
 const READING_PATH = "reading.json";
-/** Present exactly when a package is format 4. */
+/** Required in format 4, optional from format 5 and absent before. */
 const PRINT_PATH = "print.json";
 
 function readSettings(
@@ -79,7 +83,9 @@ function readSettings(
   const readingRequired = formatVersion === READING_FORMAT_VERSION;
   if ((reading && !readingAllowed) || (!reading && readingRequired))
     throw new Error("Backup reading settings do not match its format.");
-  if ((formatVersion === PRINT_FORMAT_VERSION) !== !!print)
+  const printAllowed = formatVersion >= PRINT_FORMAT_VERSION;
+  const printRequired = formatVersion === PRINT_FORMAT_VERSION;
+  if ((print && !printAllowed) || (!print && printRequired))
     throw new Error("Backup print layout does not match its format.");
   const parse = (bytes: Uint8Array): unknown =>
     JSON.parse(decoder.decode(bytes));
@@ -88,7 +94,10 @@ function readSettings(
     ...(print ? { print: printLayoutSchema.parse(parse(print)) } : {}),
   };
 }
+const hasReasons = (snapshot: Pick<BackupSnapshot, "recovery">) =>
+  snapshot.recovery.some((record) => record.reason !== undefined);
 function formatFor(snapshot: BackupSnapshot): number {
+  if (hasReasons(snapshot)) return RETENTION_FORMAT_VERSION;
   if (snapshot.print) return PRINT_FORMAT_VERSION;
   return snapshot.reading ? READING_FORMAT_VERSION : PICTURE_FORMAT_VERSION;
 }
@@ -196,6 +205,11 @@ export async function decodeBackup(input: Uint8Array): Promise<BackupSnapshot> {
         throw new Error("Recovery identity does not match its path.");
       return record;
     });
+  if (
+    (manifest.formatVersion === RETENTION_FORMAT_VERSION) !==
+    hasReasons({ recovery })
+  )
+    throw new Error("Backup restore point reasons do not match its format.");
   const assets =
     "assets" in manifest ? await readAssets(entries, manifest.assets) : [];
   if (

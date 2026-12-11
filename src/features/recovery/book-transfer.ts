@@ -212,7 +212,9 @@ export async function importTransfer(
       ...(parsed.reading ? { reading: parsed.reading } : {}),
       ...(parsed.print ? { print: parsed.print } : {}),
     },
-    { expected: verified ? verified.saved : null },
+    verified
+      ? { expected: verified.saved, reason: "pre-replacement" }
+      : { expected: null },
   );
   await repository.activate(id);
 }

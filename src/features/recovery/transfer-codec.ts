@@ -12,16 +12,18 @@ import {
 export const TRANSFER_FORMAT = "the-novel-way-transfer";
 /**
  * Format 2 adds optional reader settings and place; format 3 adds an
- * optional print layout. Formats 1 and 2 still import.
+ * optional print layout; format 4 adds restore point reasons to retained
+ * copies. Formats 1–3 still import.
  */
-export const TRANSFER_FORMAT_VERSION = 3;
-const SUPPORTED_FORMAT_VERSIONS = [1, 2, TRANSFER_FORMAT_VERSION];
+export const TRANSFER_FORMAT_VERSION = 4;
+const SUPPORTED_FORMAT_VERSIONS = [1, 2, 3, TRANSFER_FORMAT_VERSION];
 /**
  * Schema 10 combines goal baselines and the idea board; schema 11 adds named
- * mind maps. Schemas 8–10 still import without discarding authoring material.
+ * mind maps; schema 12 adds chapter recovery and permanent trash removal.
+ * Schemas 8–11 still import without discarding authoring material.
  */
-export const TRANSFER_SCHEMA_VERSION = 11;
-const SUPPORTED_SCHEMA_VERSIONS = [8, 9, 10, TRANSFER_SCHEMA_VERSION];
+export const TRANSFER_SCHEMA_VERSION = 12;
+const SUPPORTED_SCHEMA_VERSIONS = [8, 9, 10, 11, TRANSFER_SCHEMA_VERSION];
 /**
  * Transfers are text only but repeat the book in every retained recovery
  * copy. This bound keeps parsing memory predictable in both browsers.
@@ -47,12 +49,14 @@ export const bookTransferSchema = z
     formatVersion: z.union([
       z.literal(1),
       z.literal(2),
+      z.literal(3),
       z.literal(TRANSFER_FORMAT_VERSION),
     ]),
     schemaVersion: z.union([
       z.literal(8),
       z.literal(9),
       z.literal(10),
+      z.literal(11),
       z.literal(TRANSFER_SCHEMA_VERSION),
     ]),
     documentVersion: z.literal(1),
@@ -69,8 +73,13 @@ export const bookTransferSchema = z
       context.addIssue({ code: "custom", message });
     if (transfer.formatVersion === 1 && transfer.reading)
       issue("Format 1 transfers carry no reading settings.");
-    if (transfer.formatVersion < TRANSFER_FORMAT_VERSION && transfer.print)
+    if (transfer.formatVersion < 3 && transfer.print)
       issue("Format 1 and 2 transfers carry no print layout.");
+    if (
+      transfer.formatVersion < TRANSFER_FORMAT_VERSION &&
+      transfer.recovery.some((record) => record.reason !== undefined)
+    )
+      issue("Format 1–3 transfers carry no restore point reasons.");
     if (
       new Set(transfer.recovery.map((item) => item.id)).size !==
       transfer.recovery.length

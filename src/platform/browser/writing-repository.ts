@@ -76,7 +76,11 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         return current;
       if (current.revision !== expectedRevision)
         throw new WritingConflictError("revision", current);
-      validateWritingTransition(current.book, candidate);
+      validateWritingTransition(
+        current.book,
+        candidate,
+        new Date().toISOString(),
+      );
       // Pictures are stored before they are referenced. Check, in this same
       // transaction, that each newly referenced file is actually present.
       const committed = bookAssetIds(current.book);

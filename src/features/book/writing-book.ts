@@ -29,11 +29,12 @@ export interface WritingActivity {
   before: number;
   after: number;
   countVersion: 1;
-  kind?: "writing" | "chapter-removed" | "chapter-restored";
+  kind?:
+    "writing" | "chapter-removed" | "chapter-restored" | "chapter-recovered";
   chapterTitle?: string;
 }
 export interface WritingBook {
-  schemaVersion: 11;
+  schemaVersion: 12;
   countVersion: 1;
   writingPreferences: WritingPreferences;
   id: string;
@@ -99,7 +100,7 @@ export function createWritingBook(
   const createdAt = ports.now();
   reportingDate(createdAt, timeZone);
   return {
-    schemaVersion: 11,
+    schemaVersion: 12,
     writingPreferences: { ...defaultWritingPreferences },
     countVersion: WORD_COUNT_VERSION,
     id: ports.id(),

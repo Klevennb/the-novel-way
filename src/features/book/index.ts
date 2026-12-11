@@ -25,7 +25,7 @@ export type {
   WritingChapter,
 } from "./writing-book";
 export { WritingSession } from "./writing-session";
-export { goalSummary, goalMessage } from "./writing-goal";
+export { goalSummary, goalMessage, manuscriptWords } from "./writing-goal";
 export type { GoalSummary } from "./writing-goal";
 export type { WritingState } from "./writing-session";
 export { openWritingBook, savedWritingBookSchema } from "./writing-validation";
@@ -58,3 +58,11 @@ export { changeChapters } from "./chapter-commands";
 export type { ChapterCommand } from "./chapter-commands";
 
 export { validateWritingTransition } from "./writing-transition";
+export { recoverChapter } from "./chapter-recovery";
+export {
+  TRASH_RETENTION_DAYS,
+  expiredTrash,
+  purgeTrash,
+  trashItems,
+} from "./trash-retention";
+export type { TrashItem } from "./trash-retention";

@@ -24,6 +24,8 @@ import { manuscriptWords, goalSummary } from "./writing-goal";
 import { reportingDate } from "./writing-book";
 import { changeIdeaBoard } from "./idea-board-change";
 import { changeMindMaps } from "./mind-map-change";
+import { recoverChapter } from "./chapter-recovery";
+import { expiredTrash, purgeTrash } from "./trash-retention";
 import type { IdeaBoardCommand, MindMapAction } from "../brainstorming/content";
 
 import { writingPreferencesSchema } from "./writing-preferences";
@@ -67,6 +69,18 @@ export class WritingSession {
   }
   get state(): WritingState {
     return structuredClone(this.current);
+  }
+  /** The save status alone, without copying the book. */
+  get status(): SaveStatus {
+    return this.current.status;
+  }
+  /** The committed revision and book, when nothing is waiting to save. */
+  get committed(): SavedWritingBook | null {
+    if (this.current.status !== "saved" || this.queue.length) return null;
+    return {
+      revision: this.revision,
+      book: structuredClone(this.current.book),
+    };
   }
   get goalProgress() {
     return goalSummary(this.current.book, this.ports.now());
@@ -117,6 +131,36 @@ export class WritingSession {
     const result = changeMindMaps(this.current.book, command, this.ports);
     if (result.changed) this.enqueue(result.book);
     return { createdId: result.createdId };
+  }
+  /**
+   * Queue one chapter's recovery from a restore point's book. The caller
+   * pins the current saved state first; refused recoveries throw unchanged.
+   */
+  recoverChapter(source: WritingBook, chapterId: string): void {
+    this.requireEditable("recovering a chapter");
+    const book = recoverChapter(
+      this.current.book,
+      source,
+      chapterId,
+      this.ports,
+    );
+    this.selectedChapterId = chapterId;
+    this.enqueue(book);
+  }
+  /** Queue permanent removal of eligible trash; returns how many items. */
+  purgeExpiredTrash(): number {
+    this.requireEditable("removing trash permanently");
+    const keys = expiredTrash(this.current.book, this.ports.now()).map(
+      (item) => item.key,
+    );
+    if (keys.length) this.enqueue(purgeTrash(this.current.book, new Set(keys)));
+    return keys.length;
+  }
+  private requireEditable(action: string): void {
+    if (this.current.access !== "editable" || this.current.conflict)
+      throw new Error(
+        `Take editing control before ${action}. Nothing was changed.`,
+      );
   }
   selectChapter(id: string): void {
     if (

@@ -89,7 +89,7 @@ describe("book schema 11", () => {
   test("new books start with no maps, and maps are not new-book content", () => {
     const { session } = harness();
     expect(session.state.book).toMatchObject({
-      schemaVersion: 11,
+      schemaVersion: 12,
       mindMaps: { maps: [], mapTrash: [] },
     });
     expect(isNewWritingBook(session.state.book)).toBe(true);
@@ -107,14 +107,14 @@ describe("book schema 11", () => {
     const bytes = JSON.stringify(legacy);
     expect(openWritingBook(legacy)).toMatchObject({
       kind: "editable",
-      saved: { book: { schemaVersion: 11, mindMaps: { maps: [] } } },
+      saved: { book: { schemaVersion: 12, mindMaps: { maps: [] } } },
     });
     expect(JSON.stringify(legacy)).toBe(bytes);
     // Schema 10 cannot hold maps; schema 11 must; later schemas are unknown.
     for (const book of [
       { ...legacy.book, mindMaps: mindMaps("a", "b") },
       { ...legacy.book, schemaVersion: 11 },
-      { ...session.state.book, schemaVersion: 12 },
+      { ...session.state.book, schemaVersion: 13 },
     ])
       expect(openWritingBook({ ...legacy, book }).kind).toBe("recovery");
   });
@@ -283,7 +283,7 @@ describe("backups and transfers", () => {
     const { snapshot } = await richSnapshot();
     const fromBackup = await decodeBackup(await encodeBackup(snapshot));
     const transfer = createTransfer(snapshot, NOW);
-    expect(transfer.schemaVersion).toBe(11);
+    expect(transfer.schemaVersion).toBe(12);
     const fromTransfer = decodeTransfer(encodeTransfer(transfer));
     for (const decoded of [fromBackup, fromTransfer]) {
       expect(decoded.active.book.mindMaps).toEqual(

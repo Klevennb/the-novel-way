@@ -157,7 +157,7 @@ describe("book transfers of the print layout", () => {
   test("format 3 carries the layout, and older formats may not", async () => {
     const { snapshot } = await richSnapshot();
     const transfer = createTransfer({ ...snapshot, print }, LATER);
-    expect(transfer.formatVersion).toBe(3);
+    expect(transfer.formatVersion).toBe(4);
     expect(decodeTransfer(encodeTransfer(transfer)).print).toEqual(print);
     expect("print" in createTransfer(snapshot, LATER)).toBe(false);
     for (const formatVersion of [1, 2]) {

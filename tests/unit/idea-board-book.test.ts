@@ -78,7 +78,7 @@ describe("book schema with the idea board", () => {
   test("new books start with an empty board and board content is not new-book content", () => {
     const { session } = harness();
     expect(session.state.book).toMatchObject({
-      schemaVersion: 11,
+      schemaVersion: 12,
       ideaBoard: {
         cards: [],
         connections: [],
@@ -103,7 +103,7 @@ describe("book schema with the idea board", () => {
     const opened = openWritingBook(legacy);
     expect(opened).toMatchObject({
       kind: "editable",
-      saved: { book: { schemaVersion: 11, ideaBoard: { cards: [] } } },
+      saved: { book: { schemaVersion: 12, ideaBoard: { cards: [] } } },
     });
     expect(JSON.stringify(legacy)).toBe(bytes);
     // A schema 8 book cannot already hold a board, nor a schema 10 or later book lack one.
@@ -338,7 +338,7 @@ describe("backups and transfers", () => {
   test("current-schema transfers round trip the whole board; schema 8 transfers gain an empty one", async () => {
     const { snapshot } = await richSnapshot();
     const transfer = createTransfer(snapshot, NOW);
-    expect(transfer.schemaVersion).toBe(11);
+    expect(transfer.schemaVersion).toBe(12);
     const decoded = decodeTransfer(encodeTransfer(transfer));
     expect(decoded.active.book.ideaBoard).toEqual(
       snapshot.active.book.ideaBoard,

@@ -55,8 +55,8 @@ describe("exporting a book transfer", () => {
     const transfer = createTransfer(snapshot, LATER);
     expect(transfer).toMatchObject({
       format: "the-novel-way-transfer",
-      formatVersion: 3,
-      schemaVersion: 11,
+      formatVersion: 4,
+      schemaVersion: 12,
       documentVersion: 1,
       countVersion: 1,
       exportedAt: LATER,
@@ -181,14 +181,14 @@ describe("reading a book transfer", () => {
     expect(rejected(bytes({ format: "the-novel-way-backup" }))).toMatch(
       /not a book transfer/,
     );
-    expect(rejected(bytes({ ...valid, formatVersion: 4 }))).toMatch(
+    expect(rejected(bytes({ ...valid, formatVersion: 5 }))).toMatch(
       /newer version/,
     );
-    expect(rejected(bytes({ ...valid, schemaVersion: 12 }))).toMatch(
+    expect(rejected(bytes({ ...valid, schemaVersion: 13 }))).toMatch(
       /newer version/,
     );
     const futureBook = structuredClone(valid);
-    Object.assign(futureBook.active.book, { schemaVersion: 12 });
+    Object.assign(futureBook.active.book, { schemaVersion: 13 });
     expect(rejected(bytes(futureBook))).toMatch(/newer version/);
     expect(rejected(bytes({ ...valid, formatVersion: 0 }))).toMatch(
       /not supported/,
@@ -295,7 +295,10 @@ describe("importing a book transfer", () => {
     const repository = new RecordingRepository();
     const verified = { kind: "verified" as const, saved: snapshot.active };
     await importTransfer(repository, transfer, verified);
-    expect(repository.staged?.options).toEqual({ expected: snapshot.active });
+    expect(repository.staged?.options).toEqual({
+      expected: snapshot.active,
+      reason: "pre-replacement",
+    });
   });
 
   test("keeps a local retained copy instead of its picture-free transfer duplicate", async () => {

@@ -34,7 +34,7 @@ test("creates stable identities and commits text and dated activity together", a
   const { ports, repository, saved } = fixture();
   expect(saved.book.chapter?.id).not.toBe(saved.book.id);
   expect(saved.book).toMatchObject({
-    schemaVersion: 11,
+    schemaVersion: 12,
     countVersion: 1,
     reportingTimeZone: "America/Chicago",
     chapter: { document: { version: 1 } },

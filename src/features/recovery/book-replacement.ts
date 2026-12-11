@@ -101,7 +101,7 @@ export async function startAnotherBook(
     );
   const id = await repository.stage(
     { active: saved, recovery: [] },
-    { expected: verified.saved },
+    { expected: verified.saved, reason: "pre-replacement" },
   );
   await repository.activate(id);
 }

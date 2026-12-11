@@ -15,7 +15,8 @@ export interface DailyGrowth {
 export interface ChapterGrowth extends DailyGrowth {
   chapterId: string;
   title: string;
-  kind: "writing" | "chapter-removed" | "chapter-restored";
+  kind:
+    "writing" | "chapter-removed" | "chapter-restored" | "chapter-recovered";
 }
 export interface ProgressSummary {
   totalWords: number;
@@ -103,6 +104,8 @@ export const growthLabel = (kind: ChapterGrowth["kind"]): string => {
       return "Chapter removed (structural adjustment)";
     case "chapter-restored":
       return "Chapter restored (structural adjustment)";
+    case "chapter-recovered":
+      return "Chapter recovered from a restore point (recovery adjustment)";
   }
 };
 export const signedWords = (value: number): string =>
