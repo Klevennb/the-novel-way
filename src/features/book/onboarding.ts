@@ -38,6 +38,8 @@ export function isNewWritingBook(book: WritingBook): boolean {
     !book.trash.length &&
     !book.ideaBoard.cards.length &&
     !book.ideaBoard.cardTrash.length &&
+    !book.mindMaps.maps.length &&
+    !book.mindMaps.mapTrash.length &&
     orderedChapters(book).every((chapter) =>
       chapter.document.blocks.every(
         (block) => block.kind === "paragraph" && !block.runs.length,

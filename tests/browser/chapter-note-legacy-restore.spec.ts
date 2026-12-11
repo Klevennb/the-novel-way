@@ -37,6 +37,7 @@ for (const interrupted of [false, true]) {
         "trash",
         "writingPreferences",
         "ideaBoard",
+        "mindMaps",
       ])
         Reflect.deleteProperty(original.book, key);
       original.book.title = "Original legacy book";
@@ -71,6 +72,7 @@ for (const interrupted of [false, true]) {
             "trash",
             "writingPreferences",
             "ideaBoard",
+            "mindMaps",
           ])
             Reflect.deleteProperty(oldIncoming.book, key);
           await db.recovery.add({
@@ -106,7 +108,7 @@ for (const interrupted of [false, true]) {
     }, interrupted);
     expect(result?.active).toMatchObject({
       revision: 6,
-      book: { schemaVersion: 10, title: "Incoming book", activity: [] },
+      book: { schemaVersion: 11, title: "Incoming book", activity: [] },
     });
     expect(result?.active.book.notes.map((note) => note.body)).toEqual(
       interrupted ? [] : ["Incoming private text"],

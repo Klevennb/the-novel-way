@@ -1,6 +1,9 @@
 import { countWords } from "../manuscript/content";
 import { orderedChapters, type WritingBook } from "./writing-book";
-import { validateIdeaBoardTransition } from "../brainstorming/content";
+import {
+  validateIdeaBoardTransition,
+  validateMindMapsTransition,
+} from "../brainstorming/content";
 
 const equal = (left: unknown, right: unknown) =>
   JSON.stringify(left) === JSON.stringify(right);
@@ -25,6 +28,7 @@ export function validateWritingTransition(
   )
     throw new Error("Writing activity must preserve the committed history.");
   validateIdeaBoardTransition(current.ideaBoard, next.ideaBoard);
+  validateMindMapsTransition(current.mindMaps, next.mindMaps);
   const before = orderedChapters(current);
   const after = orderedChapters(next);
   const allBefore = [...before, ...current.trash.map((item) => item.chapter)];

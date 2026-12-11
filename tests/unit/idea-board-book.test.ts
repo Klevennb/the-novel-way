@@ -74,11 +74,11 @@ const create = (session: WritingSession, title: string) => {
   return createdId;
 };
 
-describe("book schema 10", () => {
+describe("book schema with the idea board", () => {
   test("new books start with an empty board and board content is not new-book content", () => {
     const { session } = harness();
     expect(session.state.book).toMatchObject({
-      schemaVersion: 10,
+      schemaVersion: 11,
       ideaBoard: {
         cards: [],
         connections: [],
@@ -98,14 +98,15 @@ describe("book schema 10", () => {
       book: { ...session.state.book, schemaVersion: 8 },
     };
     Reflect.deleteProperty(legacy.book, "ideaBoard");
+    Reflect.deleteProperty(legacy.book, "mindMaps");
     const bytes = JSON.stringify(legacy);
     const opened = openWritingBook(legacy);
     expect(opened).toMatchObject({
       kind: "editable",
-      saved: { book: { schemaVersion: 10, ideaBoard: { cards: [] } } },
+      saved: { book: { schemaVersion: 11, ideaBoard: { cards: [] } } },
     });
     expect(JSON.stringify(legacy)).toBe(bytes);
-    // A schema 8 book cannot already hold a board, nor a schema 10 book lack one.
+    // A schema 8 book cannot already hold a board, nor a schema 10 or later book lack one.
     expect(
       openWritingBook({
         ...legacy,
@@ -121,7 +122,7 @@ describe("book schema 10", () => {
     expect(
       openWritingBook({
         ...legacy,
-        book: { ...legacy.book, schemaVersion: 11 },
+        book: { ...legacy.book, schemaVersion: 12 },
       }).kind,
     ).toBe("recovery");
   });
@@ -334,10 +335,10 @@ describe("backups and transfers", () => {
     await expect(encodeBackup(broken)).rejects.toThrow();
   });
 
-  test("schema 10 transfers round trip the whole board; schema 8 transfers gain an empty one", async () => {
+  test("current-schema transfers round trip the whole board; schema 8 transfers gain an empty one", async () => {
     const { snapshot } = await richSnapshot();
     const transfer = createTransfer(snapshot, NOW);
-    expect(transfer.schemaVersion).toBe(10);
+    expect(transfer.schemaVersion).toBe(11);
     const decoded = decodeTransfer(encodeTransfer(transfer));
     expect(decoded.active.book.ideaBoard).toEqual(
       snapshot.active.book.ideaBoard,
@@ -347,6 +348,7 @@ describe("backups and transfers", () => {
     older.schemaVersion = 8;
     older.active.book.schemaVersion = 8;
     delete older.active.book.ideaBoard;
+    delete older.active.book.mindMaps;
     const imported = decodeTransfer(
       new TextEncoder().encode(JSON.stringify(older)),
     );
@@ -360,6 +362,7 @@ describe("backups and transfers", () => {
     const mismatched = structuredClone(transfer);
     mismatched.active.book.schemaVersion = 8;
     delete mismatched.active.book.ideaBoard;
+    delete mismatched.active.book.mindMaps;
     const attempt = () =>
       decodeTransfer(new TextEncoder().encode(JSON.stringify(mismatched)));
     expect(attempt).toThrow(TransferRejectedError);

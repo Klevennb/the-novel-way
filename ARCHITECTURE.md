@@ -274,3 +274,21 @@ card, connection and trash panels, and receives a read port and command
 callback from `writing-view`; it never imports the book feature or storage.
 The spatial board is native DOM with an SVG overlay. See
 [ADR 0021](docs/adr/0021-idea-board-in-book-snapshot.md).
+
+## Named mind maps (ticket 24)
+
+The brainstorming feature also owns mind maps: the model, schema and tree
+validation (`mind-map.ts`), commands (`mind-map-commands.ts`), branch
+operations (`mind-map-nodes.ts`) and the committed-snapshot check
+(`mind-map-transition.ts`). Like the board's check, the transition check uses
+the shared `trash-preservation.ts`. These are exposed through
+`brainstorming/content.ts`. The maps are the `mindMaps` field of book schema
+11. `WritingSession.changeMindMaps` (via `book/mind-map-change.ts`) queues
+commands on the existing save queue, and `validateWritingTransition` calls the
+map check. The view (`mountMindMapView`, exported from `brainstorming/index.ts`)
+is assembled from these parts: a map manager, a canvas with a derived layout
+(`mind-map-layout.ts`), an ARIA tree outline, a selected-node panel and map
+trash. Keyboard moves come from `mind-map-moves.ts`. The view gets a read
+port and a command callback from `writing-view`, and never imports the book
+feature or storage. See
+[ADR 0023](docs/adr/0023-named-mind-maps-in-book-snapshot.md).

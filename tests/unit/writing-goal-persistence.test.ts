@@ -124,17 +124,18 @@ test("schema-eight books and transfers normalize without rewriting their input; 
   const { saved, ports } = fixture();
   const legacy = { ...saved, book: { ...saved.book, schemaVersion: 8 } };
   Reflect.deleteProperty(legacy.book, "ideaBoard");
+  Reflect.deleteProperty(legacy.book, "mindMaps");
   const original = JSON.stringify(legacy);
   expect(openWritingBook(legacy)).toMatchObject({
     kind: "editable",
-    saved: { book: { schemaVersion: 10, goal: saved.book.goal } },
+    saved: { book: { schemaVersion: 11, goal: saved.book.goal } },
   });
   expect(JSON.stringify(legacy)).toBe(original);
   const transfer = createTransfer({ active: saved, recovery: [] }, ports.now());
   const bytes = new TextEncoder().encode(
     JSON.stringify({ ...transfer, schemaVersion: 8, active: legacy }),
   );
-  expect(decodeTransfer(bytes).active.book.schemaVersion).toBe(10);
+  expect(decodeTransfer(bytes).active.book.schemaVersion).toBe(11);
   for (const goalBaseline of [
     { date: "2026-02-30", words: 0 },
     { date: "2026-12-10", words: -1 },
@@ -165,12 +166,13 @@ test("both published schema-nine shapes migrate, and board edits retain the goal
     book: { ...session.state.book, schemaVersion: 9 },
   };
   Reflect.deleteProperty(goalOnly.book, "ideaBoard");
+  Reflect.deleteProperty(goalOnly.book, "mindMaps");
   const original = JSON.stringify(goalOnly);
   expect(openWritingBook(goalOnly)).toMatchObject({
     kind: "editable",
     saved: {
       book: {
-        schemaVersion: 10,
+        schemaVersion: 11,
         goalBaseline: { words: 6 },
         ideaBoard: { cards: [] },
       },
@@ -187,11 +189,12 @@ test("both published schema-nine shapes migrate, and board edits retain the goal
   const current = { revision: 3, book: session.state.book };
   const boardOnly = { ...current, book: { ...current.book, schemaVersion: 9 } };
   Reflect.deleteProperty(boardOnly.book, "goalBaseline");
+  Reflect.deleteProperty(boardOnly.book, "mindMaps");
   expect(openWritingBook(boardOnly)).toMatchObject({
     kind: "editable",
     saved: {
       book: {
-        schemaVersion: 10,
+        schemaVersion: 11,
         ideaBoard: { cards: [{ title: "Keep this idea" }] },
       },
     },
@@ -214,7 +217,7 @@ test("both published schema-nine shapes migrate, and board edits retain the goal
       const imported = decodeTransfer(
         new TextEncoder().encode(JSON.stringify(raw)),
       );
-      expect(imported.active.book.schemaVersion).toBe(10);
+      expect(imported.active.book.schemaVersion).toBe(11);
     }
   }
 });

@@ -9,7 +9,7 @@ import { mountChapterNotesView } from "../notes";
 import { mountChapterOrganizationView } from "./chapter-organization-view";
 import { mountBookDetailsView } from "./book-details-view";
 import type { PictureLibrary } from "../media";
-import { mountIdeaBoardView } from "../brainstorming";
+import { mountIdeaBoardView, mountMindMapView } from "../brainstorming";
 
 export interface WritingDownloads {
   download(text: string): void;
@@ -32,7 +32,7 @@ export function mountWritingView(
     session.hasActiveChapter ? session.activeChapter : undefined;
   root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/">Open experiments</a> <a href="/reader.html">Read book</a> <a href="/print.html">Print and PDF</a> <a href="/progress.html">Writing progress</a></nav></header>
     <section aria-label="Writing controls"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button><button id="release">Release editing control</button><button id="refresh">Check for changes</button><button id="download">Download recovery copy</button><button id="download-saved" hidden>Download saved version</button></section>
-    <section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><section id="idea-board" aria-label="Idea board"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
+    <section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><section id="idea-board" aria-label="Idea board"></section><section id="mind-maps" aria-label="Mind maps"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
     <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
     <section id="conflict" hidden aria-labelledby="conflict-title"><h2 id="conflict-title" tabindex="-1">Your draft needs recovery</h2><p>The saved version and your draft are separate. Download your draft before continuing with the saved version.</p><label for="draft-copy">Your unsaved draft</label><textarea id="draft-copy" readonly></textarea><label for="committed-copy">Committed chapter</label><textarea id="committed-copy" readonly></textarea><button id="use-saved">Download draft and use saved version</button><p id="conflict-message" aria-live="polite"></p></section>
     <p class="help">Writing is stored in this browser on this device. Keep recovery copies. Browser warnings cannot protect against every crash or shutdown.</p>`;
@@ -128,27 +128,41 @@ export function mountWritingView(
       draftChanged: () => refresh(),
     },
   );
+  const brainstorming = () => {
+    const { book, access, conflict, status, error } = session.state;
+    return {
+      book,
+      chapters: orderedChapters(book).map(({ id, title }) => ({ id, title })),
+      removedChapters: book.trash.map(({ chapter }) => ({
+        id: chapter.id,
+        title: chapter.title,
+      })),
+      editable: access === "editable" && !conflict,
+      status,
+      error,
+    };
+  };
+  const retrySave = () => {
+    void session.flush();
+  };
   const board = mountIdeaBoardView(element("#idea-board"), {
     read: () => {
-      const { book, access, conflict, status, error } = session.state;
-      return {
-        bookId: book.id,
-        board: book.ideaBoard,
-        chapters: orderedChapters(book).map(({ id, title }) => ({ id, title })),
-        removedChapters: book.trash.map(({ chapter }) => ({
-          id: chapter.id,
-          title: chapter.title,
-        })),
-        editable: access === "editable" && !conflict,
-        status,
-        error,
-      };
+      const { book, ...rest } = brainstorming();
+      return { ...rest, bookId: book.id, board: book.ideaBoard };
     },
     run: (command) => session.changeIdeaBoard(command),
     scheduleSave,
-    retry: () => {
-      void session.flush();
+    retry: retrySave,
+    draftChanged: () => refresh(),
+  });
+  const maps = mountMindMapView(element("#mind-maps"), {
+    read: () => {
+      const { book, ...rest } = brainstorming();
+      return { ...rest, bookId: book.id, mindMaps: book.mindMaps };
     },
+    run: (command) => session.changeMindMaps(command),
+    scheduleSave,
+    retry: retrySave,
     draftChanged: () => refresh(),
   });
   const details = mountBookDetailsView(element("#book-details"), session, {
@@ -169,6 +183,7 @@ export function mountWritingView(
       details.hasUnsafeWork() ||
       organization.hasUnsafeWork() ||
       board.hasUnsafeWork() ||
+      maps.hasUnsafeWork() ||
       session.state.status !== "saved" ||
       !!session.state.conflict);
   const recover = () =>
@@ -179,7 +194,8 @@ export function mountWritingView(
         !notes.hasUnsafeWork() &&
         !details.hasUnsafeWork() &&
         !organization.hasUnsafeWork() &&
-        !board.hasUnsafeWork()
+        !board.hasUnsafeWork() &&
+        !maps.hasUnsafeWork()
         ? session.recoveryDownload()
         : JSON.stringify(
             {
@@ -210,6 +226,9 @@ export function mountWritingView(
                 : {}),
               ...(board.hasUnsafeWork()
                 ? { unprocessedIdeaBoard: board.recoveryDraft() }
+                : {}),
+              ...(maps.hasUnsafeWork()
+                ? { unprocessedMindMaps: maps.recoveryDraft() }
                 : {}),
             },
             null,
@@ -247,6 +266,7 @@ export function mountWritingView(
     organization.render();
     notes.render();
     board.render();
+    maps.render();
     const state = session.state;
     element<HTMLElement>("h1").textContent = state.book.title;
     if (!draftTargetMatches()) {
@@ -447,6 +467,7 @@ export function mountWritingView(
       clearTimeout(timer);
       unsubscribe();
       board.dispose();
+      maps.dispose();
       richEditor?.dispose();
     },
   };

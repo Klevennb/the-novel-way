@@ -8,6 +8,7 @@ import { countWords } from "../../src/features/manuscript";
 import type { BackupSnapshot } from "../../src/features/recovery";
 import type { PictureAsset } from "../../src/features/media";
 import { pictureAsset } from "./image-fixtures";
+import type { MindMaps } from "../../src/features/brainstorming/content";
 
 export const NOW = "2026-12-09T12:00:00.000Z";
 export const RETAINED_ID = "5d0c8a8e-3f43-4d1e-9a51-1b6b7f4f2a10";
@@ -165,6 +166,7 @@ export function richBook(
     },
   ];
   book.ideaBoard = ideaBoard(first.id, cut.id);
+  book.mindMaps = mindMaps(first.id, cut.id);
   return savedWritingBookSchema.parse({ revision: 9, book });
 }
 
@@ -232,6 +234,73 @@ export function ideaBoard(liveChapterId: string, trashedChapterId: string) {
         index: 1,
         removedAt: NOW,
         reason: "endpoint-removed" as const,
+      },
+    ],
+  };
+}
+
+/**
+ * A live map with ordered branches, a collapsed node, a saved viewport, a
+ * removed branch with a descendant, and a removed map; links to a live and a
+ * trashed chapter.
+ */
+export function mindMaps(
+  liveChapterId: string,
+  trashedChapterId: string,
+): MindMaps {
+  const node = (
+    id: string,
+    parentId: string | null,
+    title: string,
+    extra: { body?: string; collapsed?: boolean; chapterIds?: string[] } = {},
+  ) => ({
+    id,
+    parentId,
+    title,
+    body: extra.body ?? "",
+    collapsed: extra.collapsed ?? false,
+    chapterIds: extra.chapterIds ?? [],
+  });
+  return {
+    maps: [
+      {
+        id: "map-plot",
+        name: "Plot — 筋書き",
+        nodes: [
+          node("node-plot", null, "The storm year"),
+          node("node-act1", "node-plot", "Arrival", {
+            body: "Line one\nLine two",
+            chapterIds: [liveChapterId, trashedChapterId],
+          }),
+          node("node-act2", "node-plot", "Departure", { collapsed: true }),
+          node("node-ferry", "node-act2", "The ferry"),
+        ],
+        viewport: { x: -120, y: 40, zoom: 150 },
+        nodeTrash: [
+          {
+            nodes: [
+              node("node-cut", "node-plot", "Cut subplot"),
+              node("node-cut-child", "node-cut", "Its scene", {
+                chapterIds: [liveChapterId],
+              }),
+            ],
+            index: 1,
+            removedAt: NOW,
+          },
+        ],
+      },
+    ],
+    mapTrash: [
+      {
+        map: {
+          id: "map-old",
+          name: "Old themes",
+          nodes: [node("node-old", null, "Loss")],
+          viewport: { x: 0, y: 0, zoom: 100 },
+          nodeTrash: [],
+        },
+        index: 0,
+        removedAt: NOW,
       },
     ],
   };

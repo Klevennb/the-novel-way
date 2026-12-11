@@ -114,6 +114,7 @@ describe("the omitted picture source", () => {
     expect(bookAssetIds(active.book).size).toBe(0);
     const legacy = structuredClone(active);
     Reflect.deleteProperty(legacy.book, "ideaBoard");
+    Reflect.deleteProperty(legacy.book, "mindMaps");
     const transferSchema = structuredClone(legacy);
     Object.assign(transferSchema.book, { schemaVersion: 8 });
     expect(openWritingBook(transferSchema).kind).toBe("editable");
