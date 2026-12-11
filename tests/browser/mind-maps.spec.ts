@@ -62,6 +62,22 @@ async function outlineText(page: Page): Promise<string[]> {
     );
 }
 
+async function failBookWrites(page: Page) {
+  await page.evaluate(() => {
+    const original = IDBObjectStore.prototype.put;
+    (window as unknown as { restorePut: () => void }).restorePut = () => {
+      IDBObjectStore.prototype.put = original;
+    };
+    IDBObjectStore.prototype.put = function (
+      ...args: Parameters<IDBObjectStore["put"]>
+    ) {
+      if (this.name === "books")
+        throw new DOMException("No space", "QuotaExceededError");
+      return original.apply(this, args);
+    };
+  });
+}
+
 test("keyboard-only maps: branches, outline moves, collapse, links, trash and reopening", async ({
   page,
 }) => {
@@ -266,19 +282,7 @@ test("a failed map save keeps changes and typed text, and retry saves them", asy
 }) => {
   await createBook(page);
   await openMaps(page);
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    (window as unknown as { restorePut: () => void }).restorePut = () => {
-      IDBObjectStore.prototype.put = original;
-    };
-    IDBObjectStore.prototype.put = function (
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      if (this.name === "books")
-        throw new DOMException("No space", "QuotaExceededError");
-      return original.apply(this, args);
-    };
-  });
+  await failBookWrites(page);
   await createMap(page, "Harbour plans");
   await expect(
     maps(page).getByText("Mind map save failed", { exact: true }),
@@ -363,19 +367,7 @@ test("copy a selected node with the keyboard into independent board and list car
     name: "Copy to idea board",
     exact: true,
   });
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    (window as unknown as { restorePut: () => void }).restorePut = () => {
-      IDBObjectStore.prototype.put = original;
-    };
-    IDBObjectStore.prototype.put = function (
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      if (this.name === "books")
-        throw new DOMException("No space", "QuotaExceededError");
-      return original.apply(this, args);
-    };
-  });
+  await failBookWrites(page);
   await copy.focus();
   await page.keyboard.press("Enter");
   await expect(
