@@ -62,6 +62,22 @@ async function outlineText(page: Page): Promise<string[]> {
     );
 }
 
+async function failBookWrites(page: Page) {
+  await page.evaluate(() => {
+    const original = IDBObjectStore.prototype.put;
+    (window as unknown as { restorePut: () => void }).restorePut = () => {
+      IDBObjectStore.prototype.put = original;
+    };
+    IDBObjectStore.prototype.put = function (
+      ...args: Parameters<IDBObjectStore["put"]>
+    ) {
+      if (this.name === "books")
+        throw new DOMException("No space", "QuotaExceededError");
+      return original.apply(this, args);
+    };
+  });
+}
+
 test("keyboard-only maps: branches, outline moves, collapse, links, trash and reopening", async ({
   page,
 }) => {
@@ -266,19 +282,7 @@ test("a failed map save keeps changes and typed text, and retry saves them", asy
 }) => {
   await createBook(page);
   await openMaps(page);
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    (window as unknown as { restorePut: () => void }).restorePut = () => {
-      IDBObjectStore.prototype.put = original;
-    };
-    IDBObjectStore.prototype.put = function (
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      if (this.name === "books")
-        throw new DOMException("No space", "QuotaExceededError");
-      return original.apply(this, args);
-    };
-  });
+  await failBookWrites(page);
   await createMap(page, "Harbour plans");
   await expect(
     maps(page).getByText("Mind map save failed", { exact: true }),
@@ -350,4 +354,59 @@ test("read-only tabs show maps without changing them and keep typed text", async
     "Draft in owner tab",
   );
   await second.close();
+});
+
+test("copy a selected node with the keyboard into independent board and list cards", async ({
+  page,
+}) => {
+  await createBook(page);
+  await openMaps(page);
+  await createMap(page, "Plot", "Arrival");
+  await saved(page);
+  const copy = maps(page).getByRole("button", {
+    name: "Copy to idea board",
+    exact: true,
+  });
+  await failBookWrites(page);
+  await copy.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    maps(page).getByText("Mind map save failed", { exact: true }),
+  ).toBeVisible();
+  await expect(copy).toBeDisabled();
+  await page.evaluate(() =>
+    (window as unknown as { restorePut: () => void }).restorePut(),
+  );
+  await maps(page)
+    .getByRole("button", { name: "Retry saving mind maps" })
+    .press("Enter");
+  await saved(page);
+  const board = page.locator("#idea-board");
+  await board.getByText("Idea board", { exact: true }).click();
+  const card = board.locator(".idea-card", { hasText: "Arrival" });
+  await expect(card).toHaveCount(1);
+  await board
+    .getByRole("button", { name: "List view", exact: true })
+    .press("Enter");
+  await expect(
+    board.getByRole("list", { name: "Idea cards in list order" }),
+  ).toContainText("Arrival");
+  await maps(page)
+    .getByLabel("Node title", { exact: true })
+    .fill("New arrival");
+  await expect(copy).toBeDisabled();
+  await maps(page)
+    .getByRole("button", { name: "Save node", exact: true })
+    .press("Enter");
+  await saved(page);
+  await expect(
+    board.getByRole("list", { name: "Idea cards in list order" }),
+  ).not.toContainText("New arrival");
+  await page.reload();
+  await openMaps(page);
+  await expect(
+    maps(page).getByLabel("Node title", { exact: true }),
+  ).toHaveValue("New arrival");
+  await board.getByText("Idea board", { exact: true }).click();
+  await expect(card).toHaveCount(1);
 });

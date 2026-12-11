@@ -292,3 +292,13 @@ trash. Keyboard moves come from `mind-map-moves.ts`. The view gets a read
 port and a command callback from `writing-view`, and never imports the book
 feature or storage. See
 [ADR 0023](docs/adr/0023-named-mind-maps-in-book-snapshot.md).
+
+## Copying mind-map nodes (ticket 25)
+
+The book application accepts `copy-node-to-board` alongside map commands and
+adds one independent idea card in the existing fenced snapshot save queue.
+It copies saved title, body and stable chapter links, including links to
+recoverable chapters, with a new identity and normal board placement. No
+schema, backup format or storage changes are needed. The selected-node button
+requires saved changes and no pending node edit; while saving or after failure,
+the author retries saving the existing card rather than creating another.

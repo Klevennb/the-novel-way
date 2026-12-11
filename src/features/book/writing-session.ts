@@ -24,10 +24,7 @@ import { manuscriptWords, goalSummary } from "./writing-goal";
 import { reportingDate } from "./writing-book";
 import { changeIdeaBoard } from "./idea-board-change";
 import { changeMindMaps } from "./mind-map-change";
-import type {
-  IdeaBoardCommand,
-  MindMapCommand,
-} from "../brainstorming/content";
+import type { IdeaBoardCommand, MindMapAction } from "../brainstorming/content";
 
 import { writingPreferencesSchema } from "./writing-preferences";
 
@@ -112,7 +109,7 @@ export class WritingSession {
    * Refused commands throw and leave the book unchanged; no-op commands
    * queue nothing. Map changes never add writing activity.
    */
-  changeMindMaps(command: MindMapCommand): { createdId?: string } {
+  changeMindMaps(command: MindMapAction): { createdId?: string } {
     if (this.current.access !== "editable" || this.current.conflict)
       throw new Error(
         "Take editing control before changing mind maps. Your entered text is retained.",

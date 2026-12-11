@@ -317,3 +317,98 @@ describe("backups and transfers", () => {
     ).toThrow(/inconsistent/);
   });
 });
+
+test("copy keeps chapter links and independent identities through save failure, retry and reopen", async () => {
+  const { session, saved, failOnce } = harness();
+  const { mapId, rootId } = createMap(session, "Copy source");
+  const id = addNode(session, mapId, rootId, "Arrival");
+  const chapterId = must(session.state.book.chapter).id;
+  session.changeMindMaps({
+    kind: "link-chapter",
+    mapId,
+    nodeId: id,
+    chapterId,
+  });
+  await session.flush();
+  const source = structuredClone(session.state.book.mindMaps);
+  const cardId = must(
+    session.changeMindMaps({ kind: "copy-node-to-board", mapId, id }).createdId,
+  );
+  expect(cardId).not.toBe(id);
+  expect(session.state.book.mindMaps).toEqual(source);
+  expect(session.state.book.ideaBoard.cards).toEqual([
+    expect.objectContaining({
+      id: cardId,
+      title: "Arrival",
+      body: "Arrival SECRET notes",
+      chapterIds: [chapterId],
+      kind: "idea",
+    }),
+  ]);
+  failOnce();
+  await session.flush();
+  expect(session.state.status).toBe("failed");
+  expect(saved().book.ideaBoard.cards).toHaveLength(0);
+  await session.flush();
+  expect(session.state.status).toBe("saved");
+  expect(saved().book.ideaBoard.cards).toHaveLength(1);
+  expect(openWritingBook(saved()).kind).toBe("editable");
+  session.changeMindMaps({
+    kind: "edit-node",
+    mapId,
+    id,
+    title: "Changed",
+    body: "New",
+  });
+  session.changeMindMaps({ kind: "remove-node", mapId, id });
+  expect(session.state.book.ideaBoard.cards[0]?.title).toBe("Arrival");
+  session.changeIdeaBoard({ kind: "remove-card", id: cardId });
+  session.changeMindMaps({ kind: "restore-node", mapId, id });
+  expect(
+    session.state.book.mindMaps.maps[0]?.nodes.find((node) => node.id === id)
+      ?.title,
+  ).toBe("Changed");
+  session.changeIdeaBoard({ kind: "restore-card", id: cardId });
+  expect(session.state.book.ideaBoard.cards[0]?.title).toBe("Arrival");
+  const before = session.state.book;
+  expect(() =>
+    session.changeMindMaps({
+      kind: "copy-node-to-board",
+      mapId,
+      id: "missing",
+    }),
+  ).toThrow(/Restore/);
+  expect(session.state.book).toEqual(before);
+});
+
+test("copied cards and source nodes survive backup and transfer round trips", async () => {
+  const { snapshot } = await richSnapshot();
+  const session = new WritingSession(
+    snapshot.active,
+    {
+      load: async () => snapshot.active,
+      create: async () => snapshot.active,
+      save: async () => {
+        throw new Error("not used");
+      },
+    },
+    { id: () => "copied-card", now: () => NOW },
+  );
+  const map = must(snapshot.active.book.mindMaps.maps[0]);
+  const node = must(map.nodes[1]);
+  session.changeMindMaps({
+    kind: "copy-node-to-board",
+    mapId: map.id,
+    id: node.id,
+  });
+  snapshot.active.book = session.state.book;
+  for (const decoded of [
+    await decodeBackup(await encodeBackup(snapshot)),
+    decodeTransfer(encodeTransfer(createTransfer(snapshot, NOW))),
+  ]) {
+    expect(decoded.active.book.ideaBoard).toEqual(
+      snapshot.active.book.ideaBoard,
+    );
+    expect(decoded.active.book.mindMaps).toEqual(snapshot.active.book.mindMaps);
+  }
+});

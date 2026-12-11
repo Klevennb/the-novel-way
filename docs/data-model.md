@@ -388,3 +388,8 @@ Page counts store nothing. They are read from the in-memory print artifact
 for the current book and print layout, recalculated after each reload, and
 never enter backups or transfers. See
 [ADR 0022](adr/0020-progress-print-page-counts.md).
+
+Ticket 25 copies saved mind-map nodes to independent idea cards. It adds no
+persisted fields or relationships: cards retain their own identity, text,
+position and chapter links. Existing snapshot validation, backups, transfers
+and recovery copies preserve both items without synchronization.
