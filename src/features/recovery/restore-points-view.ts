@@ -34,7 +34,7 @@ export function mountRestorePointsView(
   root.innerHTML = `<section aria-labelledby="points-title"><h2 id="points-title">Restore points</h2>
     <p class="help">Restore points are earlier states of this book kept in this browser. They are not a backup: keep downloaded full backups outside this browser too.</p>
     <details><summary>How restore points are kept</summary><ul id="points-rules"></ul></details>
-    <p id="points-status" role="status"></p><p id="points-error" role="alert"></p><p id="points-checkpoint" role="alert"></p>
+    <p id="points-status" aria-live="polite"></p><p id="points-error" role="alert"></p><p id="points-checkpoint" role="alert"></p>
     <ol id="points-list" aria-label="Restore points, newest first"></ol></section>
     <dialog id="recover-dialog" aria-labelledby="recover-title"><h2 id="recover-title">Recover a chapter</h2><p data-point></p>
     <label for="recover-chapter">Chapter to recover</label><select id="recover-chapter"></select>

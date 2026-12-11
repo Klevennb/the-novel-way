@@ -105,7 +105,7 @@ test("a verified backup starts a new template book and keeps the prior book reco
   ).toHaveCount(6);
   await expect(chapterText(page)).toHaveText("");
   await expect(
-    page.getByRole("button", { name: /Review retained copy: My book/ }),
+    page.getByRole("button", { name: /^Restore whole book: My book/ }).first(),
   ).toBeVisible();
 
   await page.reload();

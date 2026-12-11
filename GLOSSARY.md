@@ -12,6 +12,10 @@ _Avoid_: Project, workspace (when referring to the creative work itself)
 A restorable copy of the book, including manuscript content, pictures, notes, brainstorming material, and book settings.
 _Avoid_: Manuscript export (which is a reader-facing copy rather than the full authoring material)
 
+**Restore point**:
+An earlier state of the book kept in this browser for recovery. Automatic restore points form a rolling history; pinned restore points are saved before a restore, a book replacement, a chapter recovery or a storage update and stay until the author removes them.
+_Avoid_: Backup (which is a file kept outside the browser), version (which suggests named milestones)
+
 **Active book**:
 The single book currently available for writing and reading in the app. Starting another book replaces it after a full backup, rather than adding a book to a library.
 

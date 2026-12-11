@@ -45,7 +45,7 @@ export function mountStorageView(
     <h3>Picture files</h3><p id="picture-summary"></p>
     <button id="reclaim-pictures">Reclaim unused picture files</button>
     <button id="storage-check">Check storage again</button>
-    <p id="storage-status" role="status"></p><p id="storage-error" role="alert"></p></section>
+    <p id="storage-status" aria-live="polite"></p><p id="storage-error" role="alert"></p></section>
     <dialog id="purge-dialog" aria-labelledby="purge-title"><h2 id="purge-title">Permanently remove expired trash</h2><p data-count></p>
     <p>These items have been in the trash for at least ${TRASH_RETENTION_DAYS} days. Removing them cannot be undone here; earlier restore points and downloaded backups still contain them.</p>
     <button id="purge-cancel" autofocus>Cancel</button><button id="purge-confirm">Remove permanently</button></dialog>

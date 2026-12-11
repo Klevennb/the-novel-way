@@ -44,7 +44,7 @@ export function mountBackupView(
     <label for="backup-file">Choose full backup</label><input id="backup-file" type="file" accept=".novelway,application/zip">
     <button id="preview-selected">Preview selected backup again</button>
     <p class="help">A full backup includes private authoring material and retained recovery copies. A download request does not prove the file is stored safely outside this browser. Keep and check your downloaded file.</p>
-    <p id="backup-reminder" role="status"></p>
+    <p id="backup-reminder" aria-live="polite"></p>
     <p id="backup-message" aria-live="polite"></p><p id="backup-error" role="alert"></p>
     <div id="pending-backups"></div></section>
     <dialog aria-labelledby="restore-title"><h2 id="restore-title">Restore full backup</h2><p id="backup-preview"></p>

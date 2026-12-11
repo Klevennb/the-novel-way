@@ -173,6 +173,8 @@ function mountRequired(selector: string): HTMLElement {
   return found;
 }
 const restorePoints = new BrowserRestorePoints();
+// Lists every retained copy, including those held by interrupted restores.
+const backupRepository = new BrowserBackupRepository();
 const workflows: RestoreWorkflowPorts = {
   workspace: () => currentWorkspace,
   hasUnsafeWork: () => currentView?.hasUnsafeWork() ?? false,
@@ -180,7 +182,7 @@ const workflows: RestoreWorkflowPorts = {
   writing: ports,
 };
 const backup = mountBackupView(mountRequired("#backup"), {
-  repository: new BrowserBackupRepository(),
+  repository: backupRepository,
   reminder: {
     log: browserBackupRequestLog,
     now: ports.now,
@@ -225,7 +227,7 @@ const transfer = mountTransferView(mountRequired("#transfer"), {
   replaceBook: (incoming) => replacement.offerTransfer(incoming),
 });
 const points = mountRestorePointsView(mountRequired("#restore-points"), {
-  history: () => restorePoints.history(),
+  history: () => backupRepository.history(),
   now: ports.now,
   restoreBook: (record, history) => backup.previewRetained(record, history),
   recoverChapter: (record, chapterId) =>

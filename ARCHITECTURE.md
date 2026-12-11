@@ -302,3 +302,20 @@ recoverable chapters, with a new identity and normal board placement. No
 schema, backup format or storage changes are needed. The selected-node button
 requires saved changes and no pending node edit; while saving or after failure,
 the author retries saving the existing card rather than creating another.
+
+## Restore points and retention (ticket 26)
+
+The recovery feature owns the pure retention policy (`restore-points.ts`),
+the `CheckpointScheduler`, backup reminders (`backup-reminder.ts`), cleanup
+rules (`storage-cleanup.ts`) and the "Restore points" and "Storage and
+cleanup" views, behind the `RestorePointStore` and `StorageMaintenance`
+ports. Browser adapters (`restore-point-store.ts`, `storage-maintenance.ts`,
+`backup-request-log.ts`) implement them over the writing database and local
+storage. The book feature owns chapter recovery (`chapter-recovery.ts`) and
+trash eligibility and purging (`trash-retention.ts`, with
+`brainstorming/trash-expiry.ts`). `validateWritingTransition` accepts a
+commit time and re-derives any permanent removal. App composition
+(`app/restore-workflows.ts`) pins the committed book before recovering a
+chapter through the session queue. Checkpoints run after saves in their own
+transaction, so they never fail a save. See
+[ADR 0024](docs/adr/0024-restore-points-and-explicit-retention.md).

@@ -14,6 +14,14 @@ without changing original records. Full backups support schema 10 and JSON
 transfers export 10 while still importing 8 and both schema-9 shapes. Database version 6, count version 1,
 and package format versions are unchanged. See [ADR 0022](adr/0022-adaptive-writing-goals.md).
 
+Book schema 12 (ticket 26) adds the `chapter-recovered` activity kind and
+permits chapters removed permanently from expired trash: a chapter absent
+from the book is valid only when its activity ends with its removal. Schema
+11 snapshots normalize to 12 in memory without rewriting storage. Recovery
+records gain an optional `reason`; backup format 5 and transfer format 4
+carry it. See "Restore points and retention" below and
+[ADR 0024](adr/0024-restore-points-and-explicit-retention.md).
+
 Book schema 11 adds named mind maps (`mindMaps`, below). Schema 1–10
 snapshots normalize to 11 with no maps, without changing original records.
 Full backups support schema 11; JSON transfers export 11 and still import
@@ -105,7 +113,7 @@ excluded from the manuscript projection and counts. Note anchors add
 `{ id, metadata, original, display }` where `metadata` is `{ id, name, addedAt,
 mediaType, size, width, height, sha256, display: { mediaType, size, width,
 height, sha256 } }`. Assets are immutable, written before any block refers to
-them and never deleted (reclamation is ticket 26). Every save verifies newly
+them and never deleted automatically (explicit reclamation arrived in ticket 26). Every save verifies newly
 referenced assets exist in the same transaction. Backup format 2 adds
 `assets/<id>/original` and `assets/<id>/display` entries and a manifest
 `assets` metadata list; it must carry exactly the assets referenced by the
@@ -152,7 +160,7 @@ with the rejected draft's book/chapter identity. A failed conversion cannot be
 retargeted; editor retry validates and applies retained content before remounting.
 See [ADR 0010](adr/0010-formatted-writing-and-preferences.md).
 
-Ticket 10 adds book schema 4. `chapter` is nullable only when `remainingChapters` is empty. Chapters have optional `status` (defaults to Not started) and `wordTarget` (defaults to no target); supplied targets must be positive safe integers. `trash: [{ chapter, index, groupId, removedAt }]` preserves full removed chapters; private notes retain their original chapter IDs and stay in the book. Act groups may be empty. Live and trashed IDs are globally unique, and group membership references live chapters only. Activity supports `kind` (`writing`, `chapter-removed`, `chapter-restored`) and captured `chapterTitle`. Deletion takes the chapter count to zero; restoration takes it from zero back to its preserved count. Trash counts must match the latest removal. Schema 1–3 normalize in memory to schema 4 with empty trash; database version 3, document version 1, word-count version 1 and backup format 1 are unchanged. Manifests now declare schema 4 and accept schemas 1–3. Trash is retained indefinitely, with no permanent-delete action. See [ADR 0009](adr/0009-chapter-organization-and-trash.md).
+Ticket 10 adds book schema 4. `chapter` is nullable only when `remainingChapters` is empty. Chapters have optional `status` (defaults to Not started) and `wordTarget` (defaults to no target); supplied targets must be positive safe integers. `trash: [{ chapter, index, groupId, removedAt }]` preserves full removed chapters; private notes retain their original chapter IDs and stay in the book. Act groups may be empty. Live and trashed IDs are globally unique, and group membership references live chapters only. Activity supports `kind` (`writing`, `chapter-removed`, `chapter-restored`) and captured `chapterTitle`. Deletion takes the chapter count to zero; restoration takes it from zero back to its preserved count. Trash counts must match the latest removal. Schema 1–3 normalize in memory to schema 4 with empty trash; database version 3, document version 1, word-count version 1 and backup format 1 are unchanged. Manifests now declare schema 4 and accept schemas 1–3. Trash was retained indefinitely until ticket 26 added explicit permanent removal of entries older than 30 days. See [ADR 0009](adr/0009-chapter-organization-and-trash.md).
 
 
 Ticket 09 adds book schema 3: `author` (empty when omitted), ordered `remainingChapters` after the existing first `chapter`, `groups: [{ id, title, chapterIds }]` and nullable `goal: { target, start, end }`. Chapter IDs are unique, group membership is one-level/non-overlapping, notes refer to any available chapter, and activity/count continuity is validated independently per chapter. Schema-1/2 books normalize in memory without rewriting storage. Full backups declare schema 3 and preserve all new fields; database version 3 remains unchanged. Creation atomically commits all chapters, guidance, groups, goal and ownership. Onboarding uses temporary same-tab session storage, outside the committed book. See [ADR 0008](adr/0008-starting-template-onboarding.md).
@@ -282,9 +290,16 @@ Restoring an individual earlier chapter also snapshots current state and updates
 
 ## Retention and asset lifecycle
 
-Apply the proposed visible retention policy in the implementation plan. Pin safety points separately from rolling automatic history. Protect every asset reachable from active content, notes if asset support is later added, trash, retained snapshots, and staging; delete only verified unreachable assets.
+Implemented in ticket 26; see "Restore points and retention" below. Pinned
+safety points are kept apart from the rolling automatic history. Picture
+files are protected while any dataset, recovery record, trash entry or stage
+references them, and only verified unreachable files are deleted, on request.
 
-Deleting an entity is initially reversible. Expiring a restore point may remove historical text only according to the visible retention policy; permanent trash removal must be explicit or follow that clearly disclosed policy. Storage pressure must produce a recovery/cleanup choice rather than silently deleting the oldest manuscript content.
+Deleting an entity is reversible for at least 30 days, and afterwards until
+the author removes it permanently. Expiring an automatic restore point
+removes historical text only under the visible retention policy. Storage
+pressure produces cleanup choices rather than silently deleting manuscript
+content.
 
 ## Migration strategy
 
@@ -393,3 +408,38 @@ Ticket 25 copies saved mind-map nodes to independent idea cards. It adds no
 persisted fields or relationships: cards retain their own identity, text,
 position and chapter links. Existing snapshot validation, backups, transfers
 and recovery copies preserve both items without synchronization.
+
+### Restore points and retention (ticket 26)
+
+Recovery records are `{ id, createdAt, saved, reason? }`, where `reason` is
+`automatic`, `pre-restore`, `pre-replacement`, `pre-chapter-recovery` or
+`pre-migration`. A missing reason marks a safety copy made before ticket 26.
+Every non-automatic record is pinned until the author removes it.
+Automatic points are added after committed saves, at most every five
+minutes, and only when the book changed since its newest automatic point.
+For each book ID, the newest 20 automatic points are kept, plus the newest
+point of each of the last 30 reporting days in the book's timezone. Others
+are deleted in the checkpoint transaction. Checkpoints never exceed the
+254-record backup limit; they skip and report instead. Rows need no
+database upgrade.
+
+Activity may add `{ kind: "chapter-recovered", before, after }` for one live
+chapter. Its counts are the chapter's current words (0 when absent) and its
+restored words, dated on the recovery day. Recovered notes take the restore
+point's version; notes added since are reconciled against the restored text.
+
+Trash entries (chapters, cards, connections, maps and branches of live maps)
+become eligible for permanent removal 30 days after `removedAt`. Removal is
+explicit and must equal `purgeTrash(current, keys)` for eligible keys at
+commit time. It drops removed chapters' notes and idea-card and mind-map links
+to them, and keeps their activity.
+
+The last full-backup download request is stored per browser in local
+storage key `the-novel-way-backup-request-v1` as `{ bookId, revision,
+requestedAt }`. It is outside every book snapshot, backup and transfer.
+
+Backup format 5 is used exactly when a recovery record has a reason, and it
+may include `reading.json` and `print.json`. Formats 1–4 must not carry
+reasons. Transfer format 4 likewise, with formats 1–3 still importable.
+Manifests accept book schemas 1–12; transfers accept schemas 8–12 and export
+12. See [ADR 0024](adr/0024-restore-points-and-explicit-retention.md).

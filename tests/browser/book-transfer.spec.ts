@@ -187,7 +187,7 @@ test("importing over a book needs a checked full backup and keeps the prior book
   await expect(transfer(page)).toContainText("It had no pictures to reattach");
   await expect(prose(page)).toHaveText("First paragraph.Second paragraph.");
   await expect(
-    page.getByRole("button", { name: /Review retained copy: My book/ }),
+    page.getByRole("button", { name: /^Restore whole book: My book/ }).first(),
   ).toBeVisible();
   await page.reload();
   await expect(prose(page)).toHaveText("First paragraph.Second paragraph.");
