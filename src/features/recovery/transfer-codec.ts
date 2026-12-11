@@ -16,7 +16,7 @@ export const TRANSFER_FORMAT = "the-novel-way-transfer";
  */
 export const TRANSFER_FORMAT_VERSION = 3;
 const SUPPORTED_FORMAT_VERSIONS = [1, 2, TRANSFER_FORMAT_VERSION];
-/** The book schema that introduced omitted pictures, and so transfers. */
+/** Current exported book schema; schema 8 transfers remain supported. */
 const TRANSFER_SCHEMA_VERSION = 9;
 /**
  * Transfers are text only but repeat the book in every retained recovery

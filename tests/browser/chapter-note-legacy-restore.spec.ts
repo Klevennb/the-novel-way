@@ -104,7 +104,7 @@ for (const interrupted of [false, true]) {
     }, interrupted);
     expect(result?.active).toMatchObject({
       revision: 6,
-      book: { schemaVersion: 8, title: "Incoming book", activity: [] },
+      book: { schemaVersion: 9, title: "Incoming book", activity: [] },
     });
     expect(result?.active.book.notes.map((note) => note.body)).toEqual(
       interrupted ? [] : ["Incoming private text"],
