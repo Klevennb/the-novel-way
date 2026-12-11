@@ -109,7 +109,7 @@ test("writing preferences are validated, persisted and excluded from manuscript 
   delete legacy.book.ideaBoard;
   expect(openWritingBook(legacy)).toMatchObject({
     kind: "editable",
-    saved: { book: { schemaVersion: 9, writingPreferences: { size: 18 } } },
+    saved: { book: { schemaVersion: 10, writingPreferences: { size: 18 } } },
   });
 });
 

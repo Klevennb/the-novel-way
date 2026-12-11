@@ -17,11 +17,11 @@ export const TRANSFER_FORMAT = "the-novel-way-transfer";
 export const TRANSFER_FORMAT_VERSION = 3;
 const SUPPORTED_FORMAT_VERSIONS = [1, 2, TRANSFER_FORMAT_VERSION];
 /**
- * Schema 8 introduced omitted pictures, and so transfers; schema 9 adds the
- * idea board. New transfers declare the current schema; both still import.
+ * Schema 10 combines goal baselines and the idea board. Both earlier schema-9
+ * contracts and schema 8 still import without discarding authoring material.
  */
-export const TRANSFER_SCHEMA_VERSION = 9;
-const SUPPORTED_SCHEMA_VERSIONS = [8, TRANSFER_SCHEMA_VERSION];
+export const TRANSFER_SCHEMA_VERSION = 10;
+const SUPPORTED_SCHEMA_VERSIONS = [8, 9, TRANSFER_SCHEMA_VERSION];
 /**
  * Transfers are text only but repeat the book in every retained recovery
  * copy. This bound keeps parsing memory predictable in both browsers.
@@ -49,7 +49,11 @@ export const bookTransferSchema = z
       z.literal(2),
       z.literal(TRANSFER_FORMAT_VERSION),
     ]),
-    schemaVersion: z.union([z.literal(8), z.literal(TRANSFER_SCHEMA_VERSION)]),
+    schemaVersion: z.union([
+      z.literal(8),
+      z.literal(9),
+      z.literal(TRANSFER_SCHEMA_VERSION),
+    ]),
     documentVersion: z.literal(1),
     countVersion: z.literal(1),
     exportedAt: z.iso.datetime(),

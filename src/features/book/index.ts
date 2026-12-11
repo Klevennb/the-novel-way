@@ -25,6 +25,8 @@ export type {
   WritingChapter,
 } from "./writing-book";
 export { WritingSession } from "./writing-session";
+export { goalSummary, goalMessage } from "./writing-goal";
+export type { GoalSummary } from "./writing-goal";
 export type { WritingState } from "./writing-session";
 export { openWritingBook, savedWritingBookSchema } from "./writing-validation";
 export { mountWritingView } from "./writing-view";

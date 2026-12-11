@@ -28,7 +28,7 @@ export interface WritingActivity {
   chapterTitle?: string;
 }
 export interface WritingBook {
-  schemaVersion: 9;
+  schemaVersion: 10;
   countVersion: 1;
   writingPreferences: WritingPreferences;
   id: string;
@@ -37,6 +37,7 @@ export interface WritingBook {
   remainingChapters: WritingChapter[];
   groups: { id: string; title: string; chapterIds: string[] }[];
   goal: WritingGoal | null;
+  goalBaseline?: { date: string; words: number };
   createdAt: string;
   reportingTimeZone: string;
   chapter: WritingChapter | null;
@@ -91,7 +92,7 @@ export function createWritingBook(
   const createdAt = ports.now();
   reportingDate(createdAt, timeZone);
   return {
-    schemaVersion: 9,
+    schemaVersion: 10,
     writingPreferences: { ...defaultWritingPreferences },
     countVersion: WORD_COUNT_VERSION,
     id: ports.id(),

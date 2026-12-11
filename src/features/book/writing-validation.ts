@@ -135,10 +135,18 @@ const pictureBookSchema = preferencesBookSchema.extend({
 const transferBookSchema = pictureBookSchema.extend({
   schemaVersion: z.literal(8),
 });
-/** Schema 9 adds the idea board. */
-const currentBookSchema = transferBookSchema.extend({
+const goalBookSchema = transferBookSchema.extend({
+  schemaVersion: z.literal(9),
+  goalBaseline: z.strictObject({ date: z.iso.date(), words: count }).optional(),
+});
+const boardBookSchema = transferBookSchema.extend({
   schemaVersion: z.literal(9),
   ideaBoard: ideaBoardSchema,
+});
+/** Schema 10 combines the two independently published schema-9 contracts. */
+const currentBookSchema = boardBookSchema.extend({
+  schemaVersion: z.literal(10),
+  goalBaseline: goalBookSchema.shape.goalBaseline,
 });
 interface ChapterDocuments {
   chapter: { document: ManuscriptDocument } | null;
@@ -168,6 +176,8 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       passageBookSchema,
       pictureBookSchema,
       transferBookSchema,
+      goalBookSchema,
+      boardBookSchema,
       currentBookSchema,
     ]),
   })
@@ -178,11 +188,11 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 9
+      book.schemaVersion === 10
         ? book
         : {
             ...book,
-            schemaVersion: 9 as const,
+            schemaVersion: 10 as const,
             notes: book.schemaVersion === 1 ? [] : book.notes,
             author: "author" in book ? book.author : "",
             remainingChapters:
@@ -194,12 +204,14 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
               "writingPreferences" in book
                 ? book.writingPreferences
                 : { ...defaultWritingPreferences },
-            ideaBoard: emptyIdeaBoard(),
+            ideaBoard: "ideaBoard" in book ? book.ideaBoard : emptyIdeaBoard(),
           },
   }))
   .superRefine(({ book }, context) => {
     const issue = (message: string) =>
       context.addIssue({ code: "custom", message });
+    if ("goalBaseline" in book && book.goalBaseline && !book.goal)
+      issue("A goal baseline requires a writing goal.");
     const live = orderedChapters(book);
     if (!book.chapter && book.remainingChapters.length)
       issue("Invalid empty manuscript.");

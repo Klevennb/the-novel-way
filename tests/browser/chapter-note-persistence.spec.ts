@@ -89,7 +89,7 @@ test("legacy book bytes survive loading and note-only transactions preserve hist
   expect(result.committed).toMatchObject({
     revision: 2,
     book: {
-      schemaVersion: 9,
+      schemaVersion: 10,
       activity: [],
       notes: [{ id: result.id, body: "A private note" }],
     },

@@ -44,6 +44,15 @@ Choose **Writing progress** on the writing page (or open `/progress.html`) to se
 
 Open **Idea board** on the writing page to collect characters, places, scenes and loose ideas as cards. Add a card with a type, title and text; select a card on the board or in **List view** to edit it, link it to chapters, or remove it. Drag cards to arrange them, or use **Position on the board** and the step buttons to move the selected card by keyboard; **Move earlier/later in list** sets the list order. Connect two cards with **From card**, **To card** and an optional label; cycles and several connections between the same cards are allowed. List view describes each card's text, chapters and connections in words. Links follow chapters when they are renamed or reordered; a link to a removed chapter is shown as unavailable and works again when the chapter is restored. Removed cards and connections wait in **Board trash**: restoring a card brings back the connections removed with it, while a connection you removed yourself stays removed until you restore it. Board text never counts as manuscript words and never appears in the reader or PDF. The board saves with your book, is read-only in tabs without editing control, keeps typed text after a failed save, and is included in full backups, book transfers, recovery copies and offline use.
 
+Under **Book details → Writing goal**, set a positive word target and inclusive
+start/end dates, save a revision to the goal, or remove it. Today's suggestion
+stays steady while you write and adapts the next day in the book's fixed reporting
+timezone. Saving a goal explicitly recalculates today's suggestion from your
+current manuscript. Writing progress shows upcoming, complete and overdue goals
+and links back to the controls. Goal-free writing still records all activity;
+chapter targets and editorial statuses remain independent. Goals and their
+same-day suggestion survive full backups, JSON transfers and offline reopening.
+
 ### Where the application is headed
 
 The planned writing experience brings together:

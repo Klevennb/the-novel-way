@@ -74,11 +74,11 @@ const create = (session: WritingSession, title: string) => {
   return createdId;
 };
 
-describe("book schema 9", () => {
+describe("book schema 10", () => {
   test("new books start with an empty board and board content is not new-book content", () => {
     const { session } = harness();
     expect(session.state.book).toMatchObject({
-      schemaVersion: 9,
+      schemaVersion: 10,
       ideaBoard: {
         cards: [],
         connections: [],
@@ -102,10 +102,10 @@ describe("book schema 9", () => {
     const opened = openWritingBook(legacy);
     expect(opened).toMatchObject({
       kind: "editable",
-      saved: { book: { schemaVersion: 9, ideaBoard: { cards: [] } } },
+      saved: { book: { schemaVersion: 10, ideaBoard: { cards: [] } } },
     });
     expect(JSON.stringify(legacy)).toBe(bytes);
-    // A schema 8 book cannot already hold a board, nor a schema 9 book lack one.
+    // A schema 8 book cannot already hold a board, nor a schema 10 book lack one.
     expect(
       openWritingBook({
         ...legacy,
@@ -113,13 +113,15 @@ describe("book schema 9", () => {
       }).kind,
     ).toBe("recovery");
     expect(
-      openWritingBook({ ...legacy, book: { ...legacy.book, schemaVersion: 9 } })
-        .kind,
+      openWritingBook({
+        ...legacy,
+        book: { ...legacy.book, schemaVersion: 10 },
+      }).kind,
     ).toBe("recovery");
     expect(
       openWritingBook({
         ...legacy,
-        book: { ...legacy.book, schemaVersion: 10 },
+        book: { ...legacy.book, schemaVersion: 11 },
       }).kind,
     ).toBe("recovery");
   });
@@ -332,10 +334,10 @@ describe("backups and transfers", () => {
     await expect(encodeBackup(broken)).rejects.toThrow();
   });
 
-  test("schema 9 transfers round trip the whole board; schema 8 transfers gain an empty one", async () => {
+  test("schema 10 transfers round trip the whole board; schema 8 transfers gain an empty one", async () => {
     const { snapshot } = await richSnapshot();
     const transfer = createTransfer(snapshot, NOW);
-    expect(transfer.schemaVersion).toBe(9);
+    expect(transfer.schemaVersion).toBe(10);
     const decoded = decodeTransfer(encodeTransfer(transfer));
     expect(decoded.active.book.ideaBoard).toEqual(
       snapshot.active.book.ideaBoard,

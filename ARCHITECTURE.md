@@ -240,6 +240,17 @@ app composition wires browser storage and change notifications. Charts have
 complete tabular equivalents, and no derived progress is persisted. See
 [ADR 0019](docs/adr/0019-derived-writing-progress.md).
 
+## Adaptive writing goals (ticket 21)
+
+The book feature exposes pure `goalSummary`/`goalMessage` queries and the
+session's `updateGoal` command. Goal edits share the fenced save queue and
+record a same-day baseline in book schema 10; ordinary daily suggestions derive
+from canonical counts and dated activity. Writing controls preserve raw drafts
+through navigation and recovery guards. Progress consumes the public query
+without taking editing control. Backup and transfer codecs preserve the baseline
+and admit older books without rewriting them. See
+[ADR 0022](docs/adr/0022-adaptive-writing-goals.md).
+
 ## Print page counts in progress (ticket 22)
 
 Progress shows chapter, front-matter and total pages from the same
@@ -248,7 +259,7 @@ words. App composition loads the print service lazily behind
 `PrintPagesPorts`; progress imports print types only. The pure
 `printPagesState` gives calculating, current, out-of-date and failed states,
 and current requires the artifact's revision to match the words shown. See
-[ADR 0020](docs/adr/0020-progress-print-page-counts.md).
+[ADR 0022](docs/adr/0020-progress-print-page-counts.md).
 
 ## Idea board (ticket 23)
 
@@ -256,7 +267,7 @@ The brainstorming feature owns the idea board: model and schema
 (`idea-board.ts`), immutable commands (`board-commands.ts`), trash rules
 (`board-trash.ts`) and the committed-snapshot check (`board-transition.ts`),
 exposed to the book feature through `brainstorming/content.ts`. The board is
-the `ideaBoard` field of book schema 9 and is saved by the existing session
+the `ideaBoard` field introduced in book schema 9 (retained in schema 10) and is saved by the existing session
 queue and fenced transaction; `validateWritingTransition` calls the board
 check. The view (`brainstorming/index.ts`) has board and list presentations,
 card, connection and trash panels, and receives a read port and command
