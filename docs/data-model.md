@@ -14,6 +14,11 @@ without changing original records. Full backups support schema 10 and JSON
 transfers export 10 while still importing 8 and both schema-9 shapes. Database version 6, count version 1,
 and package format versions are unchanged. See [ADR 0022](adr/0022-adaptive-writing-goals.md).
 
+Book schema 11 adds named mind maps (`mindMaps`, below). Schema 1–10
+snapshots normalize to 11 with no maps, without changing original records.
+Full backups support schema 11; JSON transfers export 11 and still import
+schemas 8–10. See [ADR 0023](adr/0023-named-mind-maps-in-book-snapshot.md).
+
 Ticket 18 adds `frontMatter: { titlePage: boolean, contents: boolean }` to
 the stored print layout, defaulting to neither. A layout without it (stored,
 backed up or transferred before ticket 18) reads as no front matter, so the
@@ -345,6 +350,37 @@ equal the raw book schema before normalization. No database, document,
 word-count, backup-format or transfer-format version changed. Board text is
 outside manuscript projections and counts. See
 [ADR 0021](adr/0021-idea-board-in-book-snapshot.md).
+
+### Named mind maps (ticket 24)
+
+Book schema 11 adds `mindMaps: { maps, mapTrash }`. A map is `{ id, name,
+nodes, viewport, nodeTrash }`: the name is non-blank, and `viewport` is
+`{ x, y, zoom }`, with whole-unit pan within ±20000 and a whole-percent zoom
+from 25 to 300. A node is `{ id, parentId, title, body, collapsed,
+chapterIds }`. Exactly one live node per map has `parentId: null` (the
+central topic). Every other live node's parent is a live node of the same
+map, and every node is reachable from the central topic, so cycles are
+impossible. Sibling order is the order of `nodes` filtered by parent. Node
+positions are never stored; the layout is derived from the tree and
+`collapsed`.
+
+A `nodeTrash` entry is `{ nodes, index, removedAt }`. `nodes` holds a removed
+branch: its root first, keeping its original `parentId` (a node the map still
+knows), followed by its descendants, which form a tree under it. `index` is
+the root's original sibling index. A `mapTrash` entry is `{ map, index,
+removedAt }`. Map identities are unique across live and trash. Node
+identities are unique across every map, live or removed, and never equal an
+idea-card identity. Chapter links are unique per node and name a live or
+trashed chapter.
+
+Schema 1–10 books normalize to 11 with `{ maps: [], mapTrash: [] }` in memory.
+Omitted pictures stay allowed in schemas 8 and later. Backup manifests accept
+schemas 1–11. JSON transfers accept schemas 8–11, export 11, and still require
+the header schema to equal the raw book schema. The save-time transition check
+keeps committed maps, nodes and trash entries recoverable. No database,
+document, word-count, backup-format or transfer-format version changed. Map
+text is outside manuscript projections and counts. See
+[ADR 0023](adr/0023-named-mind-maps-in-book-snapshot.md).
 
 ### Print page counts (ticket 22)
 

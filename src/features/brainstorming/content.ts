@@ -1,5 +1,6 @@
 /**
- * The idea board's model and pure operations, for the book feature to embed
+ * The idea board and mind maps: models and pure operations, for the book
+ * feature to embed
  * in its snapshot. Presentation lives behind `index.ts`.
  */
 export {
@@ -33,3 +34,28 @@ export type {
 } from "./board-commands";
 export { IdeaBoardCommandError } from "./board-errors";
 export { validateIdeaBoardTransition } from "./board-transition";
+export {
+  MAP_PAN_LIMIT,
+  MAP_ZOOM,
+  allMaps,
+  emptyMindMaps,
+  mapNodes,
+  mindMapIssues,
+  mindMapsSchema,
+} from "./mind-map";
+export type {
+  MapViewport,
+  MindMap,
+  MindMapNode,
+  MindMaps,
+  TrashedBranch,
+  TrashedMindMap,
+} from "./mind-map";
+export { applyMindMapCommand, clampViewport } from "./mind-map-commands";
+export type {
+  MindMapChange,
+  MindMapCommand,
+  MindMapContext,
+} from "./mind-map-commands";
+export { MindMapCommandError } from "./mind-map-errors";
+export { validateMindMapsTransition } from "./mind-map-transition";

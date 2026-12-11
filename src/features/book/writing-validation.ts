@@ -19,9 +19,15 @@ import {
 } from "../notes";
 import { writingGoalSchema } from "./onboarding";
 import {
+  allCards,
+  allMaps,
   emptyIdeaBoard,
+  emptyMindMaps,
   ideaBoardIssues,
   ideaBoardSchema,
+  mapNodes,
+  mindMapIssues,
+  mindMapsSchema,
 } from "../brainstorming/content";
 
 import {
@@ -148,6 +154,11 @@ const currentBookSchema = boardBookSchema.extend({
   schemaVersion: z.literal(10),
   goalBaseline: goalBookSchema.shape.goalBaseline,
 });
+/** Schema 11 adds named mind maps. */
+const mindMapBookSchema = currentBookSchema.extend({
+  schemaVersion: z.literal(11),
+  mindMaps: mindMapsSchema,
+});
 interface ChapterDocuments {
   chapter: { document: ManuscriptDocument } | null;
   remainingChapters?: { document: ManuscriptDocument }[];
@@ -179,6 +190,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       goalBookSchema,
       boardBookSchema,
       currentBookSchema,
+      mindMapBookSchema,
     ]),
   })
   .refine(
@@ -188,11 +200,11 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 10
+      book.schemaVersion === 11
         ? book
         : {
             ...book,
-            schemaVersion: 10 as const,
+            schemaVersion: 11 as const,
             notes: book.schemaVersion === 1 ? [] : book.notes,
             author: "author" in book ? book.author : "",
             remainingChapters:
@@ -205,6 +217,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
                 ? book.writingPreferences
                 : { ...defaultWritingPreferences },
             ideaBoard: "ideaBoard" in book ? book.ideaBoard : emptyIdeaBoard(),
+            mindMaps: emptyMindMaps(),
           },
   }))
   .superRefine(({ book }, context) => {
@@ -222,6 +235,14 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
     if (book.notes.some((note) => !chapterIds.has(note.chapterId)))
       issue("A note belongs to an unavailable chapter.");
     ideaBoardIssues(book.ideaBoard, chapterIds).forEach(issue);
+    mindMapIssues(book.mindMaps, chapterIds).forEach(issue);
+    const cardIds = new Set(allCards(book.ideaBoard).map((card) => card.id));
+    if (
+      allMaps(book.mindMaps)
+        .flatMap(mapNodes)
+        .some((node) => cardIds.has(node.id))
+    )
+      issue("A mind-map node shares an identity with an idea card.");
     if (
       book.notes.some((note) => {
         const chapter = chapters.find((item) => item.id === note.chapterId);

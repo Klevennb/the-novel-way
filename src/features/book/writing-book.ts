@@ -10,7 +10,12 @@ import {
 } from "./writing-preferences";
 import { applyPassageAnchors, type BookNote } from "../notes";
 import type { WritingGoal } from "./onboarding";
-import { emptyIdeaBoard, type IdeaBoard } from "../brainstorming/content";
+import {
+  emptyIdeaBoard,
+  emptyMindMaps,
+  type IdeaBoard,
+  type MindMaps,
+} from "../brainstorming/content";
 
 export interface WritingPorts {
   id(): string;
@@ -28,7 +33,7 @@ export interface WritingActivity {
   chapterTitle?: string;
 }
 export interface WritingBook {
-  schemaVersion: 10;
+  schemaVersion: 11;
   countVersion: 1;
   writingPreferences: WritingPreferences;
   id: string;
@@ -46,6 +51,8 @@ export interface WritingBook {
   notes: BookNote[];
   /** Author-only brainstorming; never part of manuscript counts or projections. */
   ideaBoard: IdeaBoard;
+  /** Author-only named mind maps; never part of counts or projections. */
+  mindMaps: MindMaps;
 }
 export interface WritingChapter {
   id: string;
@@ -92,7 +99,7 @@ export function createWritingBook(
   const createdAt = ports.now();
   reportingDate(createdAt, timeZone);
   return {
-    schemaVersion: 10,
+    schemaVersion: 11,
     writingPreferences: { ...defaultWritingPreferences },
     countVersion: WORD_COUNT_VERSION,
     id: ports.id(),
@@ -115,6 +122,7 @@ export function createWritingBook(
     notes: [],
     trash: [],
     ideaBoard: emptyIdeaBoard(),
+    mindMaps: emptyMindMaps(),
   };
 }
 

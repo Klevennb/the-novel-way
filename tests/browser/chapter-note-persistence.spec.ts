@@ -34,6 +34,7 @@ test("legacy book bytes survive loading and note-only transactions preserve hist
       "trash",
       "writingPreferences",
       "ideaBoard",
+      "mindMaps",
     ])
       Reflect.deleteProperty(legacy.book, key);
     await new Promise<void>((resolve, reject) => {
@@ -89,7 +90,7 @@ test("legacy book bytes survive loading and note-only transactions preserve hist
   expect(result.committed).toMatchObject({
     revision: 2,
     book: {
-      schemaVersion: 10,
+      schemaVersion: 11,
       activity: [],
       notes: [{ id: result.id, body: "A private note" }],
     },

@@ -92,6 +92,7 @@ test("writing preferences are validated, persisted and excluded from manuscript 
   );
   expect(manuscriptProjection(session.state.book)).not.toHaveProperty(
     "ideaBoard",
+    "mindMaps",
   );
   await session.flush();
   expect(
@@ -107,9 +108,10 @@ test("writing preferences are validated, persisted and excluded from manuscript 
   legacy.book.schemaVersion = 4;
   delete legacy.book.writingPreferences;
   delete legacy.book.ideaBoard;
+  delete legacy.book.mindMaps;
   expect(openWritingBook(legacy)).toMatchObject({
     kind: "editable",
-    saved: { book: { schemaVersion: 10, writingPreferences: { size: 18 } } },
+    saved: { book: { schemaVersion: 11, writingPreferences: { size: 18 } } },
   });
 });
 

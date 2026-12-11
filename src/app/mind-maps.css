@@ -1,0 +1,109 @@
+/* Mind map presentation. Author-only: never used by reader or print. */
+#mind-maps .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#mind-maps input,
+#mind-maps select {
+  font: inherit;
+  min-height: var(--touch-target);
+  margin-bottom: 0.5rem;
+}
+#mind-maps fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 0 0 var(--space);
+}
+#mind-maps [aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+}
+.mind-map-viewport {
+  position: relative;
+  /* Clip rather than hide: focusing a node must never scroll the viewport. */
+  overflow: clip;
+  height: 28rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  touch-action: none;
+  cursor: grab;
+}
+.mind-map-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.mind-map-stage svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mind-map-stage path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+.mind-map-node {
+  position: absolute;
+  width: 180px;
+  height: 44px;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: inherit;
+  touch-action: none;
+  cursor: pointer;
+}
+.mind-map-root {
+  font-weight: 700;
+  border: 2px solid var(--accent);
+}
+.mind-map-node[aria-current="true"] {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.mind-map-node.dragging {
+  opacity: 0.85;
+  cursor: grabbing;
+  z-index: 1;
+}
+.mind-map-node.drop-target {
+  outline: 3px dashed var(--accent);
+}
+.mind-map-toggle {
+  position: absolute;
+  width: 28px;
+  min-width: 0;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
+.mind-map-outline {
+  list-style: none;
+  padding: 0;
+}
+.mind-map-outline [role="treeitem"] {
+  padding-block: 0.25rem;
+  cursor: pointer;
+}
+.mind-map-outline [aria-selected="true"] {
+  background: var(--surface);
+  outline: 2px solid var(--accent);
+}
+.mind-map-outline [aria-expanded="false"]::before {
+  content: "▸ ";
+}
+.mind-map-outline [aria-expanded="true"]::before {
+  content: "▾ ";
+}
+.mind-map-outline-body {
+  color: var(--muted);
+}

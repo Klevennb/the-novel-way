@@ -23,7 +23,11 @@ import { bookMetadataSchema, writingGoalSchema } from "./onboarding";
 import { manuscriptWords, goalSummary } from "./writing-goal";
 import { reportingDate } from "./writing-book";
 import { changeIdeaBoard } from "./idea-board-change";
-import type { IdeaBoardCommand } from "../brainstorming/content";
+import { changeMindMaps } from "./mind-map-change";
+import type {
+  IdeaBoardCommand,
+  MindMapCommand,
+} from "../brainstorming/content";
 
 import { writingPreferencesSchema } from "./writing-preferences";
 
@@ -100,6 +104,20 @@ export class WritingSession {
         "Take editing control before changing the idea board. Your entered text is retained.",
       );
     const result = changeIdeaBoard(this.current.book, command, this.ports);
+    if (result.changed) this.enqueue(result.book);
+    return { createdId: result.createdId };
+  }
+  /**
+   * Queue one mind-map command. Returns the created map or node, if any.
+   * Refused commands throw and leave the book unchanged; no-op commands
+   * queue nothing. Map changes never add writing activity.
+   */
+  changeMindMaps(command: MindMapCommand): { createdId?: string } {
+    if (this.current.access !== "editable" || this.current.conflict)
+      throw new Error(
+        "Take editing control before changing mind maps. Your entered text is retained.",
+      );
+    const result = changeMindMaps(this.current.book, command, this.ports);
     if (result.changed) this.enqueue(result.book);
     return { createdId: result.createdId };
   }
