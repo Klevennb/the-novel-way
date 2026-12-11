@@ -1,4 +1,4 @@
-import type { MindMapCommand } from "./mind-map-commands";
+import type { MindMapAction } from "./content";
 import type { MindMap, MindMaps } from "./mind-map";
 import type { BoardChapter } from "./board-labels";
 
@@ -19,7 +19,7 @@ export interface MindMapsSnapshot {
 export interface MindMapPorts {
   read(): MindMapsSnapshot;
   /** Queue a validated command; throws with an author-facing message. */
-  run(command: MindMapCommand): { createdId?: string };
+  run(command: MindMapAction): { createdId?: string };
   scheduleSave(): void;
   retry(): void;
   /** Unsubmitted form text changed, so unsafe-work guards must refresh. */
@@ -37,7 +37,7 @@ export interface MapController {
   selectNode(id: string, focus?: boolean): boolean;
   /** Run a command and announce it; failures are shown and return undefined. */
   execute(
-    command: MindMapCommand,
+    command: MindMapAction,
     announcement: string,
   ): { createdId?: string } | undefined;
   announce(message: string): void;

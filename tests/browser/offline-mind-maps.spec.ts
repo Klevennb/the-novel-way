@@ -33,6 +33,12 @@ test("mind maps, their layout and their trash survive a browser restart with the
     await maps.getByLabel("New map name").fill("Plot");
     await maps.getByLabel("Central topic").fill("The storm year");
     await maps.getByRole("button", { name: "Create map" }).click();
+    await expect(
+      maps.getByText("Mind maps saved", { exact: true }),
+    ).toBeVisible();
+    await maps
+      .getByRole("button", { name: "Copy to idea board", exact: true })
+      .press("Enter");
     // Each new branch becomes the selected node.
     await maps.getByLabel("New branch title").fill("Arrival");
     await maps.getByRole("button", { name: "Add child branch" }).click();
@@ -58,6 +64,11 @@ test("mind maps, their layout and their trash survive a browser restart with the
     await page.goto(server.url);
     await page.getByText("Mind maps", { exact: true }).click();
     const maps = page.locator("#mind-maps");
+    await page.getByText("Idea board", { exact: true }).click();
+    await expect(page.locator("#idea-board .idea-card")).toHaveCount(1);
+    await expect(page.locator("#idea-board .idea-card")).toContainText(
+      "The storm year",
+    );
     await expect(maps).toContainText("Zoom 75%");
     await maps.getByRole("button", { name: "Outline view" }).click();
     await expect(maps.getByRole("tree")).toContainText("The ferry");

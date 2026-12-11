@@ -1,6 +1,7 @@
 import {
   applyMindMapCommand,
-  type MindMapCommand,
+  type MindMapAction,
+  nextCardPosition,
 } from "../brainstorming/content";
 import {
   allChapters,
@@ -19,13 +20,42 @@ export interface BookMindMapChange {
 /**
  * Apply a mind-map command to the book. Chapter links resolve by identity:
  * new links need a live chapter, and links to trashed chapters stay intact.
- * Only the maps change; manuscript, notes, board and activity are untouched.
+ * Copying adds an independent board card; other commands change only maps.
+ * Manuscript, notes and activity are untouched.
  */
 export function changeMindMaps(
   book: WritingBook,
-  command: MindMapCommand,
+  command: MindMapAction,
   ports: WritingPorts,
 ): BookMindMapChange {
+  if (command.kind === "copy-node-to-board") {
+    const node = book.mindMaps.maps
+      .find((map) => map.id === command.mapId)
+      ?.nodes.find((item) => item.id === command.id);
+    if (!node)
+      throw new Error("Restore the mind map and node before copying it.");
+    const createdId = ports.id();
+    const card = {
+      id: createdId,
+      kind: "idea" as const,
+      title: node.title,
+      body: node.body,
+      chapterIds: [...node.chapterIds],
+      position: nextCardPosition(book.ideaBoard),
+    };
+    const next = {
+      ...book,
+      ideaBoard: {
+        ...book.ideaBoard,
+        cards: [...book.ideaBoard.cards, card],
+      },
+    };
+    if (!savedWritingBookSchema.safeParse({ revision: 0, book: next }).success)
+      throw new Error(
+        "The copy could not be created safely. Your node and board are unchanged.",
+      );
+    return { book: next, changed: true, createdId };
+  }
   const result = applyMindMapCommand(book.mindMaps, command, {
     id: ports.id,
     now: ports.now,

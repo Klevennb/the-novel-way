@@ -59,3 +59,12 @@ export type {
 } from "./mind-map-commands";
 export { MindMapCommandError } from "./mind-map-errors";
 export { validateMindMapsTransition } from "./mind-map-transition";
+
+/** A copy is a book command because it changes the board, not the maps. */
+export type MindMapAction =
+  | import("./mind-map-commands").MindMapCommand
+  | {
+      kind: "copy-node-to-board";
+      mapId: string;
+      id: string;
+    };

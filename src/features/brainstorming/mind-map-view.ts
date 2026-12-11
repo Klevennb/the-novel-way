@@ -1,6 +1,6 @@
 import { requiredElement } from "./board-controller";
 import { rootNode } from "./mind-map";
-import type { MindMapCommand } from "./mind-map-commands";
+import type { MindMapAction } from "./content";
 import type {
   MapController,
   MindMapPorts,
@@ -87,11 +87,18 @@ export function mountMindMapView(
       if (focus) controller.focusNode(id);
       return true;
     },
-    execute(command: MindMapCommand, announcement: string) {
+    execute(command: MindMapAction, announcement: string) {
       try {
         if (!ports.read().editable)
           throw new Error(
             "Read-only. Take editing control to change mind maps; your entered text is retained.",
+          );
+        if (
+          command.kind === "copy-node-to-board" &&
+          ports.read().status !== "saved"
+        )
+          throw new Error(
+            "Save or retry your pending changes before copying another card.",
           );
         const result = ports.run(command);
         say("[data-map-error]", "");

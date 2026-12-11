@@ -45,6 +45,7 @@ export function mountNodePanel(
     <label for="node-parent">Move branch under</label><select id="node-parent"></select><button type="button" data-reparent>Move to chosen node</button>
     <p><button type="button" data-collapse></button></p>
     <div data-links></div>
+    <p><button type="button" data-copy>Copy to idea board</button></p>
     <p><button type="button" data-remove>Remove branch</button></p></div>`;
   const title = requiredElement<HTMLInputElement>(root, "#node-title");
   const body = requiredElement<HTMLTextAreaElement>(root, "#node-body");
@@ -203,6 +204,14 @@ export function mountNodePanel(
       `${collapsed ? "Collapsed" : "Expanded"} ${found.node.title}.`,
     );
   });
+  requiredElement(root, "[data-copy]").addEventListener("click", () => {
+    const found = current();
+    if (!found || editing || controller.snapshot().status !== "saved") return;
+    controller.execute(
+      { kind: "copy-node-to-board", mapId: found.map.id, id: found.node.id },
+      `Copied ${found.node.title} to the idea board as an independent idea card.`,
+    );
+  });
   requiredElement(root, "[data-remove]").addEventListener("click", () => {
     const found = current();
     if (!found || editing) return;
@@ -283,6 +292,8 @@ export function mountNodePanel(
       !!editing;
     requiredElement<HTMLButtonElement>(root, "[data-reparent]").disabled ||=
       !parent.value;
+    requiredElement<HTMLButtonElement>(root, "[data-copy]").disabled ||=
+      !!editing || snapshot.status !== "saved";
     links.render(snapshot, found?.map, found?.node);
   }
   return {
