@@ -164,7 +164,77 @@ export function richBook(
       anchor: { kind: "picture", blockId: "pic-cut" },
     },
   ];
+  book.ideaBoard = ideaBoard(first.id, cut.id);
   return savedWritingBookSchema.parse({ revision: 9, book });
+}
+
+/**
+ * Live and trashed cards, a labeled connection, an explicitly removed
+ * connection and one suspended by its removed card, with links to a live and
+ * a trashed chapter.
+ */
+export function ideaBoard(liveChapterId: string, trashedChapterId: string) {
+  const position = (x: number, y: number) => ({ x, y });
+  const hero = {
+    id: "card-hero",
+    kind: "character" as const,
+    title: "Keeper",
+    body: "Afraid of the dark — 灯台守.\nLine two",
+    position: position(40, 40),
+    chapterIds: [liveChapterId, trashedChapterId],
+  };
+  const light = {
+    id: "card-light",
+    kind: "place" as const,
+    title: "Lighthouse",
+    body: "",
+    position: position(300, 120),
+    chapterIds: [],
+  };
+  const storm = {
+    id: "card-storm",
+    kind: "scene" as const,
+    title: "Storm",
+    body: "Cut for now",
+    position: position(600, 400),
+    chapterIds: [liveChapterId],
+  };
+  return {
+    cards: [hero, light],
+    connections: [
+      {
+        id: "link-lives",
+        sourceId: hero.id,
+        targetId: light.id,
+        label: "lives in",
+      },
+    ],
+    cardTrash: [{ card: storm, index: 1, removedAt: NOW }],
+    connectionTrash: [
+      {
+        connection: {
+          id: "link-old",
+          sourceId: light.id,
+          targetId: hero.id,
+          label: "",
+        },
+        index: 1,
+        removedAt: NOW,
+        reason: "explicit" as const,
+      },
+      {
+        connection: {
+          id: "link-storm",
+          sourceId: storm.id,
+          targetId: hero.id,
+          label: "tests",
+        },
+        index: 1,
+        removedAt: NOW,
+        reason: "endpoint-removed" as const,
+      },
+    ],
+  };
 }
 
 /** A stored book with a retained copy, and all the picture files they use. */

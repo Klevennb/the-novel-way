@@ -16,8 +16,12 @@ export const TRANSFER_FORMAT = "the-novel-way-transfer";
  */
 export const TRANSFER_FORMAT_VERSION = 3;
 const SUPPORTED_FORMAT_VERSIONS = [1, 2, TRANSFER_FORMAT_VERSION];
-/** The book schema that introduced omitted pictures, and so transfers. */
-const TRANSFER_SCHEMA_VERSION = 8;
+/**
+ * Schema 8 introduced omitted pictures, and so transfers; schema 9 adds the
+ * idea board. New transfers declare the current schema; both still import.
+ */
+export const TRANSFER_SCHEMA_VERSION = 9;
+const SUPPORTED_SCHEMA_VERSIONS = [8, TRANSFER_SCHEMA_VERSION];
 /**
  * Transfers are text only but repeat the book in every retained recovery
  * copy. This bound keeps parsing memory predictable in both browsers.
@@ -45,7 +49,7 @@ export const bookTransferSchema = z
       z.literal(2),
       z.literal(TRANSFER_FORMAT_VERSION),
     ]),
-    schemaVersion: z.literal(TRANSFER_SCHEMA_VERSION),
+    schemaVersion: z.union([z.literal(8), z.literal(TRANSFER_SCHEMA_VERSION)]),
     documentVersion: z.literal(1),
     countVersion: z.literal(1),
     exportedAt: z.iso.datetime(),
@@ -146,6 +150,8 @@ export function decodeTransfer(input: Uint8Array): BookTransfer {
       "This file is not a book transfer from The Novel Way. Restore a .novelway full backup with Choose full backup.",
     );
   const { formatVersion, schemaVersion, active } = header.data;
+  // Compare the raw header with the raw book: normalization would hide a
+  // schema 8 book declared as schema 9.
   const schemas = [schemaVersion, active.book.schemaVersion];
   if (
     formatVersion > TRANSFER_FORMAT_VERSION ||
@@ -156,7 +162,8 @@ export function decodeTransfer(input: Uint8Array): BookTransfer {
     );
   if (
     !SUPPORTED_FORMAT_VERSIONS.includes(formatVersion) ||
-    schemas.some((version) => version !== TRANSFER_SCHEMA_VERSION)
+    !SUPPORTED_SCHEMA_VERSIONS.includes(schemaVersion) ||
+    schemaVersion !== active.book.schemaVersion
   )
     reject("This transfer's version is not supported.");
   const parsed = bookTransferSchema.safeParse(raw);

@@ -1,0 +1,114 @@
+/* Idea board presentation. Author-only: never used by reader or print. */
+#idea-board .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#idea-board textarea {
+  min-height: 5rem;
+}
+#idea-board input,
+#idea-board select {
+  font: inherit;
+  min-height: var(--touch-target);
+  margin-bottom: 0.5rem;
+}
+#idea-board fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 0 0 var(--space);
+}
+#idea-board [aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+}
+.idea-board-hint {
+  color: var(--muted);
+  font: 0.9rem var(--control-font);
+}
+.idea-board-scroll {
+  overflow: auto;
+  max-height: 32rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.idea-board-surface {
+  position: relative;
+}
+.idea-board-surface svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.idea-board-surface line {
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+.idea-board-surface path {
+  fill: var(--muted);
+}
+.idea-board-surface text {
+  font: 0.8rem var(--control-font);
+  fill: var(--accent);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+}
+.idea-card {
+  position: absolute;
+  width: 180px;
+  height: 96px;
+  margin: 0;
+  overflow: hidden;
+  text-align: left;
+  color: inherit;
+  touch-action: none;
+  border-left: 0.4rem solid var(--accent);
+}
+.idea-card[aria-current="true"] {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.idea-card.dragging {
+  opacity: 0.85;
+  cursor: grabbing;
+}
+.idea-card-place {
+  border-left-color: #6a5a2f;
+}
+.idea-card-scene {
+  border-left-color: #6b3f5c;
+}
+.idea-card-idea {
+  border-left-color: var(--muted);
+}
+.idea-card-kind,
+.idea-list-label {
+  display: block;
+  font: 0.75rem var(--control-font);
+  color: var(--muted);
+}
+.idea-card-body {
+  display: block;
+  font-size: 0.85rem;
+}
+.idea-list > li {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+.idea-list-body {
+  white-space: pre-wrap;
+}
+.idea-list-label {
+  display: inline;
+}
+.idea-board-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space);
+  margin-top: var(--space);
+}

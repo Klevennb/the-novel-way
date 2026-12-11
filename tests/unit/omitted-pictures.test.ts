@@ -107,12 +107,16 @@ describe("the omitted picture source", () => {
     expect(countWords(document)).toBe(4);
   });
 
-  test("only schema 8 books hold them; projections keep their captions", async () => {
+  test("only schema 8 and later books hold them; projections keep their captions", async () => {
     const { snapshot } = await richSnapshot();
     const { active } = createTransfer(snapshot, "2026-12-10T08:00:00.000Z");
     expect(openWritingBook(active).kind).toBe("editable");
     expect(bookAssetIds(active.book).size).toBe(0);
     const legacy = structuredClone(active);
+    Reflect.deleteProperty(legacy.book, "ideaBoard");
+    const transferSchema = structuredClone(legacy);
+    Object.assign(transferSchema.book, { schemaVersion: 8 });
+    expect(openWritingBook(transferSchema).kind).toBe("editable");
     Object.assign(legacy.book, { schemaVersion: 7 });
     expect(openWritingBook(legacy).kind).toBe("recovery");
     expect(savedWritingBookSchema.safeParse(legacy).success).toBe(false);

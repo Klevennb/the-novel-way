@@ -274,10 +274,12 @@ test("schema 5 books normalize to the current schema keeping preferences and cha
     revision: 3,
     book: { ...structuredClone(session.state.book), schemaVersion: 5 },
   };
+  // Schema 5 predates the idea board.
+  Reflect.deleteProperty(legacy.book, "ideaBoard");
   const original = JSON.stringify(legacy);
   const opened = openWritingBook(legacy);
   if (opened.kind !== "editable") throw new Error("Schema 5 did not open");
-  expect(opened.saved.book.schemaVersion).toBe(8);
+  expect(opened.saved.book.schemaVersion).toBe(9);
   expect(opened.saved.book.writingPreferences.size).toBe(24);
   expect(opened.saved.book.notes).toEqual(session.state.book.notes);
   expect(JSON.stringify(legacy)).toBe(original);

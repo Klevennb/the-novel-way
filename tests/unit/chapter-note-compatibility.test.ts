@@ -61,12 +61,13 @@ test("legacy books migrate without rewriting input and malformed notes remain re
     "goal",
     "trash",
     "writingPreferences",
+    "ideaBoard",
   ])
     Reflect.deleteProperty(legacy.book, key);
   const bytes = JSON.stringify(legacy);
   expect(openWritingBook(legacy)).toMatchObject({
     kind: "editable",
-    saved: { revision: 7, book: { schemaVersion: 8, notes: [] } },
+    saved: { revision: 7, book: { schemaVersion: 9, notes: [] } },
   });
   expect(JSON.stringify(legacy)).toBe(bytes);
   const valid = {
@@ -106,6 +107,7 @@ test("malformed legacy metadata reaches recovery without losing the original pay
       "goal",
       "trash",
       "writingPreferences",
+      "ideaBoard",
     ])
       Reflect.deleteProperty(raw.book, key);
     expect(openWritingBook(raw)).toEqual({ kind: "recovery", raw });
@@ -135,7 +137,7 @@ test("backups declare the notes schema and preserve active and retained note ide
   };
   const bytes = await encodeBackup(snapshot);
   const manifest = unzipSync(bytes)["manifest.json"];
-  expect(JSON.parse(new TextDecoder().decode(manifest)).schemaVersion).toBe(8);
+  expect(JSON.parse(new TextDecoder().decode(manifest)).schemaVersion).toBe(9);
   expect(await decodeBackup(bytes)).toEqual(snapshot);
 });
 
@@ -152,6 +154,7 @@ test("version-one full backups remain restorable and migrate to empty notes", as
     "goal",
     "trash",
     "writingPreferences",
+    "ideaBoard",
   ])
     delete legacy.book[key];
   const bytes = strToU8(JSON.stringify(legacy));

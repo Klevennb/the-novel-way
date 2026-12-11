@@ -313,6 +313,29 @@ including chapters retained in trash. Restored books and JSON transfers keep
 their recorded history, so opening progress never counts imports as new work.
 See [ADR 0019](adr/0019-derived-writing-progress.md).
 
+### Idea board (ticket 23)
+
+Book schema 9 adds `ideaBoard: { cards, connections, cardTrash,
+connectionTrash }` to the book snapshot. A card is `{ id, kind, title, body,
+position: { x, y }, chapterIds }`: kind is `character`, `place`, `scene` or
+`idea`; the title is non-blank; positions are whole numbers within 0–4000 ×
+0–3000; chapter IDs are unique and name a live or trashed chapter. A
+connection is `{ id, sourceId, targetId, label }` between two different
+cards. The arrays' order is the list order. `cardTrash` entries are `{ card,
+index, removedAt }`; `connectionTrash` entries add `reason: "explicit" |
+"endpoint-removed"`. Identities are unique across live and trash. Active
+connections need two live cards; retained ones need known cards; a suspended
+(`endpoint-removed`) connection must still have a removed card.
+
+Schema 1–8 books normalize to 9 with an empty board in memory; stored bytes
+are untouched until the next save. Omitted pictures are allowed in schemas 8
+and 9 only. Backup manifests accept schemas 1–9 and declare 9. JSON
+transfers accept schemas 8 and 9, export 9, and require the header schema to
+equal the raw book schema before normalization. No database, document,
+word-count, backup-format or transfer-format version changed. Board text is
+outside manuscript projections and counts. See
+[ADR 0021](adr/0021-idea-board-in-book-snapshot.md).
+
 ### Print page counts (ticket 22)
 
 Page counts store nothing. They are read from the in-memory print artifact
