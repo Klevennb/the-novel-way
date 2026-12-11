@@ -12,11 +12,21 @@ test("prepared progress opens for the first time offline and reflects saved edit
   const text = page.getByRole("textbox", { name: "Chapter text", exact: true });
   await text.fill("One two three four");
   await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByLabel("Goal target words", { exact: true }).fill("100");
+  await page.getByLabel("Goal start date", { exact: true }).fill("2020-01-01");
+  await page.getByLabel("Goal end date", { exact: true }).fill("2099-12-31");
+  await page
+    .getByRole("button", { name: "Save writing goal", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
   await context.setOffline(true);
   await page
     .getByRole("link", { name: "Writing progress", exact: true })
     .click();
   await expect(page.locator("#progress-total")).toHaveText("4");
+  await expect(page.locator("#progress-goal-pace")).toContainText(
+    "suggested target: 1 word",
+  );
   await expect(
     page.getByRole("img", { name: /Daily net growth/ }),
   ).toBeVisible();
@@ -40,4 +50,7 @@ test("prepared progress opens for the first time offline and reflects saved edit
   ).toContainText("+2");
   await page.reload();
   await expect(page.locator("#progress-total")).toHaveText("2");
+  await expect(page.locator("#progress-goal-pace")).toContainText(
+    "suggested target: 1 word",
+  );
 });

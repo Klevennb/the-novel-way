@@ -4,6 +4,16 @@ Status: Proposed production schema v1 and persistence design, updated December 2
 
 ## Identity and versions
 
+Ticket 21 introduces book schema 9 with optional
+`goalBaseline: { date: ISO calendar date, words: nonnegative safe integer }`.
+This records manuscript words at an explicit goal edit, fixing that reporting
+day's suggestion even as activity changes. Later days derive opening counts
+from manuscript words minus daily net activity. A baseline requires a goal;
+removing a goal removes its baseline. Schema 1–8 snapshots normalize in memory
+without changing original records. Full backups support schema 9 and JSON
+transfers export 9 while still importing 8. Database version 6, count version 1,
+and package format versions are unchanged. See [ADR 0020](adr/0020-adaptive-writing-goals.md).
+
 Ticket 18 adds `frontMatter: { titlePage: boolean, contents: boolean }` to
 the stored print layout, defaulting to neither. A layout without it (stored,
 backed up or transferred before ticket 18) reads as no front matter, so the

@@ -193,7 +193,8 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .superRefine(({ book }, context) => {
     const issue = (message: string) =>
       context.addIssue({ code: "custom", message });
-    if (book.goalBaseline && !book.goal) issue("A goal baseline requires a writing goal.");
+    if ("goalBaseline" in book && book.goalBaseline && !book.goal)
+      issue("A goal baseline requires a writing goal.");
     const live = orderedChapters(book);
     if (!book.chapter && book.remainingChapters.length)
       issue("Invalid empty manuscript.");

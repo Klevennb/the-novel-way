@@ -1,4 +1,4 @@
-import { openWritingBook } from "../book";
+import { openWritingBook, goalSummary, goalMessage } from "../book";
 import { progressSummary, signedWords } from "./progress-summary";
 import { growthChart, renderProgressTables } from "./progress-render";
 
@@ -9,7 +9,7 @@ export interface ProgressPorts {
 
 /** Read-only presentation: all persistence remains behind the injected load port. */
 export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
-  root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>Writing progress</h1><nav aria-label="App"><a href="/writing.html">Write</a> <a href="/reader.html">Read book</a></nav></header><p id="progress-error" role="alert" hidden></p><button id="progress-retry" type="button" hidden>Retry progress</button><main><h2 id="progress-title">Opening your book...</h2><p id="progress-message"></p><section id="progress-data" hidden><dl><dt>Total manuscript words</dt><dd id="progress-total"></dd><dt>Today's net growth</dt><dd id="progress-today"></dd></dl><p id="progress-zone"></p><p id="progress-goal"></p><p>Text changes are net additions minus deletions, including paste and undo/redo. Formatting, titles, notes and brainstorming do not add manuscript words. Chapter removal and restoration are structural adjustments.</p><p id="progress-no-chapters" hidden>No chapters remain in the manuscript. Create or restore a chapter on the writing page.</p><p id="progress-no-history" hidden>No word-count changes have been recorded yet. Start writing; daily growth works with or without a writing goal.</p><section id="progress-chart" aria-label="Daily growth chart"></section><section id="progress-tables" aria-label="Progress tables"></section></section></main>`;
+  root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>Writing progress</h1><nav aria-label="App"><a href="/writing.html">Write</a> <a href="/reader.html">Read book</a></nav></header><p id="progress-error" role="alert" hidden></p><button id="progress-retry" type="button" hidden>Retry progress</button><main><h2 id="progress-title">Opening your book...</h2><p id="progress-message"></p><section id="progress-data" hidden><dl><dt>Total manuscript words</dt><dd id="progress-total"></dd><dt>Today's net growth</dt><dd id="progress-today"></dd></dl><p id="progress-zone"></p><p id="progress-goal"></p><p id="progress-goal-pace" aria-live="polite"></p><a href="/writing.html#writing-goal">Set or revise writing goal</a><p>Text changes are net additions minus deletions, including paste and undo/redo. Formatting, titles, notes and brainstorming do not add manuscript words. Chapter removal and restoration are structural adjustments.</p><p id="progress-no-chapters" hidden>No chapters remain in the manuscript. Create or restore a chapter on the writing page.</p><p id="progress-no-history" hidden>No word-count changes have been recorded yet. Start writing; daily growth works with or without a writing goal.</p><section id="progress-chart" aria-label="Daily growth chart"></section><section id="progress-tables" aria-label="Progress tables"></section></section></main>`;
   const find = <T extends HTMLElement>(selector: string): T => {
     const item = root.querySelector<T>(selector);
     if (!item) throw new Error(`Progress control missing: ${selector}`);
@@ -36,13 +36,16 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
         return;
       }
       const { book } = opened.saved;
-      const summary = progressSummary(book, ports.now());
+      const now = ports.now();
+      const summary = progressSummary(book, now);
+      const goal = goalSummary(book, now);
       const signature = JSON.stringify([
         book.id,
         opened.saved.revision,
         book.title,
         book.goal,
         summary,
+        goal,
       ]);
       if (signature === shown) return;
       shown = signature;
@@ -59,6 +62,7 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
       find("#progress-goal").textContent = book.goal
         ? `Writing goal: ${book.goal.target.toLocaleString("en-US")} words, ${book.goal.start} to ${book.goal.end}.`
         : "No writing goal is set. Daily growth and chapter progress work without a goal.";
+      find("#progress-goal-pace").textContent = goalMessage(goal);
       find("#progress-no-chapters").hidden = summary.chapters.length > 0;
       find("#progress-no-history").hidden = summary.daily.length > 0;
       find("#progress-chart").replaceChildren(

@@ -20,7 +20,7 @@ import {
 } from "../notes";
 import { changeChapters, type ChapterCommand } from "./chapter-commands";
 import { bookMetadataSchema, writingGoalSchema } from "./onboarding";
-import { manuscriptWords } from "./writing-goal";
+import { manuscriptWords, goalSummary } from "./writing-goal";
 import { reportingDate } from "./writing-book";
 
 import { writingPreferencesSchema } from "./writing-preferences";
@@ -65,6 +65,9 @@ export class WritingSession {
   get state(): WritingState {
     return structuredClone(this.current);
   }
+  get goalProgress() {
+    return goalSummary(this.current.book, this.ports.now());
+  }
   get activeChapter() {
     const chapter =
       orderedChapters(this.current.book).find(
@@ -106,14 +109,19 @@ export class WritingSession {
     if (this.current.access !== "editable" || this.current.conflict) return;
     const goal = writingGoalSchema.nullable().parse(raw);
     const book = this.current.book;
-    const { goalBaseline: _previous, ...withoutBaseline } = book;
+    const withoutBaseline = { ...book };
+    delete withoutBaseline.goalBaseline;
     this.enqueue({
       ...withoutBaseline,
       goal,
-      ...(goal ? { goalBaseline: {
-        date: reportingDate(this.ports.now(), book.reportingTimeZone),
-        words: manuscriptWords(book),
-      } } : {}),
+      ...(goal
+        ? {
+            goalBaseline: {
+              date: reportingDate(this.ports.now(), book.reportingTimeZone),
+              words: manuscriptWords(book),
+            },
+          }
+        : {}),
     });
   }
   subscribe(listener: () => void): () => void {

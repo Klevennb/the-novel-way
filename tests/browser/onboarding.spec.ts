@@ -176,7 +176,7 @@ test("unsaved metadata remains available to recovery and blocks replacement", as
   await page.getByLabel("Book title", { exact: true }).fill("   ");
   await page.getByLabel("Author name (optional)").fill("Retained author draft");
   await page.getByRole("button", { name: "Save book details" }).click();
-  await expect(page.locator("#book-details [role=alert]")).toContainText(
+  await expect(page.locator("#book-details [data-message]")).toContainText(
     "Your entered details are retained",
   );
   await page.getByRole("button", { name: "Download full backup" }).click();

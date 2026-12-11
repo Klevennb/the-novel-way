@@ -1,5 +1,6 @@
 import type { WritingSession } from "./writing-session";
 import { orderedChapters } from "./writing-book";
+import { mountWritingGoalView } from "./writing-goal-view";
 
 export function mountBookDetailsView(
   root: HTMLElement,
@@ -9,7 +10,7 @@ export function mountBookDetailsView(
     canSwitch(): boolean;
   },
 ) {
-  root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><button>Save book details</button><p data-pending aria-live="polite"></p><p data-message role="alert"></p></form><p data-goal></p></details><label for="current-chapter">Current chapter</label><select id="current-chapter"></select>`;
+  root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><button>Save book details</button><p data-pending aria-live="polite"></p><p data-message role="alert"></p></form><div data-goal></div></details><label for="current-chapter">Current chapter</label><select id="current-chapter"></select>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Missing book details control: ${selector}`);
@@ -20,6 +21,11 @@ export function mountBookDetailsView(
   const author = element<HTMLInputElement>("#book-author");
   const selector = element<HTMLSelectElement>("select");
   const error = element<HTMLElement>("[data-message]");
+  const goalView = mountWritingGoalView(
+    element("[data-goal]"),
+    session,
+    ports.scheduleSave,
+  );
   let dirty = false;
   form.addEventListener("input", () => {
     dirty = true;
@@ -55,10 +61,7 @@ export function mountBookDetailsView(
     element("[data-pending]").textContent = dirty
       ? "Book details have unsaved changes. Choose Save book details to apply them."
       : "";
-    const goal = book.goal;
-    element("[data-goal]").textContent = goal
-      ? `Writing goal: ${goal.target.toLocaleString()} words, ${goal.start} through ${goal.end}.`
-      : "No writing goal. Daily writing activity is still tracked.";
+    goalView.render();
     const key = JSON.stringify([
       orderedChapters(book).map(({ id, title }) => ({ id, title })),
       book.groups,
@@ -100,8 +103,14 @@ export function mountBookDetailsView(
   render();
   return {
     render,
-    hasUnsafeWork: () => dirty,
+    hasUnsafeWork: () => dirty || goalView.hasUnsafeWork(),
     recoveryDraft: () =>
-      dirty ? { title: title.value, author: author.value } : undefined,
+      dirty || goalView.hasUnsafeWork()
+        ? {
+            title: title.value,
+            author: author.value,
+            goal: goalView.recoveryDraft(),
+          }
+        : undefined,
   };
 }

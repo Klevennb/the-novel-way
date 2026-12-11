@@ -239,3 +239,14 @@ from text changes. The read-only page consumes an injected load/clock port;
 app composition wires browser storage and change notifications. Charts have
 complete tabular equivalents, and no derived progress is persisted. See
 [ADR 0019](docs/adr/0019-derived-writing-progress.md).
+
+## Adaptive writing goals (ticket 21)
+
+The book feature exposes pure `goalSummary`/`goalMessage` queries and the
+session's `updateGoal` command. Goal edits share the fenced save queue and
+record a same-day baseline in book schema 9; ordinary daily suggestions derive
+from canonical counts and dated activity. Writing controls preserve raw drafts
+through navigation and recovery guards. Progress consumes the public query
+without taking editing control. Backup and transfer codecs preserve the baseline
+and admit older books without rewriting them. See
+[ADR 0020](docs/adr/0020-adaptive-writing-goals.md).

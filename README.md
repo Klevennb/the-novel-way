@@ -42,6 +42,15 @@ To make a PDF, choose **Print and PDF** on the writing page (or open `/print.htm
 
 Choose **Writing progress** on the writing page (or open `/progress.html`) to see saved manuscript words, each chapter's word count, status and optional word target, and daily net growth. Negative days are allowed. The chart and equivalent tables separate net text changes from chapter removal/restoration adjustments; chapter history keeps the name recorded at the time, including removed chapters. Counts include headings, quotations and picture captions, and exclude titles, notes, placeholders and descriptions. A progress page reports saved writing, so failed or unsaved edits appear after they are successfully saved. Dates stay in the book's fixed reporting timezone, including delayed saves across midnight. Progress works without a goal and offline once prepared. It does not estimate streaks or finish dates.
 
+Under **Book details → Writing goal**, set a positive word target and inclusive
+start/end dates, save a revision to the goal, or remove it. Today's suggestion
+stays steady while you write and adapts the next day in the book's fixed reporting
+timezone. Saving a goal explicitly recalculates today's suggestion from your
+current manuscript. Writing progress shows upcoming, complete and overdue goals
+and links back to the controls. Goal-free writing still records all activity;
+chapter targets and editorial statuses remain independent. Goals and their
+same-day suggestion survive full backups, JSON transfers and offline reopening.
+
 ### Where the application is headed
 
 The planned writing experience brings together:
