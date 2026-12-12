@@ -252,7 +252,7 @@ npm run format
 
 Release checks run in the main browser suite. `release-journey.spec.ts` takes every starting template through every authoring feature, both reading modes, progress, backup, JSON transfer to the other browser and book replacement. `release-accessibility.spec.ts` audits each page at 360, 390, 768, 1024 and 1440 CSS pixels: overflow, 24-pixel targets, text contrast, focus indicators, doubled text size and reduced motion. `release-performance.spec.ts` stores 50,000-word illustrated and 150,000-word books, then measures opening, typing while another tab paginates, backup size and viewer memory against recorded budgets. Its measurements are attached to the Playwright report.
 
-On Windows with `core.autocrlf=true`, files checked out with CRLF line endings fail `npm run format:check`, even though the repository stores LF. `npx prettier --check --end-of-line auto .` checks formatting without line endings.
+`.gitattributes` checks out every text file with LF, so `npm run format:check` passes on Windows even with `core.autocrlf=true`. A clone made before that file existed keeps its CRLF copies until they are checked out again: `git rm --cached -r -q . && git reset --hard` (commit or stash local changes first).
 
 Maintainers can refresh the checked-in evidence with `node scripts/record-evidence.mjs` immediately after a successful full browser suite, and `node scripts/record-evidence.mjs --offline` after the offline suite. These commands update files under `docs/evidence/`.
 

@@ -175,9 +175,9 @@ from 11.3 to 12.1 MB over cycles 10–20 before the fix, and stayed between
   chapter has a chapter note, a passage note and a picture note). Import it
   into a fresh Firefox profile, select **Chapter 1**, wait two seconds, then
   run the locator. The journey uses the role locator.
-- **Line endings.** With `core.autocrlf=true`, 28 files from ticket 27 are
-  checked out with CRLF and fail `prettier --check`, although the repository
-  stores LF. `prettier --check --end-of-line auto .` passes. They were left
-  unchanged to avoid churn.
+- **Line endings.** With `core.autocrlf=true`, 28 files from ticket 27 were
+  checked out with CRLF and failed `prettier --check`, although the repository
+  stores LF. `.gitattributes` now forces LF checkouts (`* text=auto eol=lf`);
+  existing clones need those files checked out again (see README).
 - **Scope.** No accounts, cloud sync, book library, desktop package or other
   export formats were added.
