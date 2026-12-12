@@ -1,0 +1,8 @@
+# Editors save files with LF so they match .gitattributes and Prettier.
+# Indentation is left to Prettier.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
