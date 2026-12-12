@@ -1,5 +1,25 @@
 # The Novel Way
 
+Under **Storage and cleanup**, check the browser's capacity estimate and request
+**Persistent storage** when supported. A denied request leaves writing available.
+Browser data can still be cleared; persistence and restore points are not backups.
+Keep full backups outside the browser. Quota failures retain your unsaved draft:
+retry saving, download a recovery copy, or review the explicit cleanup choices.
+
+Older saved books open read-only with **Upgrade saved book**. Download a full
+backup first, save and close other tabs, then upgrade. The app verifies a pinned
+safety copy and stages the converted book before activation. After interruption,
+the original remains read-only; no upgrade repeats on launch. Review staged copies
+under **Book backup**, or explicitly retry. Unknown newer data needs a compatible
+app. If database opening fails, **Download storage diagnostic** attempts a
+read-only copy including picture bytes; it is diagnostic material, not an
+importable full backup. Keep browser data intact until recovery is complete.
+
+Application updates wait for existing tabs to close and check stored version
+compatibility before replacing caches. Save drafts before closing tabs. Keep the
+same HTTPS origin (scheme, host and port): moving hosts requires downloading a
+full backup from the old origin and restoring and checking it at the new one.
+
 A local-first writing and reading workspace for a single book�from the first idea to a finished manuscript.
 
 The Novel Way is being built for writers who want to organize chapters, keep notes alongside their prose, and see their work as a readable book. Its design puts preservation of writing first, with core work performed on the author's device rather than through a manuscript-hosting service.

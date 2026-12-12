@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import { z } from "zod";
+import { STORAGE_VERSIONS } from "../../shared/primitives/storage-versions";
 import type { EditingControl } from "../../features/book";
 import {
   pictureAssetSchema,
@@ -7,7 +8,7 @@ import {
   type PictureAsset,
 } from "../../features/media";
 
-export const WRITING_DATABASE_VERSION = 6;
+export const WRITING_DATABASE_VERSION = STORAGE_VERSIONS.database;
 export const WRITING_DATABASE_NAME = "the-novel-way-writing";
 export const controlSchema: z.ZodType<EditingControl> = z.strictObject({
   owner: z.string().min(1).nullable(),

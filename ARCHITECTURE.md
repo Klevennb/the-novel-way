@@ -1,5 +1,12 @@
 # The Novel Way architecture
 
+Ticket 27 adds a read-only-to-upgrade flow for older stored books. Recovery's
+`upgradeStoredBook` reuses the verified safety/stage/activate boundary, preserving
+the exact original schema. Browser durability and diagnostic adapters stay
+outside the domain. The offline worker checks stored version compatibility and
+re-verifies assets before cache cleanup. No schema versions change. See
+[ADR 0025](docs/adr/0025-storage-upgrades-and-compatible-cache-updates.md).
+
 Status: Production target architecture, updated December 2, 2026. The fixture-based experiments for tickets 01–03 now exercise the editor, PDF, and browser storage boundaries; see [measured evidence and limits](docs/experiments/phase-0.md). The remaining system below is planned. Product scope and delivery gates are in [the implementation plan](docs/implementation-plan.md).
 
 ## Shape and priorities

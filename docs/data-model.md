@@ -1,5 +1,15 @@
 # The Novel Way data model and recovery
 
+Ticket 27 leaves database 6, book 12, document 1, word-count 1, backup 5 and
+transfer 4 unchanged. The independent supported versions are catalogued in
+`storage-versions.ts`. Older books open read-only until an explicit upgrade
+pins their exact raw snapshot with reason `pre-migration`, stages a validated
+canonical snapshot and atomically changes the head. Neither launch nor failure
+repeats conversion automatically. No attempt flags or new stores are required.
+Unknown versions remain untouched. Native diagnostic downloads include all
+stores and binary data, separately from importable backups. See
+[ADR 0025](adr/0025-storage-upgrades-and-compatible-cache-updates.md).
+
 Status: Proposed production schema v1 and persistence design, updated December 2, 2026. Tickets 01–03 add a validated canonical fixture document and a disposable IndexedDB experiment with transactional saves and staged dataset activation. Those contracts validate the approach; they are not the complete records below or production migrations. See [experiment evidence](experiments/phase-0.md) and [the plan](implementation-plan.md).
 
 ## Identity and versions

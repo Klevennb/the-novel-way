@@ -182,10 +182,24 @@ export class BrowserBackupRepository implements BackupRepository {
             payload: {
               id,
               createdAt: new Date().toISOString(),
-              saved,
+              // Keep the exact old schema readable, not just its in-memory
+              // normalization. Readers still validate before using it.
+              saved: raw,
               reason: options.reason ?? "pre-restore",
             },
           });
+          const safety = await this.db.recovery.get(id);
+          const verified = recoveryRecordSchema.parse(safety?.payload);
+          const original = z
+            .object({ saved: z.unknown() })
+            .parse(safety?.payload);
+          if (
+            !sameSavedBook(verified.saved, saved) ||
+            JSON.stringify(original.saved) !== JSON.stringify(raw)
+          )
+            throw new Error(
+              "The safety copy could not be verified. The original book is preserved.",
+            );
         }
         return { saved, control: await this.db.readControl() };
       },

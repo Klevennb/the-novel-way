@@ -1,6 +1,6 @@
 export type OfflineState =
   | { kind: "preparing"; completed?: number; total?: number }
-  | { kind: "ready"; updateWaiting: boolean }
+  | { kind: "ready"; updateWaiting: boolean; updateFailed?: boolean }
   | { kind: "failed" }
   | { kind: "unsupported" };
 
@@ -87,7 +87,7 @@ function watchUpdates(
           "Offline update installation failed",
           error instanceof Error ? error.message : "Unknown error",
         );
-        report({ kind: "ready", updateWaiting: false });
+        report({ kind: "ready", updateWaiting: false, updateFailed: true });
       },
     );
   };

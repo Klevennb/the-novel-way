@@ -1,5 +1,9 @@
 import { TRASH_RETENTION_DAYS, type TrashItem } from "../book";
 import {
+  durabilityMessage,
+  type StorageDurability,
+} from "./storage-durability";
+import {
   megabytes,
   storagePressure,
   type PictureCleanup,
@@ -8,6 +12,7 @@ import {
 
 export interface StorageViewPorts {
   maintenance: StorageMaintenance;
+  durability?: StorageDurability;
   now(): string;
   /** Trash of the open book, or null when no writable book is open. */
   trash(): TrashItem[] | null;
@@ -39,6 +44,8 @@ export function mountStorageView(
 ): StorageView {
   root.innerHTML = `<section aria-labelledby="storage-title"><h2 id="storage-title">Storage and cleanup</h2>
     <p id="storage-usage"></p><p id="storage-pressure" role="alert"></p>
+    <p id="storage-durability" aria-live="polite"></p><button id="storage-persist" hidden>Request persistent storage</button>
+    <p>Browser data can still be cleared, even with persistent storage. Persistence is not a backup. Keep full backups outside this browser.</p>
     <h3>Trash</h3><p>Removed chapters, idea cards, connections, mind maps and branches are kept at least ${TRASH_RETENTION_DAYS} days. After that they stay until you choose to remove them permanently.</p>
     <p id="trash-summary"></p><ul id="trash-items" aria-label="Items in trash"></ul>
     <button id="purge-trash">Permanently remove expired trash</button>
@@ -113,6 +120,19 @@ export function mountStorageView(
   }
   async function refresh(): Promise<void> {
     renderTrash();
+    if (ports.durability) {
+      try {
+        renderDurability(await ports.durability.status());
+      } catch (cause) {
+        console.warn(
+          "Could not check storage persistence",
+          cause instanceof Error ? cause.name : "Unknown error",
+        );
+        element("#storage-durability").textContent =
+          "Could not check storage persistence. You can retry the request.";
+        element<HTMLButtonElement>("#storage-persist").hidden = false;
+      }
+    }
     const estimate = await ports.maintenance.estimate();
     element("#storage-usage").textContent = estimate
       ? `This site is using ${megabytes(estimate.usage)} of about ${megabytes(estimate.quota)} the browser allows it.`
@@ -158,6 +178,28 @@ export function mountStorageView(
   });
   element("#storage-check").addEventListener("click", () => {
     void run(refresh);
+  });
+  function renderDurability(
+    state: Awaited<ReturnType<StorageDurability["status"]>>,
+  ) {
+    element("#storage-durability").textContent = durabilityMessage(state);
+    element<HTMLButtonElement>("#storage-persist").hidden =
+      state !== "best-effort";
+  }
+  element("#storage-persist").addEventListener("click", () => {
+    void run(async () => {
+      if (!ports.durability) return;
+      try {
+        renderDurability(await ports.durability.request());
+      } catch (cause) {
+        console.warn(
+          "Persistent storage request failed",
+          cause instanceof Error ? cause.name : "Unknown error",
+        );
+        element("#storage-durability").textContent =
+          "The persistent storage request failed. Check browser permissions and try again. Your book is unchanged.";
+      }
+    });
   });
   return {
     refresh: () => refresh().catch(report),
