@@ -24,9 +24,14 @@ import {
   mountRestorePointsView,
   mountStorageView,
   mountTransferView,
+  mountStorageUpgradeView,
+  storageUpgradeState,
+  upgradeStoredBook,
 } from "../features/recovery";
 import { BrowserRestorePoints } from "../platform/browser/restore-point-store";
 import { BrowserStorageMaintenance } from "../platform/browser/storage-maintenance";
+import { BrowserStorageDurability } from "../platform/browser/storage-durability";
+import { downloadStorageDiagnostic } from "../platform/browser/storage-diagnostic";
 import { browserBackupRequestLog } from "../platform/browser/backup-request-log";
 import {
   purgeExpiredTrash,
@@ -101,7 +106,8 @@ async function start(root: HTMLElement): Promise<void> {
   replacement.setAvailable(false);
   transfer.setBookOpen(false);
   try {
-    const opened = openWritingBook(await repository.load());
+    const raw = await repository.load();
+    const opened = openWritingBook(raw);
     if (opened.kind === "empty") {
       mountOnboardingView(root, {
         today: today(),
@@ -120,17 +126,57 @@ async function start(root: HTMLElement): Promise<void> {
         ?.addEventListener("click", () =>
           downloadRecovery(JSON.stringify(opened.raw, null, 2)),
         );
+      mountDiagnosticAction(root);
+    } else if (storageUpgradeState(raw) === "required") {
+      mountStorageUpgradeView(root, {
+        raw,
+        saved: opened.saved,
+        download: downloadRecovery,
+        upgrade: async () => {
+          try {
+            await upgradeStoredBook(raw, backupRepository);
+          } finally {
+            await backup.refresh();
+            await points.refresh();
+          }
+        },
+        reopened: reopen,
+      });
     } else {
       await openWorkspace(root);
       replacement.setAvailable(true);
       transfer.setBookOpen(true);
     }
-  } catch {
-    root.innerHTML = `<h1>Could not open your book</h1><p role="alert">Browser storage is unavailable. Your stored data has not been replaced. Check browser storage permissions and reload to retry.</p><button>Retry opening</button>`;
+  } catch (cause) {
+    console.error(
+      "Could not open stored book",
+      cause instanceof Error ? cause.name : "Unknown error",
+    );
+    root.innerHTML = `<h1>Could not open your book</h1><p role="alert">Browser storage is unavailable or uses an incompatible version. Your stored data has not been replaced. Use a compatible app or check browser permissions. You can try a read-only diagnostic download, including stored pictures, without changing the database. This diagnostic is not an importable full backup.</p><button>Retry opening</button><button id="storage-diagnostic">Download storage diagnostic</button><p id="diagnostic-error" role="alert"></p>`;
     root.querySelector("button")?.addEventListener("click", () => {
       void start(root);
     });
+    mountDiagnosticAction(root);
   }
+}
+function mountDiagnosticAction(root: HTMLElement): void {
+  if (!root.querySelector("#storage-diagnostic")) {
+    const section = document.createElement("section");
+    section.innerHTML = `<p>A read-only storage diagnostic includes stored pictures and is not an importable full backup.</p><button id="storage-diagnostic">Download storage diagnostic</button><p id="diagnostic-error" role="alert"></p>`;
+    root.append(section);
+  }
+  root.querySelector("#storage-diagnostic")?.addEventListener("click", () => {
+    void downloadStorageDiagnostic().catch((error: unknown) => {
+      console.error(
+        "Storage diagnostic failed",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+      const message = root.querySelector("#diagnostic-error");
+      if (message)
+        message.textContent =
+          "Could not read the storage diagnostic. Keep browser data intact and try a compatible app or check storage permissions.";
+    });
+  });
 }
 /**
  * Flush writing, refuse while unsaved editor work needs attention, then run a
@@ -236,6 +282,7 @@ const points = mountRestorePointsView(mountRequired("#restore-points"), {
 });
 const storage = mountStorageView(mountRequired("#storage"), {
   maintenance: new BrowserStorageMaintenance(),
+  durability: new BrowserStorageDurability(navigator.storage),
   now: ports.now,
   trash: () =>
     currentWorkspace ? trashItems(currentWorkspace.session.state.book) : null,

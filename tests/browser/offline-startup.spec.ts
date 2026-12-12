@@ -129,6 +129,7 @@ test("partial preparation and evicted assets are repairable without changing the
 test("an available update waits while unsaved writing and navigation protection remain intact", async ({
   page,
   context,
+  browserName,
 }) => {
   const server = await offlineServer();
   try {
@@ -167,6 +168,26 @@ test("an available update waits while unsaved writing and navigation protection 
     await expect(page.getByRole("status")).toHaveText("Saved");
     const next = await context.newPage();
     await page.close();
+    // Opening immediately can let the old worker claim another client before
+    // the browser activates the waiting update. Observe the completed handoff
+    // while no app tab is controlled, then reopen the saved writing.
+    if (browserName === "chromium")
+      await expect
+        .poll(async () => {
+          const states = await Promise.allSettled(
+            context
+              .serviceWorkers()
+              .map((worker) =>
+                worker.evaluate<boolean>(
+                  "self.registration.waiting === null && self.registration.active?.state === 'activated'",
+                ),
+              ),
+          );
+          return states.some(
+            (state) => state.status === "fulfilled" && state.value,
+          );
+        })
+        .toBe(true);
     await next.goto(server.url);
     await expect(
       next.getByRole("textbox", { name: "Chapter text", exact: true }),

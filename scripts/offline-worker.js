@@ -1,9 +1,106 @@
 /* Build substitutes the immutable manifest and content-derived version. */
 const version = "__VERSION__";
 const assets = ["__ASSETS__"];
+const storageVersions = "__STORAGE_VERSIONS__";
 const cacheName = `novel-way-assets-${version}`;
 const PREPARATION_TIMEOUT_MS = 120_000;
 const STARTUP_REPAIR_TIMEOUT_MS = 15_000;
+
+// This preflight never requests a database version or writes book records.
+// Full content validation belongs to the application before editing.
+function compatibleStorage() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("the-novel-way-writing");
+    let absent = false;
+    request.onupgradeneeded = () => {
+      absent = true;
+      request.transaction.abort();
+    };
+    request.onerror = () => (absent ? resolve() : reject(request.error));
+    request.onsuccess = () => {
+      const db = request.result;
+      const fail = () => {
+        db.close();
+        reject(
+          new Error(
+            "Stored data needs a compatible application. Existing caches and book data are preserved.",
+          ),
+        );
+      };
+      // Dexie uses ten native IndexedDB versions per declared version.
+      if (db.version > storageVersions.database * 10) {
+        fail();
+        return;
+      }
+      const names = ["books", "recovery", "stages"].filter((name) =>
+        db.objectStoreNames.contains(name),
+      );
+      if (!names.length) {
+        db.close();
+        resolve();
+        return;
+      }
+      const transaction = db.transaction(names, "readonly");
+      let compatible = true;
+      const check = (saved) => {
+        const book = saved?.book;
+        if (
+          !book ||
+          !Number.isInteger(book.schemaVersion) ||
+          book.schemaVersion < 1 ||
+          book.schemaVersion > storageVersions.book ||
+          book.countVersion !== storageVersions.wordCount
+        ) {
+          compatible = false;
+          return;
+        }
+        const chapters = [
+          book.chapter,
+          ...(book.remainingChapters ?? []),
+          ...(book.trash ?? []).map((item) => item.chapter),
+        ];
+        if (
+          chapters.some(
+            (chapter) =>
+              chapter && chapter.document?.version !== storageVersions.document,
+          )
+        )
+          compatible = false;
+      };
+      for (const name of names) {
+        const cursor = transaction.objectStore(name).openCursor();
+        cursor.onsuccess = () => {
+          if (!cursor.result) return;
+          try {
+            const payload = cursor.result.value.payload;
+            if (name === "books") check(payload);
+            else if (name === "recovery") check(payload.saved);
+            else {
+              check(payload.snapshot.active);
+              payload.snapshot.recovery.forEach((record) =>
+                check(record.saved),
+              );
+              if (payload.baseline) check(payload.baseline);
+            }
+          } catch {
+            compatible = false;
+          }
+          cursor.result.continue();
+        };
+      }
+      transaction.oncomplete = () => {
+        if (compatible) {
+          db.close();
+          resolve();
+        } else fail();
+      };
+      transaction.onabort = () => {
+        db.close();
+        reject(transaction.error);
+      };
+    };
+  });
+}
 
 async function prepare(
   progress = () => {},
@@ -39,11 +136,13 @@ async function prepare(
 
 self.addEventListener("install", (event) => {
   // Never skipWaiting: an update cannot take control of an existing writer.
-  event.waitUntil(prepare());
+  event.waitUntil(prepare().then(compatibleStorage));
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
+      await compatibleStorage();
+      await prepare();
       for (const name of await caches.keys()) {
         if (name.startsWith("novel-way-assets-") && name !== cacheName)
           await caches.delete(name);

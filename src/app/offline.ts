@@ -21,6 +21,9 @@ export function mountOffline(root: HTMLElement): void {
           "Ready to reopen offline on this device." +
           (state.updateWaiting
             ? " An update is ready. Save your writing, then close all app tabs and reopen to use it."
+            : "") +
+          (state.updateFailed
+            ? " An update could not be installed safely. Your current version and book are preserved. Download a full backup, check storage space and use an app version compatible with your data before retrying online."
             : "");
         break;
       case "failed":

@@ -105,3 +105,10 @@ export type {
 } from "./restore-points-view";
 export { mountStorageView } from "./storage-view";
 export type { StorageView, StorageViewPorts } from "./storage-view";
+export { durabilityMessage } from "./storage-durability";
+export type {
+  StorageDurability,
+  StorageDurabilityState,
+} from "./storage-durability";
+export { storageUpgradeState, upgradeStoredBook } from "./storage-upgrade";
+export { mountStorageUpgradeView } from "./storage-upgrade-view";

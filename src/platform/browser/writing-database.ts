@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import { z } from "zod";
+import { STORAGE_VERSIONS } from "../../shared/primitives/storage-versions";
 import type { EditingControl } from "../../features/book";
 import {
   pictureAssetSchema,
@@ -7,7 +8,7 @@ import {
   type PictureAsset,
 } from "../../features/media";
 
-export const WRITING_DATABASE_VERSION = 6;
+export const WRITING_DATABASE_VERSION = STORAGE_VERSIONS.database;
 export const WRITING_DATABASE_NAME = "the-novel-way-writing";
 export const controlSchema: z.ZodType<EditingControl> = z.strictObject({
   owner: z.string().min(1).nullable(),
@@ -93,6 +94,18 @@ export class WritingDatabase extends Dexie {
       reading: "id",
       print: "id",
     });
+    // Dexie can reopen a newer native version without requesting a version.
+    // Refuse it before any application transaction edits or cleans records.
+    this.on(
+      "ready",
+      () => {
+        if (this.backendDB().version > WRITING_DATABASE_VERSION * 10)
+          throw new Error(
+            "This database was created by a newer app. Use a compatible version or download a read-only storage diagnostic. Stored data is preserved.",
+          );
+      },
+      true,
+    );
   }
   /** IDs from `ids` with no stored asset, read without loading bytes. */
   async missingAssets(ids: Iterable<string>): Promise<string[]> {
