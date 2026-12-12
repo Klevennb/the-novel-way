@@ -1,0 +1,436 @@
+# Using The Novel Way
+
+[Back to the README](../README.md) · [Development guide](development.md) ·
+[Recovery checklist](recovery-checklist.md)
+
+The Novel Way keeps one active book in your browser. It supports Chrome and
+Firefox, with writing, reading, planning, and PDF generation performed locally.
+There are no accounts or cloud synchronization. Exports are full backups
+(`.novelway`), JSON book transfers, and PDFs.
+
+## Contents
+
+- [Start a book](#start-a-book)
+- [Organize chapters](#organize-chapters)
+- [Write and format](#write-and-format)
+- [Add pictures](#add-pictures)
+- [Keep private notes](#keep-private-notes)
+- [Explore ideas](#explore-ideas)
+- [Read your book](#read-your-book)
+- [Make a PDF](#make-a-pdf)
+- [Track progress and goals](#track-progress-and-goals)
+- [Saving and editing control](#saving-and-editing-control)
+- [Backups, transfers, and recovery](#backups-transfers-and-recovery)
+- [Work offline and install updates](#work-offline-and-install-updates)
+
+## Start a book
+
+Open `/writing.html`, or follow **Open the writing app** from the root page.
+Choose a starting template:
+
+| Template                 | Starting structure                |
+| ------------------------ | --------------------------------- |
+| Blank beginning          | One chapter                       |
+| Light outline            | Six chapters                      |
+| Guided three-act outline | Nine chapters in three act groups |
+
+All starter manuscript text is empty. Optional guidance lives in editable,
+private chapter notes. Enter the book's title and author, choose a chapter, and
+write. An optional writing goal suggests 50,000 words over 30 days; you can
+change its target and dates.
+
+Unfinished setup resumes after a reload in the same tab. It is temporary setup,
+not a saved book or backup. Existing books reopen directly. A fresh installation
+can also restore a full backup or import a JSON transfer without first creating
+a template book.
+
+To replace the active book later, follow [Start another book](#start-another-book).
+
+## Organize chapters
+
+Open **Organize chapters** to create or rename chapters. Drag chapters to
+reorder them, or use the keyboard-accessible move buttons. You can assign
+optional act groups, set an editorial status, and give a chapter a positive
+whole-number word target. Status is independent of length. Empty manuscripts
+and empty acts are supported.
+
+Removing a chapter moves its writing, notes, status, target, and ordering context
+into **Chapter trash**. **Restore** brings it back without replacing newer
+chapters. Full backups include chapter trash and its activity history.
+
+Removing or restoring chapters records labeled negative or positive manuscript
+growth. Renaming and moving chapters do not add growth. Unsaved chapter-detail
+forms are covered by navigation guards and recovery downloads.
+
+## Write and format
+
+The editor supports paragraphs, three heading levels, bold, italic, quotations,
+and scene breaks. Select text and use the keyboard-accessible formatting
+buttons. Scene breaks go after the selected block without removing its prose.
+
+Undo/Redo and Ctrl/Cmd+Z restore content and formatting within the current
+chapter editing session. Changing chapters or reopening starts a new undo history.
+
+### Paste text
+
+Paste accepts supported semantic HTML and plain text. Unsupported elements,
+styles, links, lists, pictures, and nested block structures open a warning before
+the manuscript changes. Choose **Paste plain text** or **Cancel paste**; the app
+does not silently strip unsupported content into the manuscript.
+
+Clipboard pictures without text cannot be pasted as plain text. Use the
+**Pictures** panel instead.
+
+### Adjust your writing surface
+
+**Writing preferences** controls font family, size, line height, surface margins,
+first-line indentation, and paragraph spacing. Settings autosave with the book
+and travel in full backups and recovery downloads.
+
+These preferences affect only the writing surface. They do not change manuscript
+content, reader settings, or print layout. Formatting records zero net growth;
+preference changes create no writing activity. Failed saves preserve formatting
+and preferences for retry.
+
+## Add pictures
+
+Pictures sit between paragraphs. **Insert picture…** accepts JPEG, PNG, or WebP
+files up to 20 MiB. Files stay in this browser, and a smaller display copy is made
+locally. A failed or interrupted upload leaves the chapter unchanged.
+
+Each picture needs alt text or must be marked decorative. It can have a caption,
+which counts as manuscript words, and a small, medium, or full-text width.
+**Insert picture placeholder** reserves a place with a description visible only
+while writing.
+
+Select a picture in the editor or in **Pictures in this chapter** to edit it,
+replace its file, or remove it. Move it with **Move up/down** or Alt+Up/Alt+Down.
+Notes attached to a picture follow it when it moves. Removing the picture
+detaches its notes rather than deleting them.
+
+After a JSON transfer, pictures show as “not included.” Select each one and choose
+**Reattach picture file…** in the Pictures panel to restore its file while keeping
+its place, caption, description, and notes. See the
+[recovery checklist](recovery-checklist.md#pictures-are-missing) for missing or
+damaged files.
+
+## Keep private notes
+
+Use **Add chapter note** in the private notes panel for plain-text authoring
+material beside a chapter. Titles are optional. Notes autosave with the book,
+are included in full backups and draft recovery downloads, and stay outside
+manuscript word counts, the reader, and PDFs.
+
+Failed saves retain edits until **Retry save** succeeds. **Undo last note
+removal** restores a removed note during the current session; that undo history
+ends when the page closes. Older saved books and full backups from schema
+version 1 remain readable; older saved books may require an explicit upgrade
+before editing.
+
+### Attach a note to a passage
+
+Select chapter text and choose **Add note to selected passage**. The attachment
+follows the passage as you type, split, merge, format, undo, and redo.
+**Go to passage** selects the attached text.
+
+Partial deletion shortens the attachment. If the whole passage disappears, the
+note stays in the panel as **detached**, keeping its body and the last passage
+text and context. The app does not move it to a guessed location. Select new text
+and choose **Attach to selected passage** to reattach it.
+
+Attachments and their excerpts remain private and travel with chapter trash,
+full backups, and recovery downloads.
+
+## Explore ideas
+
+The idea board and mind maps are separate planning tools. Their text never
+counts as manuscript words or appears in the reader or PDF. Both save with your
+book, work offline once prepared, and are included in full backups, book
+transfers, and recovery copies. Tabs without editing control show them read-only;
+failed saves keep typed text for retry.
+
+### Idea board
+
+Open **Idea board** to collect characters, places, scenes, and loose ideas as
+cards. Give each card a type, title, and text. Select it on the board or in
+**List view** to edit it, link it to chapters, or remove it.
+
+- Drag cards to arrange them, or use **Position on the board** and the step
+  buttons to move a selected card by keyboard.
+- Use **Move earlier/later in list** to set list order.
+- Connect cards with **From card**, **To card**, and an optional label. Cycles
+  and several connections between the same cards are allowed.
+- Use **List view** for descriptions of each card's text, chapters, and connections.
+
+Chapter links follow renamed or reordered chapters. Links to removed chapters
+show as unavailable and work again after restoration.
+
+Removed cards and connections wait in **Board trash**. Restoring a card brings
+back connections removed with it. A connection removed on its own stays removed
+until you restore it separately.
+
+### Mind maps
+
+Open **Mind maps** to create separate named maps, each growing from a central
+topic. Enter **New map name** and **Central topic** to create one; use
+**Open mind map** to return to it. Maps can be renamed or removed.
+
+Select a node on the map or in **Outline view** to add child or sibling branches,
+edit its title and notes, link it to chapters, collapse its branch, or remove it
+with everything below it. Mind-map nodes are independent of idea-board cards.
+
+Drag a branch onto another node to move it there; Escape cancels. A branch cannot
+move inside itself. Drag the background or use pan and zoom buttons to look
+around. The map remembers its view and collapsed branches.
+
+In **Outline view**, use:
+
+| Key or control        | Action                                                |
+| --------------------- | ----------------------------------------------------- |
+| Arrow keys            | Move through the tree and expand or collapse branches |
+| Alt + arrow key       | Move the selected branch up, down, in, or out         |
+| Delete                | Remove the selected branch                            |
+| Enter                 | Edit the selected node                                |
+| **Move branch under** | Move a branch under another node                      |
+
+Removed branches and maps wait in **Map trash**, including nodes, order, chapter
+links, and layout. If a removed branch's parent was removed later, restore the
+parent first.
+
+## Read your book
+
+Choose **Read book** on the writing page, or open `/reader.html`. Chapters appear
+in manuscript order as scrolling pages with headings, emphasis, quotations,
+scene breaks, pictures, and captions. Private notes, starting guidance, statuses,
+act groups, and placeholders stay out of the reader.
+
+Use **Contents** or the previous/next chapter buttons to navigate. Contents is a
+drawer on phones and tablets and a side list on wider screens. **Reading settings**
+changes font, text size, line spacing, line length, and paragraph spacing without
+affecting your text, writing surface, or print layout.
+
+The reader remembers your chapter and passage by content rather than screen
+position. If the text changes, it returns to the nearest surviving passage.
+Reader settings and your place travel in full backups and book transfers.
+
+A picture left out by a transfer shows only its caption. A stored picture with
+a missing or damaged file shows recovery instructions. Reading works offline
+once prepared and never takes editing control.
+
+### Read fixed pages
+
+Choose **Fixed pages** to read the PDF for your print layout, including enabled
+front matter. **Download PDF** downloads the same artifact shown in the viewer.
+Use Contents, Previous/Next page, or Page Up/Down while the PDF has focus.
+Fit width and Zoom work on phones and desktops without changing page breaks.
+
+**Scrolling reading** returns to the nearest passage. Layout changes regenerate
+pages and resolve your place by chapter and passage. A paragraph spanning pages
+may return to its beginning after regeneration. PDF failures leave scrolling
+reading and writing available. Fixed pages work offline once preparation finishes.
+
+## Make a PDF
+
+Choose **Print and PDF** on the writing page, or open `/print.html`. Set trim
+size, font (Noto Serif or Noto Sans), text size, line spacing, margins, first-line
+indent, paragraph spacing, and picture widths. The recommended 6×9-inch layout
+is the starting point; **Use the recommended layout** returns to it.
+
+Print settings affect only the PDF, never your text or writing and reading
+settings. They are included in full backups and book transfers.
+
+The app generates the PDF on your computer a second after the saved book or
+layout changes. You can keep writing in another tab. The print page shows
+progress, total pages, and each chapter's page range, with controls to cancel or
+retry. Printing works offline once prepared.
+
+**Download PDF** is offered only for a PDF of the current saved book. If the book
+has changed since the last PDF, the earlier PDF is offered separately and labeled
+with the saved revision it came from.
+
+### Front matter and chapter breaks
+
+Under **Front matter**, enable a title page, a contents, or both. Contents lists
+and links to each chapter's starting page and continues onto more pages for long
+books. Page numbering starts at the first PDF page; the title page displays no
+number. Every chapter starts on a new page, even if it contains only a title.
+
+Private notes, starting guidance, statuses, placeholders, and picture filenames
+never appear in the PDF. Pictures left out of a transfer print only their captions.
+Missing or damaged stored picture files stop generation with instructions to fix them.
+
+### PDF limitations
+
+Current PDFs are untagged and do not claim PDF/UA or screen-reader conformance.
+The bundled fonts cover tested Latin, Greek, and Cyrillic characters. Unsupported
+glyphs stop generation with an error. See the
+[release verification](reviews/ticket-28.md) for measured limits.
+
+## Track progress and goals
+
+Choose **Writing progress** on the writing page, or open `/progress.html`, for
+saved manuscript words, each chapter's count, status and optional target, and
+daily net growth. Unsaved or failed edits appear after they save successfully.
+Progress works without a goal and offline once prepared. It does not estimate
+streaks or finish dates.
+
+Daily growth can be negative. The chart and equivalent tables distinguish text
+changes from chapter removal and restoration adjustments. Chapter history keeps
+the name recorded at the time, including for removed chapters. Dates use the
+book's fixed reporting timezone, including delayed saves across midnight.
+
+Counts include manuscript text, headings, quotations, and picture captions.
+They exclude titles, notes, placeholders, and descriptions. The exact
+[word-count rules](development.md#word-count-rules) are documented for developers.
+
+### Set a writing goal
+
+Under **Book details → Writing goal**, set a positive target word count and
+inclusive start/end dates. You can save a revision to the goal or remove it.
+Today's suggestion stays steady while you write and adapts the next day in the
+book's reporting timezone. Explicitly saving a goal recalculates today's
+suggestion from the current manuscript.
+
+Progress shows upcoming, complete, and overdue goals and links to the controls.
+Writing without a goal still records activity. Chapter targets and statuses
+remain independent. Goals and their same-day suggestions survive full backups,
+JSON transfers, and offline reopening.
+
+### Check estimated print pages
+
+**Estimated print pages** shows each chapter's pages, enabled front matter, and
+the total from the PDF of your print layout. It says “Calculating” until the
+first PDF is ready; it does not guess from word counts.
+
+After the book or layout changes, earlier counts stay visible but are marked
+out of date until the new PDF is ready. If generation fails, the page explains
+why and keeps word counts and writing available. Follow its link to adjust the
+print layout.
+
+## Saving and editing control
+
+The writing screen shows **Unsaved**, **Saving**, **Saved**, and **Save failed**.
+**Saved** means the latest text and its dated word-count activity committed
+together. Closing after **Saved** and reopening the same browser profile at the
+same origin restores the committed chapter.
+
+Failed saves retain the latest text. Keep the tab open and choose **Retry save**
+or **Download recovery copy**. Internal navigation offers **Stay**, **Save and
+continue**, or **Download draft and continue**. Recovery and navigation controls
+remain reachable if the editor's presentation fails. Browser unload warnings
+are best effort: unsaved in-memory writing cannot be guaranteed to survive every
+crash or forced shutdown.
+
+Only one tab controls editing. Other tabs are read-only and refresh committed
+text. Save and choose **Release editing control**, then **Take editing control**
+in the other tab to move editing there. Explicit takeover is available if a
+closed or crashed tab still owns editing.
+
+Ownership and revision checks in each save prevent stale tabs from overwriting
+newer writing, even if notifications are missed. Conflicts show the saved chapter
+and losing draft separately. Download the draft before explicitly continuing
+with the saved version; there is no automatic merge. Follow the
+[recovery checklist](recovery-checklist.md) for failed saves or conflicts.
+
+## Backups, transfers, and recovery
+
+**Keep full backups outside the browser.** Browser data can be cleared, and local
+restore points and persistent storage are not external backups.
+
+| Copy                              | What it is for                                                           | Important limit                                                    |
+| --------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Full backup (`.novelway`)         | Restore the complete saved book or move it between browsers or computers | Keep and check the downloaded file outside the browser             |
+| Book transfer (`.json`)           | Continue the book elsewhere without picture files                        | Picture positions and details remain, but files must be reattached |
+| Draft recovery download (`.json`) | Preserve the latest in-memory draft after a failed save or conflict      | Importing draft recovery JSON is not currently supported           |
+| Restore point                     | Recover an earlier book or chapter state within this browser             | Can be lost with browser data                                      |
+| Storage diagnostic                | Preserve a read-only diagnostic copy when the database cannot open       | Includes picture bytes but is not an importable full backup        |
+
+### Download or restore a full backup
+
+Wait for **Saved**, then choose **Download full backup**. Keep the downloaded
+file outside the browser. Requesting a download does not prove it was durably
+stored; keep and check the external copy.
+
+Choose **Choose full backup** to preview and explicitly restore a `.novelway`
+package, including on a fresh installation. Backups can move supported data
+between Chrome and Firefox. They preserve chapters, act groups, formatting,
+private notes, pictures, book details, goals, preferences, brainstorming,
+identities, reporting timezone, activity, trash, and retained restore points,
+plus reader settings and place and print layout.
+
+Restore pins the previous saved book and stages the incoming package before an
+atomic replacement. Interrupted candidates and retained copies can be reviewed
+under **Book backup**. Corrupt, unsupported, oversized, or incomplete packages
+leave the current book intact.
+
+Full backups include picture files used by the book, trash, and retained recovery
+copies, and verify picture hashes on restore. Package limits are 256 MiB
+compressed, 384 MiB expanded, and 4,096 ZIP entries. History is never silently
+pruned to fit.
+
+### Transfer a book without picture files
+
+Under **Book transfer**, choose **Export JSON**. The file includes chapters,
+formatting, notes, writing history, goals, preferences, brainstorming, trash,
+and retained recovery copies. Picture positions, captions, descriptions, and
+notes remain, but picture files are excluded.
+
+On a fresh installation, choose **Import JSON** to preview and import it. Over
+an existing book, import continues through **Start another book** and requires a
+checked full backup first. Imported history is not counted as new writing.
+Reattach picture files in the Pictures panel when needed. Keep full backups to
+preserve the files themselves.
+
+### Start another book
+
+Choose **Start another book**. Download a full backup of the current book, then
+select that downloaded file so the app can check it. Only a full backup with
+the latest saved writing and every picture is accepted.
+
+You can keep writing while choosing the new template and details, but any change
+after the backup check requires a new backup. Confirming pins the current book
+as a retained restore point and switches to the new book. Nothing is merged,
+and a failure leaves the current book active.
+
+### Recover a draft or manage storage
+
+Recovery downloads include the latest in-memory chapter, identities, versions,
+reporting timezone, and activity. Unsupported stored content opens in recovery
+mode with its original payload available to download. Recovery JSON is distinct
+from an importable book transfer.
+
+Under **Storage and cleanup**, check the browser's capacity estimate and request
+**Persistent storage** when supported. Denial leaves writing available. If space
+runs out, the unsaved draft remains available for retry or recovery download;
+cleanup requires an explicit choice.
+
+For removed material, restore points, storage diagnostics, or older saved books
+that require **Upgrade saved book**, use the
+[recovery checklist](recovery-checklist.md). Upgrades verify a pinned safety copy
+and stage the converted book before activation. Interrupted upgrades leave the
+original read-only and do not repeat on launch; review staged copies under
+**Book backup** or retry explicitly. Newer unknown data needs a compatible app.
+Keep browser data intact until recovery is complete.
+
+## Work offline and install updates
+
+Using a production build, open `/writing.html` online over HTTPS or localhost and
+wait for **Ready to reopen offline on this device**. The app automatically
+prepares bundled routes, fonts, dependencies, and worker resources. You can then
+close and reopen, write, save, read, generate PDFs, and use local backups without
+a connection. Development mode does not install a service worker.
+
+If preparation fails, reconnect, check storage space and permissions, and choose
+**Prepare offline use**. Preparation does not change the book. The first visit
+requires a connection. If essential cached files or site data are removed,
+reconnect to load the app again. If essential HTML or JavaScript is missing while
+the worker remains installed, an independent recovery page offers retry instructions.
+
+Updates wait until existing app tabs close and check stored-version compatibility
+before replacing caches. Save your writing, close all app tabs, and reopen to use
+an available update. No update forces a reload.
+
+Use the same origin: scheme, host, and port. To move to a different address,
+browser, or computer, download a full backup in the old location, restore and
+check it in the new one, and keep the old profile until the new copy is checked.
+See [Moving to another browser, computer or host](recovery-checklist.md#moving-to-another-browser-computer-or-host).

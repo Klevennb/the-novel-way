@@ -1,0 +1,238 @@
+# Developing The Novel Way
+
+[Back to the README](../README.md) · [User guide](user-guide.md) ·
+[Engineering standards](../AGENTS.md)
+
+## Contents
+
+- [Local setup](#local-setup)
+- [Technology and structure](#technology-and-structure)
+- [Word-count rules](#word-count-rules)
+- [Testing and quality checks](#testing-and-quality-checks)
+- [Offline development and deployment](#offline-development-and-deployment)
+- [Sample demonstrations](#sample-demonstrations)
+- [Contributing](#contributing)
+- [Technical references](#technical-references)
+
+## Local setup
+
+Use Node.js 22.13 or newer, npm, and Chrome or Firefox. Dependency installation
+requires internet access. From the repository root:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the localhost URL printed by Vite. The root page (`/`) contains sample
+demonstrations; `/writing.html` opens the writing app. Other app pages are
+`/reader.html`, `/print.html`, and `/progress.html`. Use sample text while
+exploring. Press **Ctrl+C** to stop the server.
+
+To build and serve the production bundle locally:
+
+```sh
+npm run build
+npm run preview
+```
+
+Output goes to `dist/`. The bundle includes inline workers and fonts and
+currently produces a large-chunk warning. See the
+[release verification](reviews/ticket-28.md) for measured performance and limits.
+
+## Technology and structure
+
+The app uses strict TypeScript and Vite, with ProseMirror behind a canonical
+manuscript boundary, Dexie over IndexedDB for transactional storage, and React
+PDF plus PDF.js for generation and viewing. Zod validates data at boundaries.
+Vitest and Playwright cover domain behavior and real browser integrations.
+
+| Location                   | Responsibility                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/features/manuscript/` | Canonical content, editor conversion, commands, and note-anchor mapping                    |
+| `src/features/book/`       | Writing model, validation, save session, and screen; separate storage experiment contracts |
+| `src/features/print/`      | Print layout, print input, bundled fonts, worker generation, artifacts, and print page     |
+| `src/platform/browser/`    | IndexedDB persistence, revision checks, and staged restore activation                      |
+| `experiments/`             | Runnable demonstrations and deterministic sample data                                      |
+| `tests/unit/`              | Domain, application, and adapter tests                                                     |
+| `tests/browser/`           | Authoring, reading, PDF, persistence, recovery, and offline browser checks                 |
+| `docs/`                    | Architecture decisions, data-model documentation, measured evidence, and reviews           |
+
+The architecture is a feature-based modular monolith. Manuscript content stays
+independent of editor JSON and rendered HTML. One generated PDF supplies
+fixed-page viewing, export bytes, and page counts. Transactions commit related
+content and metadata together.
+
+The writing screen uses DOM controls with injected application and file ports.
+React-based presentation can consume the same session without changing business
+rules. Read [ARCHITECTURE.md](../ARCHITECTURE.md) for dependency boundaries and
+[AGENTS.md](../AGENTS.md) for engineering standards before changing code.
+
+## Word-count rules
+
+Algorithm v1 counts contiguous Unicode letters and numerals, including combining
+marks. Internal apostrophes and hyphens join words; emoji and punctuation do not
+count. Unspaced scripts count a contiguous sequence as one word, consistently
+across browsers rather than depending on installed language dictionaries.
+
+Only semantic manuscript text and picture captions count. Titles, notes,
+descriptions, and other metadata do not.
+
+## Testing and quality checks
+
+Install test browsers once:
+
+```sh
+npx playwright install chromium firefox
+```
+
+Run the checks in this order:
+
+```sh
+npm run format:check
+npm run lint
+npm run typecheck
+npm run test:coverage
+npm run test:browser
+npm run coverage:merge
+npm run build
+npm run test:offline
+```
+
+Run `coverage:merge` immediately after the main browser suite. Later browser
+runs replace `test-results`, including the coverage inputs. Reports appear in
+`coverage/combined/`.
+
+The coverage gate requires 90% line/function coverage and 80% branch coverage for
+critical manuscript, book, and persistence code, plus 80% overall line coverage.
+It combines unit coverage for pure writing rules and the session, Chromium
+coverage for browser-exercised adapters, and unit coverage for remaining files,
+avoiding duplicate instrumentation. Lint also checks public feature imports,
+domain/platform boundaries, and runtime dependency cycles.
+
+Firefox runs the same behavioral checks but does not provide Playwright's V8
+coverage data. Worker rendering is verified through real PDF artifacts and
+browser journeys and is excluded from main-thread coverage. Chromium exercises
+native origin-quota failures; both browsers test injected transaction failures
+and capacity rejection. Large fixture tests allow up to five minutes.
+
+For focused development:
+
+```sh
+npm test -- tests/unit/editor-anchors.test.ts
+npm run test:browser -- tests/browser/storage-restore.spec.ts
+npm run format
+```
+
+### Release checks and evidence
+
+Release checks run in the main browser suite:
+
+- `release-journey.spec.ts` takes every starting template through authoring
+  features, both reading modes, progress, backup, JSON transfer to the other
+  browser, and book replacement.
+- `release-accessibility.spec.ts` audits each page at 360, 390, 768, 1024, and
+  1440 CSS pixels for overflow, 24-pixel targets, text contrast, focus indicators,
+  doubled text size, and reduced motion.
+- `release-performance.spec.ts` stores 50,000-word illustrated and 150,000-word
+  books, then measures opening, typing while another tab paginates, backup size,
+  and viewer memory against recorded budgets. Measurements are attached to the
+  Playwright report.
+
+Maintainers can refresh checked-in evidence immediately after a successful full
+browser suite:
+
+```sh
+node scripts/record-evidence.mjs
+```
+
+After a successful offline suite, use:
+
+```sh
+node scripts/record-evidence.mjs --offline
+```
+
+These commands update files under `docs/evidence/`.
+
+### Formatting and line endings
+
+Text files use UTF-8 and LF line endings. `.gitattributes` (`* text=auto eol=lf`)
+overrides `core.autocrlf`, and `.editorconfig` sets editor defaults so formatting
+checks behave consistently on Windows.
+
+Older clones can retain CRLF working copies until those files are checked out
+again. If formatting checks flag line endings, save affected files as UTF-8 with
+LF endings and review the diff. Preserve local changes before refreshing a checkout.
+
+## Offline development and deployment
+
+Production builds prepare all bundled routes, fonts, dependencies, and worker
+resources for offline reopening. Development mode does not install a service
+worker. Follow the [user guide](user-guide.md#work-offline-and-install-updates)
+to prepare and test offline use manually.
+
+Every later feature must extend `tests/browser/offline*.spec.ts` for new routes,
+assets, and persisted data, including applicable backup, transfer, and recovery
+checks. The build manifest automatically includes all emitted files.
+
+Deploy complete builds over HTTPS at the same origin and root path. Keep old
+hashed assets available during deployment. Updates wait for existing tabs to
+close, check stored-version compatibility, and never force a reload. Moving to
+a different scheme, host, or port requires a full backup from the old origin and
+checked restoration at the new one.
+
+See the [offline asset decision](adr/0006-versioned-offline-assets.md) and
+[storage upgrade and cache compatibility decision](adr/0025-storage-upgrades-and-compatible-cache-updates.md)
+for implementation requirements. Application asset caches and book storage have
+separate responsibilities; updates must preserve writing.
+
+## Sample demonstrations
+
+The root page (`/`) retains the original demonstrations with disposable sample
+data. They are separate from the production writing app at `/writing.html`.
+
+| Demonstration            | What it shows                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Editing and notes        | Semantic formatting, passage and picture attachments as content changes, undo, and redo                                    |
+| Book-style PDF           | Local sample and large illustrated PDFs, page browsing, contents links, selectable text, and downloading the displayed PDF |
+| Reliable browser storage | A disposable save-and-restore flow with an injected write failure; the temporary database is removed afterward             |
+
+PDF experiments include 50,000- and 150,000-word sample books, long titles, empty
+chapters, pictures, and Latin, Greek, and Cyrillic text. They use bundled fonts
+and local fixture pictures, without a remote conversion service. Offline checks
+cover writing, saving, and recovery downloads after loading; reopening offline
+requires a prepared production build. Results and limitations are in the
+[experiment report](experiments/phase-0.md).
+
+## Contributing
+
+Keep changes focused and add tests for meaningful behavior, especially content
+preservation, document transformations, and persistence failures. Follow the
+[engineering standards](../AGENTS.md) and [architecture](../ARCHITECTURE.md).
+
+When reporting a problem, include browser/version, reproduction steps, expected
+behavior, and relevant error messages. Use a minimal sample rather than private
+manuscript content.
+
+Work is tracked in [local Markdown tickets](../.scratch/the-novel-way/issues).
+Before reading or publishing tickets, read the
+[issue tracker instructions](agents/issue-tracker.md). Check ticket dependencies
+and completion markers before starting. Follow the
+[triage labels](agents/triage-labels.md) before assigning status, and the
+[domain documentation instructions](agents/domain.md) before exploring code or
+drafting tickets.
+
+## Technical references
+
+- [Product and implementation plan](implementation-plan.md)
+- [Architecture](../ARCHITECTURE.md) and [data model/recovery design](data-model.md)
+- [Domain glossary](../GLOSSARY.md)
+- [Manual recovery checklist](recovery-checklist.md)
+- [Editor-independent manuscript decision](adr/0001-editor-independent-manuscript.md)
+- [Shared PDF artifact decision](adr/0002-shared-pdf-artifact.md)
+- [Print layout and PDF artifact decision](adr/0016-print-layout-and-pdf-artifacts.md)
+- [Optional front matter decision](adr/0017-optional-front-matter.md)
+- [Shared frozen session snapshots decision](adr/0026-shared-frozen-session-snapshots.md)
+- [Experiment results and known limits](experiments/phase-0.md)
+- [Implementation review and resolved findings](reviews/phase-0.md)
+- [Release verification: evidence, measured limits, and findings](reviews/ticket-28.md)
