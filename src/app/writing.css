@@ -76,6 +76,32 @@ dialog::backdrop {
 nav {
   margin-bottom: var(--space);
 }
+/* Page links, disclosures and file pickers meet the shared touch target. */
+header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+input[type="file"],
+select {
+  min-height: var(--touch-target);
+}
+/* Enlarged text wraps controls and groups instead of widening the page. */
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+fieldset {
+  min-width: 0;
+}
+/* A label wrapping its checkbox or radio is the control's whole target. */
+label:has(> input[type="checkbox"], > input[type="radio"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch-target);
+}
 section + section {
   margin-top: var(--space);
 }
@@ -150,6 +176,8 @@ fieldset label {
 summary {
   cursor: pointer;
   margin-bottom: var(--space);
+  min-height: var(--touch-target);
+  padding-block: 0.75rem;
 }
 #rich-editor .ProseMirror {
   min-height: 24rem;

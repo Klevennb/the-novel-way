@@ -326,3 +326,22 @@ commit time and re-derives any permanent removal. App composition
 chapter through the session queue. Checkpoints run after saves in their own
 transaction, so they never fail a save. See
 [ADR 0024](docs/adr/0024-restore-points-and-explicit-retention.md).
+
+## Release verification (ticket 28)
+
+`WritingSession.state` returns one deeply frozen snapshot, shared by every
+reader until the session publishes again. Views read it freely; any mutation
+throws. Writers go through session commands, and code that must alter book
+data clones it first. This removed full-book copies from the typing path. See
+[ADR 0026](docs/adr/0026-shared-frozen-session-snapshots.md).
+
+The PDF viewer owns its PDF.js localization (`GenericL10n`) and destroys it on
+close. PDF.js's default instance observed the long-lived reader container and
+was never released, retaining each viewer's message bundle.
+
+Release browser checks live in `tests/browser/release-*.spec.ts`. They cover
+journeys for every template, cross-browser backup/transfer equality, layout
+and accessibility audits, and large-fixture performance budgets. The
+Chromium-only `chromium/viewer-memory.spec.ts` checks for steady heap use.
+The audit helpers in `accessibility-audit.ts` measure WCAG 2.2 AA target sizes,
+text contrast, focus indicators and horizontal overflow.

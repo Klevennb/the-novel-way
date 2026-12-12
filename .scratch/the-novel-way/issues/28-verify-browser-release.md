@@ -6,13 +6,24 @@
 
 **Status:** ready-for-agent
 
-- [ ] Run complete journeys from all templates through writing, formatting, passage/picture notes, chapter organization/recovery, both reader modes, goals/progress, idea board/maps, copy-to-board, full backup/restore, and verified book replacement.
-- [ ] Run JSON transfer between isolated Chrome and Firefox profiles in both directions with every authoring feature, retained history, and omitted pictures; verify source images remain unchanged and imported note anchors stay valid.
-- [ ] Exercise full-backup restoration across browsers, interrupted saves/restores/migrations, simultaneous tabs, storage pressure, stale print races, and unknown content; no unresolved content-loss or PDF-consistency defect is releasable.
-- [ ] Verify production builds offline, including previously unopened reading routes, fonts, image derivatives, editor/PDF workers, recovery actions, and application-update handling.
-- [ ] Check reader/title/contents/settings layouts at 360, 390, 768, and 1024 CSS pixels plus desktop; verify keyboard-only flows, focus, text scaling, contrast, reduced motion, touch targets, and PDF text/annotation layers.
-- [ ] Assert private text is absent from reader projections and PDF text/metadata; confirm viewer/export bytes match and chapter plus front-matter page counts equal the total for each tested layout.
-- [ ] Measure typing responsiveness during pagination, startup/reopen time, memory cleanup, and backup size with the validated 50,000-word illustrated and 150,000-word stress fixtures; fix measured bottlenecks and document actual limits.
-- [ ] Execute formatting, lint, strict type checks, unit/integration suites, full browser journeys, and production build; achieve at least 80% handwritten line coverage and 90% critical domain/persistence coverage with meaningful branch assertions.
-- [ ] Review the final changes for architectural boundaries, duplicated logic, missing error/empty states, and unjustified placeholders; synchronize setup, architecture, data-model, and accepted-decision documentation.
-- [ ] Provide a manual recovery checklist and evidence of actual checks and limitations. Preserve the agreed browser-only scope without adding accounts/cloud sync, a book library, desktop packaging, or unsupported export formats.
+- [x] Run complete journeys from all templates through writing, formatting, passage/picture notes, chapter organization/recovery, both reader modes, goals/progress, idea board/maps, copy-to-board, full backup/restore, and verified book replacement.
+- [x] Run JSON transfer between isolated Chrome and Firefox profiles in both directions with every authoring feature, retained history, and omitted pictures; verify source images remain unchanged and imported note anchors stay valid.
+- [x] Exercise full-backup restoration across browsers, interrupted saves/restores/migrations, simultaneous tabs, storage pressure, stale print races, and unknown content; no unresolved content-loss or PDF-consistency defect is releasable.
+- [x] Verify production builds offline, including previously unopened reading routes, fonts, image derivatives, editor/PDF workers, recovery actions, and application-update handling.
+- [x] Check reader/title/contents/settings layouts at 360, 390, 768, and 1024 CSS pixels plus desktop; verify keyboard-only flows, focus, text scaling, contrast, reduced motion, touch targets, and PDF text/annotation layers.
+- [x] Assert private text is absent from reader projections and PDF text/metadata; confirm viewer/export bytes match and chapter plus front-matter page counts equal the total for each tested layout.
+- [x] Measure typing responsiveness during pagination, startup/reopen time, memory cleanup, and backup size with the validated 50,000-word illustrated and 150,000-word stress fixtures; fix measured bottlenecks and document actual limits.
+- [x] Execute formatting, lint, strict type checks, unit/integration suites, full browser journeys, and production build; achieve at least 80% handwritten line coverage and 90% critical domain/persistence coverage with meaningful branch assertions.
+- [x] Review the final changes for architectural boundaries, duplicated logic, missing error/empty states, and unjustified placeholders; synchronize setup, architecture, data-model, and accepted-decision documentation.
+- [x] Provide a manual recovery checklist and evidence of actual checks and limitations. Preserve the agreed browser-only scope without adding accounts/cloud sync, a book library, desktop packaging, or unsupported export formats.
+
+## Comments
+
+2026-12-11 (agent): Implemented and verified on `feat/28-verify-browser-release`.
+Evidence, measurements and limits are in `docs/reviews/ticket-28.md`, and the
+recovery checklist is in `docs/recovery-checklist.md`. The fixes cover typing
+latency on long books (ADR 0026), a fixed-viewer memory leak, touch targets,
+overflow at doubled text size and the date-field focus ring. One item stays
+open before release: a Firefox content-process crash seen only through a
+Playwright label locator after a JSON import. It needs a manual check in stock
+Firefox with a screen reader. Completion is left for the maintainer to mark.

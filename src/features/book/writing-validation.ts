@@ -37,13 +37,17 @@ import {
 
 const id = z.string().min(1);
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+/** Zones already accepted by Intl; checking a zone constructs a formatter. */
+const validTimeZones = new Set<string>();
 function validTimeZone(value: string): boolean {
+  if (validTimeZones.has(value)) return true;
   try {
     new Intl.DateTimeFormat("en", { timeZone: value });
-    return true;
   } catch {
     return false;
   }
+  validTimeZones.add(value);
+  return true;
 }
 const instant = z.iso.datetime();
 const legacyChapterSchema = z.strictObject({

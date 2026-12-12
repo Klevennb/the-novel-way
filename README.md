@@ -20,11 +20,11 @@ compatibility before replacing caches. Save drafts before closing tabs. Keep the
 same HTTPS origin (scheme, host and port): moving hosts requires downloading a
 full backup from the old origin and restoring and checking it at the new one.
 
-A local-first writing and reading workspace for a single book�from the first idea to a finished manuscript.
+A local-first writing and reading workspace for a single book—from the first idea to a finished manuscript.
 
 The Novel Way is being built for writers who want to organize chapters, keep notes alongside their prose, and see their work as a readable book. Its design puts preservation of writing first, with core work performed on the author's device rather than through a manuscript-hosting service.
 
-**Current status: early writing preview.** Open `/writing.html` (or the �Open the writing app� link) to create one book from a blank beginning (one chapter), a light outline (six chapters), or a guided three-act outline (nine chapters in three act groups). Edit book title/author details, choose any chapter, and write with local autosave. All starter manuscript text is empty; optional guidance lives in editable private chapter notes. An optional goal suggests 50,000 words over 30 days with editable dates and target. Goal calculations arrive in ticket 21. The original editor, PDF, and storage demonstrations remain at `/` and use disposable sample data.
+**Current status: first browser release for Chrome and Firefox.** Open `/writing.html` (or the “Open the writing app” link) to create one book from a blank beginning (one chapter), a light outline (six chapters), or a guided three-act outline (nine chapters in three act groups). Edit book title/author details, choose any chapter, and write with local autosave. All starter manuscript text is empty; optional guidance lives in editable private chapter notes. An optional goal suggests 50,000 words over 30 days with editable dates and target. Under **Book details → Writing goal**, the goal adapts its daily suggestion (see below). The original editor, PDF, and storage demonstrations remain at `/` and use disposable sample data.
 
 Open **Organize chapters** to create or rename chapters, drag them or use the keyboard-accessible move buttons, assign optional act groups, and set editorial status and a positive whole chapter word target. Status is independent of length. Remove chapter moves its writing, notes, status, target and ordering context into persistent trash; Restore returns it without replacing newer chapters. Empty manuscripts and acts are supported. Deleting/restoring chapters records labeled negative/positive manuscript growth; renaming and moving never add growth. Full backups include chapter trash and its activity. Unsaved chapter-detail forms participate in navigation guards and recovery downloads.
 
@@ -75,9 +75,9 @@ and links back to the controls. Goal-free writing still records all activity;
 chapter targets and editorial statuses remain independent. Goals and their
 same-day suggestion survive full backups, JSON transfers and offline reopening.
 
-### Where the application is headed
+### What the release includes
 
-The planned writing experience brings together:
+The first browser release brings together:
 
 - A chapter-based manuscript with rich text, pictures, and private notes.
 - Chapter organization and optional starter outlines.
@@ -86,7 +86,7 @@ The planned writing experience brings together:
 - Writing goals, activity tracking, word counts, and chapter progress.
 - Local autosave, recovery history, full-book backups, and portable book transfer.
 
-These are planned product capabilities, not a list of features already available in the preview. The first release targets Chrome and Firefox. A future Windows application is part of the architectural direction; no desktop package is provided here.
+The release targets Chrome and Firefox only. It has no accounts, cloud sync, book library or desktop package, and exports only full backups (`.novelway`), JSON transfers and PDF. A future Windows application is part of the architectural direction. Measured limits and the [manual recovery checklist](docs/recovery-checklist.md) are in the [release verification review](docs/reviews/ticket-28.md).
 
 ### Data and offline behavior
 
@@ -250,6 +250,10 @@ npm run test:browser -- tests/browser/storage-restore.spec.ts
 npm run format
 ```
 
+Release checks run in the main browser suite. `release-journey.spec.ts` takes every starting template through every authoring feature, both reading modes, progress, backup, JSON transfer to the other browser and book replacement. `release-accessibility.spec.ts` audits each page at 360, 390, 768, 1024 and 1440 CSS pixels: overflow, 24-pixel targets, text contrast, focus indicators, doubled text size and reduced motion. `release-performance.spec.ts` stores 50,000-word illustrated and 150,000-word books, then measures opening, typing while another tab paginates, backup size and viewer memory against recorded budgets. Its measurements are attached to the Playwright report.
+
+On Windows with `core.autocrlf=true`, files checked out with CRLF line endings fail `npm run format:check`, even though the repository stores LF. `npx prettier --check --end-of-line auto .` checks formatting without line endings.
+
 Maintainers can refresh the checked-in evidence with `node scripts/record-evidence.mjs` immediately after a successful full browser suite, and `node scripts/record-evidence.mjs --offline` after the offline suite. These commands update files under `docs/evidence/`.
 
 ### Contributing
@@ -269,6 +273,9 @@ When reporting a problem, include the browser/version, reproduction steps, expec
 - [Print layout and PDF artifact decision](docs/adr/0016-print-layout-and-pdf-artifacts.md)
 - [Optional front matter decision](docs/adr/0017-optional-front-matter.md)
 - [Implementation review and resolved findings](docs/reviews/phase-0.md)
+- [Release verification: evidence, measured limits and findings](docs/reviews/ticket-28.md)
+- [Manual recovery checklist](docs/recovery-checklist.md)
+- [Shared frozen session snapshots decision](docs/adr/0026-shared-frozen-session-snapshots.md)
 
 ## Third-party assets
 

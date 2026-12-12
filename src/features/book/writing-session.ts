@@ -41,6 +41,8 @@ export interface WritingState {
 
 export class WritingSession {
   private current: WritingState;
+  /** A frozen copy of `current`, shared by readers until the next publish. */
+  private snapshot?: WritingState;
   private revision: number;
   private readonly queue: WritingBook[] = [];
   private running?: Promise<void>;
@@ -67,8 +69,14 @@ export class WritingSession {
       access: editable ? "editable" : "read-only",
     };
   }
+  /**
+   * The current state as a deeply frozen copy. Views read it many times per
+   * keystroke, so one copy is shared until the state changes; readers can
+   * neither alter the session nor one another's view of it.
+   */
   get state(): WritingState {
-    return structuredClone(this.current);
+    this.snapshot ??= deepFreeze(structuredClone(this.current));
+    return this.snapshot;
   }
   /** The save status alone, without copying the book. */
   get status(): SaveStatus {
@@ -211,6 +219,7 @@ export class WritingSession {
       ? activeId
       : state.book.chapter?.id;
     this.current = state;
+    this.snapshot = undefined;
     this.listeners.forEach((listener) => listener());
   }
   edit(text: string): void {
@@ -480,4 +489,12 @@ export class WritingSession {
       2,
     );
   }
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const item of Object.values(value)) deepFreeze(item);
+  }
+  return value;
 }
