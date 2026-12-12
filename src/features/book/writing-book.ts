@@ -81,13 +81,27 @@ export interface WritingRepository {
   save(expectedRevision: number, book: WritingBook): Promise<SavedWritingBook>;
 }
 
-export function reportingDate(instant: string, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
+/**
+ * One formatter per time zone. Constructing formatters dominated validating
+ * long activity histories; formatting itself is cheap and deterministic.
+ * An invalid zone throws on construction and is never cached.
+ */
+const reportingFormats = new Map<string, Intl.DateTimeFormat>();
+function reportingFormat(timeZone: string): Intl.DateTimeFormat {
+  const cached = reportingFormats.get(timeZone);
+  if (cached) return cached;
+  const format = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(new Date(instant));
+  });
+  reportingFormats.set(timeZone, format);
+  return format;
+}
+
+export function reportingDate(instant: string, timeZone: string): string {
+  const parts = reportingFormat(timeZone).formatToParts(new Date(instant));
   const part = (type: string) =>
     parts.find((item) => item.type === type)?.value;
   return `${part("year")}-${part("month")}-${part("day")}`;

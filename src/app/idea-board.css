@@ -108,7 +108,8 @@
 }
 .idea-board-panels {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  /* Never wider than the board itself, even with enlarged text. */
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
   gap: var(--space);
   margin-top: var(--space);
 }

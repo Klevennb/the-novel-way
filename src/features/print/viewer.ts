@@ -1,5 +1,6 @@
 import {
   EventBus,
+  GenericL10n,
   PDFLinkService,
   PDFViewer,
 } from "pdfjs-dist/web/pdf_viewer.mjs";
@@ -21,6 +22,7 @@ export async function mountPdf(
   if (signal?.aborted) controller.abort();
   let startupTimer: ReturnType<typeof setTimeout> | undefined;
   let reader: Awaited<ReturnType<typeof openPdf>> | undefined;
+  let l10n: GenericL10n | undefined;
   try {
     const startupFailure = new Promise<never>((_resolve, reject) => {
       controller.signal.addEventListener(
@@ -47,6 +49,11 @@ export async function mountPdf(
     await Promise.race([opened.document.getPage(1), startupFailure]);
     controller.signal.throwIfAborted();
     const eventBus = new EventBus();
+    // PDF.js would create this itself and never release it: its observer on
+    // the long-lived container retained every earlier viewer's message bundle.
+    // The bundled English fallback is the same one PDF.js uses by default.
+    const localization = new GenericL10n(undefined);
+    l10n = localization;
     const linkService = new PDFLinkService({ eventBus });
     const pages = document.createElement("div");
     pages.className = "pdfViewer";
@@ -61,7 +68,10 @@ export async function mountPdf(
       linkService,
       textLayerMode: 1,
       annotationMode: 2,
+      l10n: localization,
     });
+    // An explicit l10n is not applied automatically; keep page landmarks.
+    void localization.translate(container);
     linkService.setViewer(viewer);
     linkService.setDocument(opened.document);
     const update = () =>
@@ -142,6 +152,7 @@ export async function mountPdf(
         viewer.setDocument(null);
         linkService.setDocument(null);
         container.replaceChildren();
+        await localization.destroy();
         await opened.close();
       },
     };
@@ -150,6 +161,7 @@ export async function mountPdf(
     signal?.removeEventListener("abort", abort);
     controller.abort();
     container.replaceChildren();
+    await l10n?.destroy();
     await reader?.close();
     throw error;
   }

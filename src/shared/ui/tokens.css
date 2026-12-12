@@ -24,7 +24,9 @@ body {
 [hidden] {
   display: none !important;
 }
-:focus-visible {
+:focus-visible,
+/* Date fields focus an inner part, so :focus-visible never matches them. */
+input[type="date"]:focus-within {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }

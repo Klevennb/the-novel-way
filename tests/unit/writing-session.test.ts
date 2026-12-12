@@ -177,8 +177,11 @@ test("serializes edits across midnight, retaining the latest buffer and original
     "saved",
   ]);
   unsubscribe();
+  // Readers share one frozen snapshot: mutation fails loudly, changing nothing.
   const copy = session.state;
-  copy.book.title = "mutated";
+  expect(() => {
+    copy.book.title = "mutated";
+  }).toThrow(TypeError);
   expect(session.state.book.title).toBe("My book");
 });
 
@@ -296,4 +299,40 @@ test("malformed persisted activity timestamps remain downloadable recovery data"
     },
   };
   expect(openWritingBook(raw)).toEqual({ kind: "recovery", raw });
+});
+
+test("readers share one frozen state snapshot until the session changes", async () => {
+  const { ports, repository, saved } = fixture();
+  const session = new WritingSession(saved, repository, ports);
+  const first = session.state;
+  // Many reads per keystroke must not copy the whole book each time.
+  expect(session.state).toBe(first);
+  expect(Object.isFrozen(first.book.activity)).toBe(true);
+  session.edit("Changed text");
+  const edited = session.state;
+  expect(edited).not.toBe(first);
+  expect(first.status).toBe("saved");
+  expect(edited.status).toBe("unsaved");
+  await session.flush();
+  expect(session.state.status).toBe("saved");
+  expect(session.state.book.chapter?.document).toEqual(
+    edited.book.chapter?.document,
+  );
+});
+
+test("cached reporting formatters keep per-zone dates and still reject invalid zones", () => {
+  const instant = "2026-12-03T12:00:00.000Z";
+  for (let repeat = 0; repeat < 2; repeat++) {
+    expect(reportingDate(instant, "Pacific/Auckland")).toBe("2026-12-04");
+    expect(reportingDate(instant, "America/Chicago")).toBe("2026-12-03");
+    expect(() => reportingDate(instant, "Not/AZone")).toThrow(RangeError);
+  }
+  const { saved } = fixture();
+  const invalid = { ...saved.book, reportingTimeZone: "Not/AZone" };
+  for (let repeat = 0; repeat < 2; repeat++) {
+    expect(openWritingBook(saved).kind).toBe("editable");
+    expect(openWritingBook({ revision: 0, book: invalid }).kind).toBe(
+      "recovery",
+    );
+  }
 });

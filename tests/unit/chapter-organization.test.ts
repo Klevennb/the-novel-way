@@ -161,7 +161,8 @@ test("trashed content is validated against the structural removal count and rema
   const chapterId = session.activeChapter.id;
   session.edit("original text");
   session.changeChapters({ kind: "remove", id: chapterId });
-  const book = session.state.book;
+  // Session state is frozen; corrupt a copy of it.
+  const book = structuredClone(session.state.book);
   const chapter = book.trash[0]?.chapter;
   if (!chapter) throw new Error("Missing trash");
   chapter.document.blocks = [
