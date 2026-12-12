@@ -178,6 +178,7 @@ from 11.3 to 12.1 MB over cycles 10–20 before the fix, and stayed between
 - **Line endings.** With `core.autocrlf=true`, 28 files from ticket 27 are
   checked out with CRLF and fail `prettier --check`, although the repository
   stores LF. `prettier --check --end-of-line auto .` passes. They were left
-  unchanged to avoid churn.
+  unchanged to avoid churn. Fixed afterwards: `.gitattributes` now forces LF
+  checkouts (see README).
 - **Scope.** No accounts, cloud sync, book library, desktop package or other
   export formats were added.
