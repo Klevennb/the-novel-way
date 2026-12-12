@@ -126,6 +126,7 @@ async function start(root: HTMLElement): Promise<void> {
         ?.addEventListener("click", () =>
           downloadRecovery(JSON.stringify(opened.raw, null, 2)),
         );
+      mountDiagnosticAction(root);
     } else if (storageUpgradeState(raw) === "required") {
       mountStorageUpgradeView(root, {
         raw,
@@ -155,19 +156,27 @@ async function start(root: HTMLElement): Promise<void> {
     root.querySelector("button")?.addEventListener("click", () => {
       void start(root);
     });
-    root.querySelector("#storage-diagnostic")?.addEventListener("click", () => {
-      void downloadStorageDiagnostic().catch((error: unknown) => {
-        console.error(
-          "Storage diagnostic failed",
-          error instanceof Error ? error.name : "Unknown error",
-        );
-        const message = root.querySelector("#diagnostic-error");
-        if (message)
-          message.textContent =
-            "Could not read the storage diagnostic. Keep browser data intact and try a compatible app or check storage permissions.";
-      });
-    });
+    mountDiagnosticAction(root);
   }
+}
+function mountDiagnosticAction(root: HTMLElement): void {
+  if (!root.querySelector("#storage-diagnostic")) {
+    const section = document.createElement("section");
+    section.innerHTML = `<p>A read-only storage diagnostic includes stored pictures and is not an importable full backup.</p><button id="storage-diagnostic">Download storage diagnostic</button><p id="diagnostic-error" role="alert"></p>`;
+    root.append(section);
+  }
+  root.querySelector("#storage-diagnostic")?.addEventListener("click", () => {
+    void downloadStorageDiagnostic().catch((error: unknown) => {
+      console.error(
+        "Storage diagnostic failed",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+      const message = root.querySelector("#diagnostic-error");
+      if (message)
+        message.textContent =
+          "Could not read the storage diagnostic. Keep browser data intact and try a compatible app or check storage permissions.";
+    });
+  });
 }
 /**
  * Flush writing, refuse while unsaved editor work needs attention, then run a

@@ -30,6 +30,11 @@ document 1, word count 1, supported backup 5 and transfer 4 independently.
 Validators remain authoritative. A database layout update does not imply book
 conversion or cache activation.
 
+Dexie may open a newer native database without an explicit version request.
+The normal adapter rejects that version in a sticky readiness handler, before
+application transactions, including automatic reopening after another tab's
+version change. Diagnostic reading alone bypasses that adapter.
+
 **Updates wait and check compatibility.** The generated worker never calls
 `skipWaiting` or reloads a tab. Before installation completes, and again before
 activation removes obsolete asset caches, it opens the existing database without
@@ -53,6 +58,11 @@ deletes or rewrites records. It is separate from the validated full-backup forma
 and is not importable. Unknown books still offer their original JSON recovery
 copy. Memory limits or denied access can prevent diagnostics; the UI asks the
 author to preserve browser data and use a compatible application.
+
+Diagnostics explicitly encode binary buffers and views, Blob/File, Map/Set,
+dates, regular expressions, big integers, undefined and non-finite numbers.
+Cyclic values and unsupported native types fail explicitly rather than yielding
+a misleading partial download. These diagnostic encodings are not book formats.
 
 **Stable origin.** Browser data and durability grants belong to an origin and
 profile. A host, scheme or port change requires an explicit full backup from the

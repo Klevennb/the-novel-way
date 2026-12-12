@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Plugin } from "vite";
-import { STORAGE_VERSIONS } from "../src/shared/primitives/storage-versions";
+import { STORAGE_VERSIONS } from "../src/shared/primitives/storage-versions.js";
 
 // Inspect the final output, including public files and worker/font resources
 // emitted outside Rollup's main bundle. New features are included automatically.

@@ -1,4 +1,5 @@
 import { WRITING_DATABASE_NAME } from "./writing-database";
+import { diagnosticValue } from "./diagnostic-values";
 
 export interface StorageDiagnostic {
   format: "the-novel-way-storage-diagnostic";
@@ -71,25 +72,14 @@ export async function readStorageDiagnostic(
 }
 
 /** Binary picture data is included; this is a diagnostic, not a full backup. */
-export function serializeStorageDiagnostic(
+export async function serializeStorageDiagnostic(
   diagnostic: StorageDiagnostic,
-): string {
-  return JSON.stringify(diagnostic, (_key, value: unknown) => {
-    if (value instanceof ArrayBuffer)
-      return { type: "ArrayBuffer", bytes: [...new Uint8Array(value)] };
-    if (ArrayBuffer.isView(value))
-      return {
-        type: value.constructor.name,
-        bytes: [
-          ...new Uint8Array(value.buffer, value.byteOffset, value.byteLength),
-        ],
-      };
-    return value;
-  });
+): Promise<string> {
+  return JSON.stringify(await diagnosticValue(diagnostic));
 }
 
 export async function downloadStorageDiagnostic(): Promise<void> {
-  const text = serializeStorageDiagnostic(await readStorageDiagnostic());
+  const text = await serializeStorageDiagnostic(await readStorageDiagnostic());
   const url = URL.createObjectURL(
     new Blob([text], { type: "application/json" }),
   );

@@ -68,15 +68,25 @@ for (const failure of [
         reopened.readActive(),
       );
       const points = await reopened.recovery.toArray();
+      const pointCountBeforeInspection = await reopened.recovery.count();
+      const rowsBeforeInspection = await reopened.books.count();
+      const states = [storageUpgradeState(raw), storageUpgradeState(raw)];
+      const noRepeatedWrites =
+        rowsBeforeInspection === (await reopened.books.count()) &&
+        pointCountBeforeInspection === (await reopened.recovery.count());
+      if (failure === "none") {
+        const second = new BrowserBackupRepository(name);
+        const snapshot = await second.snapshot();
+        if (!snapshot) throw new Error("Missing upgraded snapshot");
+        await second.activate(await second.stage(snapshot));
+        second.close();
+      }
+      const retainedSafety = points[0]
+        ? await reopened.recovery.get(points[0].id)
+        : undefined;
       const originalAfter = await reopened.books.get("original");
       const safety = points[0]?.payload;
       const candidates = await reopened.stages.count();
-      const rowsBefore = await reopened.books.count();
-      // Inspection on repeated launches performs no conversion or retry.
-      const states = [storageUpgradeState(raw), storageUpgradeState(raw)];
-      const noRepeatedWrites =
-        rowsBefore === (await reopened.books.count()) &&
-        points.length === (await reopened.recovery.count());
       await reopened.delete();
       return {
         failed,
@@ -87,6 +97,9 @@ for (const failure of [
         candidates,
         states,
         noRepeatedWrites,
+        retainedExactSafety:
+          JSON.stringify(retainedSafety?.payload) ===
+          JSON.stringify(points[0]?.payload),
       };
     }, failure);
     expect(result.failed).toBe(failure !== "none");
@@ -109,6 +122,7 @@ for (const failure of [
       failure === "none" ? ["current", "current"] : ["required", "required"],
     );
     expect(result.noRepeatedWrites).toBe(true);
+    expect(result.retainedExactSafety).toBe(true);
   });
 }
 

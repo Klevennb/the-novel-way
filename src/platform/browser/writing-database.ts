@@ -94,6 +94,18 @@ export class WritingDatabase extends Dexie {
       reading: "id",
       print: "id",
     });
+    // Dexie can reopen a newer native version without requesting a version.
+    // Refuse it before any application transaction edits or cleans records.
+    this.on(
+      "ready",
+      () => {
+        if (this.backendDB().version > WRITING_DATABASE_VERSION * 10)
+          throw new Error(
+            "This database was created by a newer app. Use a compatible version or download a read-only storage diagnostic. Stored data is preserved.",
+          );
+      },
+      true,
+    );
   }
   /** IDs from `ids` with no stored asset, read without loading bytes. */
   async missingAssets(ids: Iterable<string>): Promise<string[]> {

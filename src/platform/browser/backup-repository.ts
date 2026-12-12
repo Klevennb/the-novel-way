@@ -268,7 +268,9 @@ export class BrowserBackupRepository implements BackupRepository {
           throw new Error(
             "Recovery identity collision. The original book and incoming package are preserved.",
           );
-        await this.db.recovery.put({ id: record.id, payload: record });
+        // Equal existing records may retain an older exact schema.
+        if (!existing)
+          await this.db.recovery.add({ id: record.id, payload: record });
       }
       this.options.fault?.("before-switch");
       await this.db.books.add({

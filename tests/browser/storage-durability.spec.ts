@@ -1,5 +1,14 @@
 import { test, expect } from "./fixtures";
 
+test.use({
+  launchOptions: {
+    firefoxUserPrefs: {
+      "dom.storageManager.prompt.testing": true,
+      "dom.storageManager.prompt.testing.allow": true,
+    },
+  },
+});
+
 for (const permission of [
   "unsupported",
   "denied",
@@ -72,7 +81,15 @@ for (const permission of [
 
 test("native browser persistence status and request agree with the platform", async ({
   page,
+  context,
+  browserName,
 }) => {
+  // Firefox normally asks a browser-chrome permission question. Grant the
+  // real permission so this native API check does not wait on that prompt.
+  if (browserName === "firefox")
+    await context.grantPermissions(["persistent-storage"], {
+      origin: "http://127.0.0.1:4173",
+    });
   await page.goto("/writing.html");
   const result = await page.evaluate(async () => {
     const modulePath = "/src/platform/browser/storage-durability.ts";
