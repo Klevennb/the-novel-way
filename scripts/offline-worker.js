@@ -32,7 +32,7 @@ function compatibleStorage() {
         fail();
         return;
       }
-      const names = ["books", "recovery", "stages"].filter((name) =>
+      const names = ["books", "recovery", "stages", "library"].filter((name) =>
         db.objectStoreNames.contains(name),
       );
       if (!names.length) {
@@ -73,7 +73,13 @@ function compatibleStorage() {
           if (!cursor.result) return;
           try {
             const payload = cursor.result.value.payload;
-            if (name === "books") check(payload);
+            if (name === "library") {
+              if (
+                !Number.isInteger(payload.version) ||
+                payload.version > storageVersions.library
+              )
+                compatible = false;
+            } else if (name === "books") check(payload);
             else if (name === "recovery") check(payload.saved);
             else {
               check(payload.snapshot.active);

@@ -16,6 +16,7 @@ import {
   expectationSchema,
 } from "./writing-database";
 import { publishWritingChange } from "./writing-signals";
+import { registerSlot } from "./library-records";
 export {
   WRITING_DATABASE_NAME,
   WRITING_DATABASE_VERSION,
@@ -52,6 +53,13 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
       await this.db.control.put({
         id: "active",
         payload: { owner: this.ownerId, generation: 1 },
+      });
+      // The new book becomes the library entry for the legacy slot in the
+      // same transaction, so no book exists without its entry.
+      await registerSlot(this.db.libraryTables, {
+        origin: "created",
+        now: new Date().toISOString(),
+        newId: () => crypto.randomUUID(),
       });
       this.afterWrite?.();
       return saved;

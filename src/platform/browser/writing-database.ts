@@ -7,6 +7,7 @@ import {
   assetMetadataSchema,
   type PictureAsset,
 } from "../../features/media";
+import { registerSlot, type LibraryTables } from "./library-records";
 
 export const WRITING_DATABASE_VERSION = STORAGE_VERSIONS.database;
 export const WRITING_DATABASE_NAME = "the-novel-way-writing";
@@ -24,6 +25,10 @@ export interface StoredAssetRow {
   original: ArrayBuffer;
   display: ArrayBuffer;
 }
+export interface WritingDatabaseOptions {
+  /** Test hook inside the library migration; a throw aborts the upgrade. */
+  migrationFault?(): void;
+}
 /** An exact standalone copy, independent of any larger shared buffer. */
 const copy = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer;
 export class WritingDatabase extends Dexie {
@@ -38,7 +43,11 @@ export class WritingDatabase extends Dexie {
   declare reading: EntityTable<{ id: string; payload: unknown }, "id">;
   /** Unvalidated print layout by book ID; see the print feature. */
   declare print: EntityTable<{ id: string; payload: unknown }, "id">;
-  constructor(name: string) {
+  /** Unvalidated local library entries by entry ID; see the library feature. */
+  declare library: EntityTable<{ id: string; payload: unknown }, "id">;
+  /** Unvalidated entry or legacy ownership of retained records. */
+  declare associations: EntityTable<{ id: string; payload: unknown }, "id">;
+  constructor(name: string, options: WritingDatabaseOptions = {}) {
     super(name);
     this.version(1).stores({ books: "id" });
     // Additive migration: existing book bytes are not rewritten.
@@ -84,7 +93,7 @@ export class WritingDatabase extends Dexie {
     });
     // Additive: the print layout, keyed by book ID and outside every book
     // snapshot, so any tab can change it without editing control.
-    this.version(WRITING_DATABASE_VERSION).stores({
+    this.version(6).stores({
       books: "id",
       control: "id",
       heads: "id",
@@ -94,6 +103,42 @@ export class WritingDatabase extends Dexie {
       reading: "id",
       print: "id",
     });
+    // Additive: the local library catalog and record associations. The
+    // current book is registered once, keeping its head and control rows,
+    // and no book, history or stage record is rewritten. The upgrade runs
+    // in the version-change transaction, so an interruption retries whole.
+    this.version(WRITING_DATABASE_VERSION)
+      .stores({
+        books: "id",
+        control: "id",
+        heads: "id",
+        recovery: "id",
+        stages: "id",
+        assets: "id",
+        reading: "id",
+        print: "id",
+        library: "id",
+        associations: "id",
+      })
+      .upgrade(async (transaction) => {
+        const table = (name: keyof LibraryTables) => transaction.table(name);
+        await registerSlot(
+          {
+            heads: table("heads"),
+            books: table("books"),
+            recovery: table("recovery"),
+            stages: table("stages"),
+            library: table("library"),
+            associations: table("associations"),
+          },
+          {
+            origin: "migrated",
+            now: new Date().toISOString(),
+            newId: () => crypto.randomUUID(),
+          },
+        );
+        options.migrationFault?.();
+      });
     // Dexie can reopen a newer native version without requesting a version.
     // Refuse it before any application transaction edits or cleans records.
     this.on(
@@ -106,6 +151,9 @@ export class WritingDatabase extends Dexie {
       },
       true,
     );
+  }
+  get libraryTables(): LibraryTables {
+    return this;
   }
   /** IDs from `ids` with no stored asset, read without loading bytes. */
   async missingAssets(ids: Iterable<string>): Promise<string[]> {
