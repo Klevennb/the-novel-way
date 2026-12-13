@@ -96,27 +96,29 @@ for (const interrupted of [false, true]) {
       });
       db.close();
       const repository = new BrowserBackupRepository(name);
-      const stage = interrupted
-        ? "00000000-0000-4000-8000-000000000002"
-        : await repository.stage(snapshot);
+      // A stage predating entry ownership is explicitly reviewed and restaged
+      // against the current entry, rather than guessing its destination.
+      const legacy = interrupted
+        ? (await repository.legacyCandidates())[0]
+        : undefined;
+      const stage = await repository.stage(legacy?.snapshot ?? snapshot);
       await repository.activate(stage);
       const restored = await repository.snapshot();
+      const preservedOriginal = (await repository.legacyHistory()).some(
+        (record) => record.saved.book.title === "Original legacy book",
+      );
       repository.close();
       const cleanup = new WritingDatabase(name);
       await cleanup.delete();
-      return restored;
+      return { restored, preservedOriginal };
     }, interrupted);
-    expect(result?.active).toMatchObject({
+    expect(result.restored?.active).toMatchObject({
       revision: 6,
       book: { schemaVersion: 12, title: "Incoming book", activity: [] },
     });
-    expect(result?.active.book.notes.map((note) => note.body)).toEqual(
+    expect(result.restored?.active.book.notes.map((note) => note.body)).toEqual(
       interrupted ? [] : ["Incoming private text"],
     );
-    expect(
-      result?.recovery.some(
-        (record) => record.saved.book.title === "Original legacy book",
-      ),
-    ).toBe(true);
+    expect(result.preservedOriginal).toBe(true);
   });
 }

@@ -3,6 +3,8 @@ import {
   type BookLibrary,
   type LibraryListing,
   type LibraryLookup,
+  catalogSummarySchema,
+  type CatalogSummary,
 } from "../../features/library";
 import {
   WritingDatabase,
@@ -36,6 +38,11 @@ export class BrowserBookLibrary implements BookLibrary {
         ? { kind: "available", entry }
         : { kind: "unreadable", entryId };
     });
+  }
+  async summary(entryId: string): Promise<CatalogSummary | null> {
+    const row = await this.db.library.get(entryId);
+    if (!row?.summary) return null;
+    return catalogSummarySchema.parse(row.summary);
   }
   close(): void {
     this.db.close();

@@ -451,7 +451,8 @@ test("replacing the current book keeps one entry and moves the old book's histor
   const otherBook = { kind: "legacy", reason: "other-book" };
   expect(result.afterPin[`recovery:${result.pinnedId}`]).toEqual(own);
   expect(result.afterRemoval[`recovery:${result.pinnedId}`]).toBeUndefined();
-  expect(result.staged[`stages:${result.stageId}`]).toEqual(otherBook);
+  // A new stage belongs to its selected destination, not the incoming book.
+  expect(result.staged[`stages:${result.stageId}`]).toEqual(own);
   expect(result.entries?.[0]).toMatchObject({
     storageKey: "active",
     bookId: result.incomingId,

@@ -20,6 +20,11 @@ export interface BackupViewPorts {
   download(bytes: Uint8Array<ArrayBuffer>): void;
   restored(): Promise<void>;
   replace(action: () => Promise<void>): Promise<void>;
+  legacy?: {
+    history(): Promise<RecoveryRecord[]>;
+    candidates(): Promise<import("./backup-model").RestoreCandidate[]>;
+    diagnostic(): Promise<void>;
+  };
   /** Remembers download requests to remind gently about external backups. */
   reminder?: {
     log: BackupRequestLog;
@@ -46,7 +51,8 @@ export function mountBackupView(
     <p class="help">A full backup includes private authoring material and retained recovery copies. A download request does not prove the file is stored safely outside this browser. Keep and check your downloaded file.</p>
     <p id="backup-reminder" aria-live="polite"></p>
     <p id="backup-message" aria-live="polite"></p><p id="backup-error" role="alert"></p>
-    <div id="pending-backups"></div></section>
+    <div id="pending-backups"></div>
+    <details id="legacy-recovery" hidden><summary>Earlier books and legacy recovery</summary><p>These retained copies are separate from this book's history and backups. Restoring one replaces only the currently selected book after preserving its saved state.</p><button id="legacy-diagnostic">Download legacy storage diagnostic</button><div id="legacy-copies"></div><p id="legacy-error" role="alert"></p></details></section>
     <dialog aria-labelledby="restore-title"><h2 id="restore-title">Restore full backup</h2><p id="backup-preview"></p>
     <p>This replaces the active book. Its latest saved state will be pinned locally for recovery. Keep your external backup too.</p>
     <button id="cancel-restore" autofocus>Cancel</button><button id="confirm-restore">Restore this backup</button></dialog>`;
@@ -109,6 +115,41 @@ export function mountBackupView(
       });
       container.append(button);
     }
+    if (ports.legacy) {
+      element("#legacy-recovery").hidden = false;
+      const legacy = element("#legacy-copies");
+      legacy.replaceChildren();
+      element("#legacy-error").textContent = "";
+      try {
+        const records = (await ports.legacy.history()).sort(
+          (left, right) =>
+            right.createdAt.localeCompare(left.createdAt) ||
+            right.saved.revision - left.saved.revision,
+        );
+        const candidates = await ports.legacy.candidates();
+        for (const snapshot of [
+          ...records.map((record) => ({
+            active: record.saved,
+            recovery: [record],
+          })),
+          ...candidates.map((candidate) => candidate.snapshot),
+        ]) {
+          const button = document.createElement("button");
+          button.textContent = `Review legacy recovery: ${snapshot.active.book.title} · revision ${snapshot.active.revision}`;
+          button.addEventListener("click", () => {
+            if (!busy) preview(snapshot);
+          });
+          legacy.append(button);
+        }
+      } catch (cause) {
+        console.error(
+          "Legacy recovery could not be read",
+          cause instanceof Error ? cause.name : "Unknown error",
+        );
+        element("#legacy-error").textContent =
+          "Some older records cannot be read. They are preserved; download a storage diagnostic and use a compatible app for recovery. This book's backups remain available.";
+      }
+    }
     await refreshReminder();
   };
   const refreshReminder = async () => {
@@ -121,6 +162,11 @@ export function mountBackupView(
           )
         : "";
   };
+  element("#legacy-diagnostic").addEventListener("click", () => {
+    void run(async () => {
+      await ports.legacy?.diagnostic();
+    });
+  });
   download.addEventListener("click", () => {
     void run(async () => {
       await ports.prepare();

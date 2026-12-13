@@ -1,5 +1,14 @@
 # The Novel Way architecture
 
+Bookshelf ticket 02 binds writing, pictures, checkpoints and backup/restore
+adapters to fixed local library entries through `BookContext`. Associations
+scope history and stages; earlier replaced books remain separately accessible
+as legacy recovery. Saves and activation update validated catalog summaries
+atomically, and backup reminders are keyed by entry. Compatibility selection
+still supports the single-book UI; reader/print/progress migration and additional
+book creation remain later tickets. See
+[ADR 0028](docs/adr/0028-entry-bound-authoring-and-recovery.md).
+
 Ticket 27 adds a read-only-to-upgrade flow for older stored books. Recovery's
 `upgradeStoredBook` reuses the verified safety/stage/activate boundary, preserving
 the exact original schema. Browser durability and diagnostic adapters stay

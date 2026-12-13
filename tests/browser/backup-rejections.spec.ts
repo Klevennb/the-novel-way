@@ -103,7 +103,12 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
     .click();
   await expect(editor).toHaveText("");
   await page
-    .getByRole("button", { name: /^Restore whole book: My book/ })
+    .getByText("Earlier books and legacy recovery", { exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: /^Review legacy recovery: My book/,
+    })
     .first()
     .click();
   await page

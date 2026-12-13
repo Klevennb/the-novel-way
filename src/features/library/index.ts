@@ -24,3 +24,5 @@ export type {
   RecordAssociation,
   RecordOwner,
 } from "./library-entry";
+export { catalogSummarySchema } from "./catalog-summary";
+export type { CatalogSummary } from "./catalog-summary";

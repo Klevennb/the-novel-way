@@ -1,5 +1,19 @@
 # The Novel Way data model and recovery
 
+Bookshelf ticket 02 keeps database 7 and portable format versions unchanged.
+Authoring/recovery adapters bind to local entries. New stages are associated
+with their destination, and checkpoint limits/retention use only that entry's
+associations. Portable recovery IDs can be stored under distinct row keys
+across copies. Legacy recovery stays separate from per-entry backups/history.
+
+A library row can contain a rebuildable `summary` beside its unchanged
+version-1 `payload`: `{ revision, bookId, title, author, words, target,
+editedAt }`. Saves/activation commit these values atomically; missing legacy
+summaries and unknown edit times are not guessed. Backup reminders use
+per-entry local-storage keys with legacy fallback only for the original slot.
+Reader/print consumers retain compatibility keys pending ticket 03. See
+[ADR 0028](adr/0028-entry-bound-authoring-and-recovery.md).
+
 Bookshelf ticket 01 raises the database to version 7 and adds library entry
 version 1. Book 12, document 1, word count 1, backup 5 and transfer 4 are
 unchanged. Two additive stores separate a stable local **library entry**
@@ -19,8 +33,9 @@ associated by its portable book ID, without rewriting a payload. Interrupted
 or failed upgrades leave database 6 unchanged and retry whole. Creation,
 activation and restore-point commands keep associations current in their own
 transactions. Available behavior: the catalog and read-only
-`BrowserBookLibrary` contract. Planned: multiple-book creation, entry-scoped
-reading/print/backup-reminder keys, catalog summaries and the bookshelf UI. See
+`BrowserBookLibrary` contract. Ticket 02 implements authoring/recovery scope,
+backup reminders and summaries. Planned: multiple-book creation, entry-scoped
+reader/print consumers and the bookshelf UI. See
 [ADR 0027](adr/0027-local-library-entries.md).
 
 Ticket 27 leaves database 6, book 12, document 1, word-count 1, backup 5 and
