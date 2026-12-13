@@ -4,6 +4,7 @@ import {
   slotEntry,
   recordAssociationSchema,
   associationKey,
+  portableBookId,
   type AssociatedStore,
   type LibraryEntry,
 } from "../../features/library";
@@ -60,6 +61,18 @@ export class BookContext {
           "The selected book changed its storage identity. Reopen it; your draft is preserved.",
         );
       if (this.selected) this.key = entry.storageKey;
+      const matching = readListing(
+        await this.db.library.toArray(),
+      ).entries.filter(
+        (candidate) => candidate.storageKey === entry.storageKey,
+      );
+      if (
+        matching.length !== 1 ||
+        (entry.storageKey !== "active" && entry.storageKey !== entry.id)
+      )
+        throw new Error(
+          "The library contains conflicting book storage identities. Stored data is preserved; download a diagnostic.",
+        );
     }
     return entry;
   }
@@ -67,7 +80,8 @@ export class BookContext {
     return (await this.entry())?.storageKey ?? "active";
   }
   async load(): Promise<unknown> {
-    const head = await this.db.heads.get(await this.storageKey());
+    const entry = await this.entry();
+    const head = await this.db.heads.get(entry?.storageKey ?? "active");
     if (!head) {
       if (await this.entry())
         throw new Error(
@@ -75,10 +89,34 @@ export class BookContext {
         );
       return null;
     }
+    if (!entry || typeof head.datasetId !== "string" || !head.datasetId)
+      throw new Error(
+        "The selected book's storage pointer is inconsistent. Stored data is preserved.",
+      );
     const row = await this.db.books.get(head.datasetId);
     if (!row)
       throw new Error(
         "The selected book is missing. Stored data is preserved.",
+      );
+    const association = recordAssociationSchema.parse(
+      (await this.db.associations.get(associationKey("books", row.id)))
+        ?.payload,
+    );
+    const owner = association.owner;
+    const ownDataset = owner.kind === "entry" && owner.entryId === entry.id;
+    const unreadableLegacy =
+      entry.bookId === null &&
+      portableBookId(row.payload) === null &&
+      owner.kind === "legacy" &&
+      owner.reason === "unreadable";
+    if (
+      association.store !== "books" ||
+      association.recordId !== row.id ||
+      (!ownDataset && !unreadableLegacy) ||
+      portableBookId(row.payload) !== entry.bookId
+    )
+      throw new Error(
+        "The selected book's dataset belongs to a different or inconsistent library entry. Stored data is preserved; download a diagnostic.",
       );
     return row.payload;
   }

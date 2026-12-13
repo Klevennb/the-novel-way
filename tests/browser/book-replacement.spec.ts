@@ -104,8 +104,13 @@ test("a verified backup starts a new template book and keeps the prior book reco
     page.getByLabel("Current chapter").locator("option"),
   ).toHaveCount(6);
   await expect(chapterText(page)).toHaveText("");
+  await page
+    .getByText("Earlier books and legacy recovery", { exact: true })
+    .click();
   await expect(
-    page.getByRole("button", { name: /^Restore whole book: My book/ }).first(),
+    page
+      .getByRole("button", { name: /^Review legacy recovery: My book/ })
+      .first(),
   ).toBeVisible();
 
   await page.reload();

@@ -1,5 +1,58 @@
 import { test, expect } from "./fixtures";
 
+for (const corruption of ["head", "storageKey"] as const) {
+  test(`a corrupt ${corruption} cannot redirect a writer into another entry`, async ({
+    page,
+  }) => {
+    await page.goto("/writing.html");
+    const result = await page.evaluate(async (corruption) => {
+      const fixturePath = "/tests/browser/entry-fixtures.ts",
+        writingPath = "/src/platform/browser/writing-repository.ts";
+      const { entryFixture }: typeof import("./entry-fixtures") = await import(
+        fixturePath
+      );
+      const {
+        BrowserWritingRepository,
+      }: typeof import("../../src/platform/browser/writing-repository") =
+        await import(writingPath);
+      const { db, name, writers, entries } = await entryFixture();
+      const [firstEntry, secondEntry] = entries,
+        first = writers[0];
+      if (!firstEntry || !secondEntry || !first)
+        throw new Error("Missing entries");
+      const before = await first.inspect();
+      if (corruption === "head")
+        await db.heads.put({
+          id: secondEntry.storageKey,
+          datasetId: firstEntry.id,
+        });
+      else
+        await db.library.put({
+          id: secondEntry.id,
+          payload: { ...secondEntry, storageKey: firstEntry.storageKey },
+        });
+      const attacker = new BrowserWritingRepository(
+        name,
+        undefined,
+        secondEntry.id,
+      );
+      const rejected = await attacker.inspect().then(
+        () => false,
+        () => true,
+      );
+      if (corruption === "storageKey")
+        await db.library.put({ id: secondEntry.id, payload: secondEntry });
+      const unchanged =
+        JSON.stringify(await first.inspect()) === JSON.stringify(before);
+      attacker.close();
+      writers.forEach((writer) => writer.close());
+      await db.delete();
+      return { rejected, unchanged };
+    }, corruption);
+    expect(result).toEqual({ rejected: true, unchanged: true });
+  });
+}
+
 test("independent copies save and claim control without retargeting another entry", async ({
   page,
 }) => {

@@ -26,6 +26,12 @@ activation cannot cache a nonexistent ID. Compatibility registration of an
 uncatalogued legacy head also binds after its transaction succeeds. A bound
 repository cannot change entries.
 
+Persisted selection metadata is checked transactionally: storage keys must be
+unique and obey the entry-key rule, and a head's dataset association must name
+that entry. A portable ID match is insufficient because independent copies
+share it. Inconsistent pointers fail without claiming or overwriting another
+entry. Unreadable legacy head content remains downloadable for recovery.
+
 ## Authoring and recovery
 
 Writing reads its entry's head and ownership inside the save transaction.
