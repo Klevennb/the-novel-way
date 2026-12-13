@@ -22,6 +22,13 @@ import {
   controlSchema,
 } from "./writing-database";
 import { publishWritingChange } from "./writing-signals";
+import {
+  associate,
+  dissociate,
+  ownerOf,
+  ensureSlot,
+  registerSlot,
+} from "./library-records";
 
 export const stageSchema = z.strictObject({
   snapshot: backupSnapshotSchema,
@@ -177,17 +184,16 @@ export class BrowserBackupRepository implements BackupRepository {
         await this.admitHistory(snapshot, saved ? 2 : 0);
         if (saved) {
           const id = crypto.randomUUID();
-          await this.db.recovery.add({
+          const payload = {
             id,
-            payload: {
-              id,
-              createdAt: new Date().toISOString(),
-              // Keep the exact old schema readable, not just its in-memory
-              // normalization. Readers still validate before using it.
-              saved: raw,
-              reason: options.reason ?? "pre-restore",
-            },
-          });
+            createdAt: new Date().toISOString(),
+            // Keep the exact old schema readable, not just its in-memory
+            // normalization. Readers still validate before using it.
+            saved: raw,
+            reason: options.reason ?? "pre-restore",
+          };
+          await this.db.recovery.add({ id, payload });
+          await this.associateWithSlot("recovery", id, payload);
           const safety = await this.db.recovery.get(id);
           const verified = recoveryRecordSchema.parse(safety?.payload);
           const original = z
@@ -215,15 +221,14 @@ export class BrowserBackupRepository implements BackupRepository {
       // safe: the stage itself references them until activation or review.
       await this.db.addAssets(assets);
       await this.requireStoredAssets(snapshot);
-      await this.db.stages.add({
-        id,
-        payload: {
-          snapshot,
-          baseline: baseline.saved,
-          control: baseline.control,
-          createdAt: new Date().toISOString(),
-        },
-      });
+      const payload = {
+        snapshot,
+        baseline: baseline.saved,
+        control: baseline.control,
+        createdAt: new Date().toISOString(),
+      };
+      await this.db.stages.add({ id, payload });
+      await this.associateWithSlot("stages", id, payload);
       this.options.fault?.("after-stage");
     });
     return id;
@@ -296,9 +301,30 @@ export class BrowserBackupRepository implements BackupRepository {
         payload: { owner: null, generation },
       });
       await this.db.stages.delete(id);
+      await dissociate(this.db.libraryTables, "stages", [id]);
+      // The slot's entry now holds the activated book. Records of any other
+      // portable book become explicit legacy records rather than its history.
+      await registerSlot(this.db.libraryTables, {
+        origin: "restored",
+        now: new Date().toISOString(),
+        newId: () => crypto.randomUUID(),
+      });
       this.options.fault?.("after-switch");
     });
     publishWritingChange(this.db.name);
+  }
+  private async associateWithSlot(
+    store: "recovery" | "stages",
+    id: string,
+    payload: unknown,
+  ): Promise<void> {
+    const tables = this.db.libraryTables;
+    const entry = await ensureSlot(tables, {
+      origin: "migrated",
+      now: new Date().toISOString(),
+      newId: () => crypto.randomUUID(),
+    });
+    await associate(tables, store, id, ownerOf(store, payload, entry));
   }
   async candidates(): Promise<RestoreCandidate[]> {
     return this.db.transaction("r", this.db.stages, async () =>

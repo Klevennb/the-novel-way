@@ -18,6 +18,7 @@ import {
 } from "../../features/recovery";
 import { WritingDatabase, WRITING_DATABASE_NAME } from "./writing-database";
 import { stageSchema } from "./backup-repository";
+import { associate, dissociate, ensureSlot, ownerOf } from "./library-records";
 
 /**
  * Enough of a stored point to apply retention without validating its whole
@@ -95,12 +96,15 @@ export class BrowserRestorePoints implements RestorePointStore {
         if (count > MAX_RECOVERY_RECORDS) result = "full";
         else {
           await this.db.recovery.add({ id, payload: record });
+          await this.associateWithSlot(id, record);
           points.push(record);
           result = "created";
         }
       }
       this.options.fault?.("before-prune");
-      await this.db.recovery.bulkDelete(expiredPoints(points, now));
+      const expired = expiredPoints(points, now);
+      await this.db.recovery.bulkDelete(expired);
+      await dissociate(this.db.libraryTables, "recovery", expired);
       return result;
     });
   }
@@ -120,26 +124,35 @@ export class BrowserRestorePoints implements RestorePointStore {
           "The restore point history is full. Remove pinned points you no longer need, or download a full backup, before restoring.",
         );
       const id = crypto.randomUUID();
-      await this.db.recovery.add({
+      const record = recoveryRecordSchema.parse({
         id,
-        payload: recoveryRecordSchema.parse({
-          id,
-          createdAt: now,
-          saved,
-          reason,
-        }),
+        createdAt: now,
+        saved,
+        reason,
       });
+      await this.db.recovery.add({ id, payload: record });
+      await this.associateWithSlot(id, record);
       return id;
     });
   }
   async remove(id: string): Promise<void> {
-    await this.db.transaction("rw", this.db.recovery, async () => {
+    await this.db.transaction("rw", this.db.tables, async () => {
       if (!(await this.db.recovery.get(id)))
         throw new Error(
           "This restore point is no longer stored here. It may belong to an interrupted restore; review that restore instead.",
         );
       await this.db.recovery.delete(id);
+      await dissociate(this.db.libraryTables, "recovery", [id]);
     });
+  }
+  private async associateWithSlot(id: string, record: unknown) {
+    const tables = this.db.libraryTables;
+    const entry = await ensureSlot(tables, {
+      origin: "migrated",
+      now: new Date().toISOString(),
+      newId: () => crypto.randomUUID(),
+    });
+    await associate(tables, "recovery", id, ownerOf("recovery", record, entry));
   }
   close(): void {
     this.db.close();

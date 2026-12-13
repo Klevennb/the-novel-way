@@ -17,7 +17,18 @@ An earlier state of the book kept in this browser for recovery. Automatic restor
 _Avoid_: Backup (which is a file kept outside the browser), version (which suggests named milestones)
 
 **Active book**:
-The single book currently available for writing and reading in the app. Starting another book replaces it after a full backup, rather than adding a book to a library.
+The single book currently available for writing and reading in the app. Starting another book currently replaces it after a full backup. This is being superseded by library entries (ADR 0027), which add books instead of replacing them.
+
+**Library entry**:
+A book kept in this browser's local library, with its own stable local identity, editing control, history and settings. Two entries can hold copies of the same portable book independently. The bookshelf will present library entries as "novels".
+_Avoid_: Slot, dataset (which are storage details)
+
+**Portable book identity**:
+The book ID carried inside full backups and book transfers, used to recognize the same book across files and computers. It is not a library entry's identity.
+_Avoid_: Entry ID
+
+**Legacy record**:
+A retained dataset, restore point or interrupted stage that belongs to no current library entry, such as an earlier replaced book or an unreadable record. It is preserved for recovery and not shown as a book on the bookshelf.
 
 **Book transfer**:
 A portable copy of the book's text, formatting, notes, brainstorming, progress, and settings for continuing work on another computer. It retains picture locations and descriptions but excludes picture files.

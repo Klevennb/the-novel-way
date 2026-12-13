@@ -1,0 +1,26 @@
+export {
+  ASSOCIATED_STORES,
+  LEGACY_REASONS,
+  LEGACY_SLOT_KEY,
+  LIBRARY_ENTRY_ORIGINS,
+  LIBRARY_ENTRY_VERSION,
+  RECORD_ASSOCIATION_VERSION,
+  associationKey,
+  classifyRecord,
+  libraryEntrySchema,
+  portableBookId,
+  readListing,
+  recordAssociationSchema,
+  recordOwnerSchema,
+  slotEntry,
+} from "./library-entry";
+export type {
+  AssociatedStore,
+  BookLibrary,
+  LegacyReason,
+  LibraryEntry,
+  LibraryListing,
+  LibraryLookup,
+  RecordAssociation,
+  RecordOwner,
+} from "./library-entry";

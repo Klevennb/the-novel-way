@@ -1,5 +1,28 @@
 # The Novel Way data model and recovery
 
+Bookshelf ticket 01 raises the database to version 7 and adds library entry
+version 1. Book 12, document 1, word count 1, backup 5 and transfer 4 are
+unchanged. Two additive stores separate a stable local **library entry**
+identity from the portable book identity:
+
+- `library`: an entry ID mapped to `{ version: 1, id, storageKey, bookId |
+  null, registeredAt, origin }`.
+- `associations`: `books:`, `recovery:` or `stages:` plus the record ID,
+  mapped to `{ version: 1, store, recordId, owner }`. The owner is
+  `{ kind: "entry", entryId }` or
+  `{ kind: "legacy", reason: "other-book" | "unreadable" | "no-current-book" }`.
+
+The migration registers the book in the `"active"` head once. That entry keeps
+`storageKey: "active"`, so existing head/control lookups and the library
+resolve the same rows. Every retained dataset, restore point and stage is then
+associated by its portable book ID, without rewriting a payload. Interrupted
+or failed upgrades leave database 6 unchanged and retry whole. Creation,
+activation and restore-point commands keep associations current in their own
+transactions. Available behavior: the catalog and read-only
+`BrowserBookLibrary` contract. Planned: multiple-book creation, entry-scoped
+reading/print/backup-reminder keys, catalog summaries and the bookshelf UI. See
+[ADR 0027](adr/0027-local-library-entries.md).
+
 Ticket 27 leaves database 6, book 12, document 1, word-count 1, backup 5 and
 transfer 4 unchanged. The independent supported versions are catalogued in
 `storage-versions.ts`. Older books open read-only until an explicit upgrade
@@ -197,7 +220,9 @@ A storage dataset identifies one coherent book state. An active pointer selects 
 
 | Record | Main fields and invariants |
 | --- | --- |
-| ActiveBook | Active dataset ID and revision; at most one pointer. |
+| ActiveBook | Active dataset ID and revision; at most one pointer. Superseded by per-entry heads (ADR 0027); `"active"` remains the first entry's storage key. |
+| LibraryEntry | Stable local entry ID, head/control storage key, portable book ID (nullable when unreadable), registration time and origin. Distinct entries may hold the same portable book. |
+| RecordAssociation | Entry or explicit legacy ownership of a stored dataset, restore point or stage; never stored inside the record. |
 | Book | Stable book ID, title, optional author name, created/updated timestamps, reporting timezone, template provenance, ordered chapter/group IDs, revision. |
 | Chapter | ID, title, optional author-only summary, optional group ID, status, optional positive word target, document version, content, revision. Order belongs to the book structure. |
 | ChapterGroup | ID, title, ordered chapter IDs; one-level act organization with no cyclic/nested grouping. A chapter occurs in exactly one location in book order. |

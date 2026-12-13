@@ -108,6 +108,16 @@ Ticket 08 adds the notes feature's strict chapter-note contract and injected pre
 
 Ticket 06 adds the recovery feature's validated portable snapshot/ZIP codec and injected backup presentation, plus browser file and staged-restore adapters. Production database version 3 adds an active dataset pointer, pinned recovery copies and durable staging without rewriting existing book content. Restore fences prior writers and retains both the old book and interrupted candidates. See [the backup and restore decision](docs/adr/0005-portable-backups-and-staged-restore.md) for the implemented subset, limits and preservation protocol.
 
+Bookshelf ticket 01 adds `src/features/library/`. It is a pure contract for
+local library entries, kept distinct from portable book identity, and for
+entry or legacy ownership of retained records. It does not depend on other
+features. `src/platform/browser/library-records.ts` holds the shared
+registration and association logic, used by both the database 7 upgrade and
+the compatibility writers. `BrowserBookLibrary` is the read-only adapter. No UI
+consumes it yet. The first entry reuses the `"active"` head and control rows,
+so existing single-book entry points remain authoritative. See
+[ADR 0027](docs/adr/0027-local-library-entries.md).
+
 ```text
 src/
   app/                     # Composition, routes, cross-feature workflows
@@ -121,6 +131,7 @@ src/
     print/                 # Print projection, layout requests, PDF artifacts
     progress/              # Word counts, activity, goals, chapter summaries
     recovery/              # Backups, JSON transfer, restore points and trash
+    library/               # Local library entries and record associations
     preferences/           # Writing, reading, print and local app preferences
   platform/
     browser/               # IndexedDB adapters, files, workers, lifecycle
