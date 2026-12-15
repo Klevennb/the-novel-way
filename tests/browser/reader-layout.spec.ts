@@ -94,7 +94,7 @@ for (const width of [1024, 1440]) {
     const contents = page.getByRole("navigation", { name: "Contents" });
     await expect(contents).toBeVisible();
     await expect(page.getByRole("button", { name: "Contents" })).toBeHidden();
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await expect.poll(() => overflow(page)).toBeLessThanOrEqual(0);
     expect(await smallTargets(page)).toEqual([]);
     const [side, text] = await Promise.all([
       contents.boundingBox(),

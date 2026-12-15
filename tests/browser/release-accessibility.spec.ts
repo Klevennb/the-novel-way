@@ -87,74 +87,85 @@ async function seedIllustratedBook(page: Page) {
 }
 
 for (const [name, open] of Object.entries(SCREENS)) {
-  test(`${name}: layout, targets and contrast at release widths, larger text and reduced motion`, async ({
-    page,
-  }) => {
-    test.setTimeout(180_000);
-    if (name === "onboarding") await page.goto("/writing.html");
-    else await seedIllustratedBook(page);
-    for (const width of RELEASE_WIDTHS) {
-      await page.setViewportSize({ width, height: 800 });
+  test(
+    `${name}: layout, targets and contrast at release widths, larger text and reduced motion`,
+    { tag: "@release" },
+    async ({ page }) => {
+      test.setTimeout(180_000);
+      if (name === "onboarding") await page.goto("/writing.html");
+      else await seedIllustratedBook(page);
+      for (const width of RELEASE_WIDTHS) {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page);
+        const findings = {
+          width,
+          overflow: Math.max(0, await overflow(page)),
+          small: await smallTargets(page),
+          contrast: await lowContrast(page),
+        };
+        expect(findings).toEqual({
+          width,
+          overflow: 0,
+          small: [],
+          contrast: [],
+        });
+      }
+      // Doubled browser text still fits a phone.
+      await page.setViewportSize({ width: 390, height: 800 });
       await open(page);
-      const findings = {
-        width,
-        overflow: Math.max(0, await overflow(page)),
-        small: await smallTargets(page),
-        contrast: await lowContrast(page),
-      };
-      expect(findings).toEqual({ width, overflow: 0, small: [], contrast: [] });
-    }
-    // Doubled browser text still fits a phone.
-    await page.setViewportSize({ width: 390, height: 800 });
-    await open(page);
-    await page.addStyleTag({ content: "html { font-size: 200%; }" });
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
-    // The app uses no motion; reduced-motion preferences are trivially met.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page);
-    expect(await motion(page)).toEqual([]);
-  });
+      await page.addStyleTag({ content: "html { font-size: 200%; }" });
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      // The app uses no motion; reduced-motion preferences are trivially met.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page);
+      expect(await motion(page)).toEqual([]);
+    },
+  );
 }
 
 for (const name of ["onboarding", "writing", "reader", "print", "progress"]) {
-  test(`${name}: every keyboard focus stop shows a visible indicator`, async ({
-    page,
-  }) => {
-    if (name === "onboarding") await page.goto("/writing.html");
-    else await seedIllustratedBook(page);
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 800 });
-      await SCREENS[name]?.(page);
-      expect(await invisibleFocus(page)).toEqual([]);
-    }
-  });
+  test(
+    `${name}: every keyboard focus stop shows a visible indicator`,
+    { tag: "@release" },
+    async ({ page }) => {
+      if (name === "onboarding") await page.goto("/writing.html");
+      else await seedIllustratedBook(page);
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await SCREENS[name]?.(page);
+        expect(await invisibleFocus(page)).toEqual([]);
+      }
+    },
+  );
 }
 
-test("fixed pages fit phone and desktop widths with text and link layers", async ({
-  page,
-}) => {
-  test.setTimeout(240_000);
-  await seedIllustratedBook(page);
-  for (const width of [360, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/reader.html");
-    await page
-      .getByRole("button", { name: "Fixed pages", exact: true })
-      .click();
-    await expect(page.locator(".fixed-pdf")).toHaveAttribute(
-      "data-artifact-key",
-      /.+/,
-      { timeout: 120_000 },
-    );
-    await expect(page.locator(".fixed-pdf .textLayer").first()).toBeVisible();
-    await expect(
-      page.locator(".fixed-pdf .annotationLayer").first(),
-    ).toBeAttached();
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
-    expect(await smallTargets(page)).toEqual([]);
-    expect(await lowContrast(page)).toEqual([]);
-    await page
-      .getByRole("button", { name: "Scrolling reading", exact: true })
-      .click();
-  }
-});
+test(
+  "fixed pages fit phone and desktop widths with text and link layers",
+  { tag: "@release" },
+  async ({ page }) => {
+    test.setTimeout(240_000);
+    await seedIllustratedBook(page);
+    for (const width of [360, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/reader.html");
+      await page
+        .getByRole("button", { name: "Fixed pages", exact: true })
+        .click();
+      await expect(page.locator(".fixed-pdf")).toHaveAttribute(
+        "data-artifact-key",
+        /.+/,
+        { timeout: 120_000 },
+      );
+      await expect(page.locator(".fixed-pdf .textLayer").first()).toBeVisible();
+      await expect(
+        page.locator(".fixed-pdf .annotationLayer").first(),
+      ).toBeAttached();
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      expect(await smallTargets(page)).toEqual([]);
+      expect(await lowContrast(page)).toEqual([]);
+      await page
+        .getByRole("button", { name: "Scrolling reading", exact: true })
+        .click();
+    }
+  },
+);

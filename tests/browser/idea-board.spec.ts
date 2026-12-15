@@ -15,8 +15,15 @@ async function createBook(page: Page, text = "Three chapter words") {
 }
 async function openBoard(page: Page) {
   const summary = board(page).getByText("Idea board", { exact: true });
-  await summary.focus();
-  await page.keyboard.press("Enter");
+  const details = summary.locator("..");
+  // Reload and view updates can restore or replace the disclosure.
+  await expect
+    .poll(async () => {
+      if ((await details.getAttribute("open")) === null)
+        await summary.press("Enter");
+      return details.getAttribute("open");
+    })
+    .not.toBeNull();
 }
 /** Add a card using only the keyboard. */
 async function addCard(page: Page, kind: string, title: string, text = "") {

@@ -160,6 +160,7 @@ test("removed chapters keep passage notes and restore them attached", async ({
 }) => {
   await writeFirstChapter(page, "The lighthouse keeper waits");
   await selectWithKeyboard(page, 4, 10);
+  await expect.poll(() => selectedText(page)).toBe("lighthouse");
   await activate(page, "Add note to selected passage");
   await page
     .getByRole("textbox", { name: "Note text", exact: true })

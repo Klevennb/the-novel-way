@@ -1,0 +1,206 @@
+{
+  "recordedAt": "2026-12-14T10:30:30.651Z",
+  "branch": "analysis/test-suite-memory",
+  "sourceBaseline": "1726b42ba84cf49d76f6500f0896704a566dd467",
+  "scope": "Current working tree; focused reassessment, not a new complete matrix or implementation.",
+  "unitMeasurements": [
+    {
+      "label": "reassessment-unit-two",
+      "arguments": [
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 16.77,
+      "peakSampledWorkingSetMiB": 887.4,
+      "maxObservedProcesses": 5,
+      "samples": 62,
+      "freeBeforeGiB": 3.97,
+      "freeAfterGiB": 4.02
+    },
+    {
+      "label": "reassessment-unit-one",
+      "arguments": [
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--maxWorkers=1"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 27.89,
+      "peakSampledWorkingSetMiB": 754.3,
+      "maxObservedProcesses": 4,
+      "samples": 104,
+      "freeBeforeGiB": 4.01,
+      "freeAfterGiB": 3.98
+    }
+  ],
+  "freshStages": [
+    {
+      "name": "discovery",
+      "exitCode": 0,
+      "seconds": 11.91
+    },
+    {
+      "name": "progress",
+      "exitCode": 1,
+      "seconds": 62.58
+    },
+    {
+      "name": "replacement-history",
+      "exitCode": 1,
+      "seconds": 18.96
+    },
+    {
+      "name": "offline-transfer",
+      "exitCode": 1,
+      "seconds": 51.63
+    }
+  ],
+  "freshOutcomes": {
+    "units": {
+      "passedPerRun": 443,
+      "runs": 2
+    },
+    "profileDiscovery": "passed",
+    "originalProgress": {
+      "passed": 0,
+      "failed": 4
+    },
+    "lightOutlineJourney": {
+      "passed": 0,
+      "failed": 1,
+      "observedFailure": "Passage note expected roofs, received roof; final replacement assertion not reached."
+    },
+    "originalOfflineTransfer": {
+      "chromium": {
+        "passed": 2,
+        "failed": 0
+      },
+      "firefox": {
+        "passed": 0,
+        "failed": 2
+      }
+    }
+  },
+  "diagnosticProbes": {
+    "preservedIdentityFutureSchema": "passed",
+    "originalPartialCorruptionIdentityFence": "passed",
+    "replacementLegacyBoundary": "passed",
+    "offlineLocatorActivationAndDialogReadiness": {
+      "passed": 3,
+      "failed": 1,
+      "remainingBrowser": "firefox",
+      "failureBeforeFileSelection": true
+    }
+  },
+  "artifactAnalysis": {
+    "recordedAt": "2026-12-14T10:26:07.008Z",
+    "priorFullRun": {
+      "fullWallSeconds": 2267.3199999999997,
+      "mergeSeconds": 18.06,
+      "caseDurationSeconds": 1912.887,
+      "groups": {
+        "everyday": {
+          "cases": 444,
+          "caseDurationSeconds": 1376.294,
+          "shareOfCaseDuration": 0.7194852597147662
+        },
+        "release-only": {
+          "cases": 30,
+          "caseDurationSeconds": 325.957,
+          "shareOfCaseDuration": 0.17040055162693876
+        },
+        "stress": {
+          "cases": 11,
+          "caseDurationSeconds": 210.636,
+          "shareOfCaseDuration": 0.11011418865829503
+        }
+      },
+      "slowestFiles": [
+        {
+          "file": "release-journey.spec.ts",
+          "seconds": 202.05
+        },
+        {
+          "file": "release-performance.spec.ts",
+          "seconds": 138.481
+        },
+        {
+          "file": "release-accessibility.spec.ts",
+          "seconds": 123.907
+        },
+        {
+          "file": "progress-pages.spec.ts",
+          "seconds": 99.518
+        },
+        {
+          "file": "print-front-matter.spec.ts",
+          "seconds": 71.695
+        },
+        {
+          "file": "fixed-reader.spec.ts",
+          "seconds": 66.135
+        },
+        {
+          "file": "idea-board.spec.ts",
+          "seconds": 66.087
+        },
+        {
+          "file": "mind-maps.spec.ts",
+          "seconds": 60.901
+        }
+      ]
+    },
+    "coverageArtifacts": {
+      "files": 238,
+      "jsonBytes": 461807535,
+      "entries": 33702,
+      "totalSourceBytes": 418362489,
+      "uniqueSourceVersions": 187,
+      "uniqueSourceBytes": 2182740
+    }
+  },
+  "outOfMemoryReproduced": false,
+  "fullMatrixRerun": false,
+  "applicationOrTestImplementationChanged": false,
+  "recommendations": [
+    {
+      "id": "A",
+      "name": "Contract-aware fixtures and recovery assertions",
+      "speed": 2,
+      "failureReduction": 5
+    },
+    {
+      "id": "B",
+      "name": "Shared UI readiness and lifecycle correctness",
+      "speed": 3,
+      "failureReduction": 4
+    },
+    {
+      "id": "C",
+      "name": "Serial orchestration and complete source-matched evidence",
+      "speed": 2,
+      "failureReduction": 3,
+      "evidenceTrust": 5
+    },
+    {
+      "id": "D",
+      "name": "Critical smoke and targeted local workflows",
+      "speed": 5,
+      "failureReduction": 2
+    },
+    {
+      "id": "E",
+      "name": "Coverage storage/remapping deduplication",
+      "speed": 2,
+      "failureReduction": 1
+    }
+  ],
+  "limitations": [
+    "Memory sampler is approximate and not process-tree/private-commit accounting.",
+    "Single fresh unit comparison pair, not a controlled benchmark series.",
+    "Offline actor probe has a small sample and does not demonstrate a causal improvement.",
+    "Legacy diagnostic checked listing/separation, not byte-for-byte complete restore.",
+    "Prior full-run durations include failures and Chromium coverage; they are not fresh everyday-profile timings."
+  ]
+}

@@ -9,17 +9,18 @@ const unitCoverage = coverageLibrary.createCoverageMap(
   JSON.parse(await readFile("coverage/coverage-final.json", "utf8")),
 );
 const coverage = coverageLibrary.createCoverageMap({});
-const files = await readdir("test-results", { recursive: true });
+const browserCoverageDirectory = "test-results/coverage";
+const files = await readdir(browserCoverageDirectory, { recursive: true });
 const collected = files.filter((file) =>
   file.endsWith("browser-coverage.json"),
 );
 if (!collected.length)
   throw new Error(
-    "No browser coverage found. Run the browser suite with BROWSER_COVERAGE=1.",
+    "No browser coverage found. Run npm run test:browser:coverage.",
   );
 for (const file of collected) {
   const entries = JSON.parse(
-    await readFile(path.join("test-results", file), "utf8"),
+    await readFile(path.join(browserCoverageDirectory, file), "utf8"),
   );
   for (const entry of entries) {
     if (!entry.source) continue;

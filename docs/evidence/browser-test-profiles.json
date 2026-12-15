@@ -1,0 +1,223 @@
+{
+  "recordedAt": "2026-12-14T09:11:21.031Z",
+  "branch": "analysis/test-suite-memory",
+  "sourceBaseline": "1726b42ba84cf49d76f6500f0896704a566dd467",
+  "profileCases": {
+    "behavior": 444,
+    "coverage": 238,
+    "stress": 11,
+    "release": 485,
+    "offline": 42
+  },
+  "newUnitCases": 23,
+  "fullMatrixBeforeReadinessFixes": {
+    "unit": {
+      "passed": 443
+    },
+    "chromiumCoverage": {
+      "passed": 229,
+      "failed": 9
+    },
+    "firefoxNonStress": {
+      "passed": 233,
+      "failed": 3
+    },
+    "stress": {
+      "passed": 11
+    },
+    "offline": {
+      "passed": 40,
+      "failed": 2
+    }
+  },
+  "fullMatrixGreen": false,
+  "fullMatrixRepeatedAfterReadinessFixes": false,
+  "initialCoverage": {
+    "overallLines": 95.25,
+    "criticalLines": 94.4,
+    "criticalFunctions": 94.09,
+    "criticalBranches": 89.49,
+    "gatePassed": true
+  },
+  "originalValidationStages": [
+    {
+      "name": "unit-coverage",
+      "exitCode": 0,
+      "elapsedSeconds": 21.04
+    },
+    {
+      "name": "chromium-coverage",
+      "exitCode": 1,
+      "elapsedSeconds": 782.9
+    },
+    {
+      "name": "combined-coverage",
+      "exitCode": 0,
+      "elapsedSeconds": 18.06
+    },
+    {
+      "name": "firefox-release",
+      "exitCode": 1,
+      "elapsedSeconds": 970.27
+    },
+    {
+      "name": "stress",
+      "exitCode": 0,
+      "elapsedSeconds": 220.01
+    },
+    {
+      "name": "build",
+      "exitCode": 0,
+      "elapsedSeconds": 9.36
+    },
+    {
+      "name": "offline",
+      "exitCode": 1,
+      "elapsedSeconds": 245.68
+    }
+  ],
+  "readinessRechecks": {
+    "selectedChromiumCases": 6,
+    "selectedFirefoxCases": 2,
+    "rounds": 3,
+    "passedExecutions": 24,
+    "results": [
+      {
+        "browser": "chromium",
+        "round": 1,
+        "exitCode": 0
+      },
+      {
+        "browser": "firefox",
+        "round": 1,
+        "exitCode": 0
+      },
+      {
+        "browser": "chromium",
+        "round": 2,
+        "exitCode": 0
+      },
+      {
+        "browser": "firefox",
+        "round": 2,
+        "exitCode": 0
+      },
+      {
+        "browser": "chromium",
+        "round": 3,
+        "exitCode": 0
+      },
+      {
+        "browser": "firefox",
+        "round": 3,
+        "exitCode": 0
+      }
+    ]
+  },
+  "nonStressOriginalConfigurationComparisons": [
+    {
+      "file": "idea-board.spec.ts",
+      "title": "keyboard-only card lifecycle, connections and chapter links survive reopening",
+      "browser": "chromium",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "passed"
+    },
+    {
+      "file": "idea-board.spec.ts",
+      "title": "dragging moves a card once on release, and Escape cancels a drag",
+      "browser": "chromium",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "passed"
+    },
+    {
+      "file": "idea-board.spec.ts",
+      "title": "a failed board save keeps changes and typed text, and retry saves them",
+      "browser": "chromium",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "passed"
+    },
+    {
+      "file": "mind-maps.spec.ts",
+      "title": "keyboard-only maps: branches, outline moves, collapse, links, trash and reopening",
+      "browser": "chromium",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "passed"
+    },
+    {
+      "file": "passage-notes.spec.ts",
+      "title": "removed chapters keep passage notes and restore them attached",
+      "browser": "chromium",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "passed"
+    },
+    {
+      "file": "progress.spec.ts",
+      "title": "empty history, absent book and unreadable data have useful non-destructive states",
+      "browser": "chromium",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "failed"
+    },
+    {
+      "file": "release-journey.spec.ts",
+      "title": "release journey from the Blank beginning survives backup, transfer and replacement across browsers",
+      "browser": "chromium",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "passed"
+    },
+    {
+      "file": "release-journey.spec.ts",
+      "title": "release journey from the Light chapter outline survives backup, transfer and replacement across browsers",
+      "browser": "chromium",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "failed"
+    },
+    {
+      "file": "release-journey.spec.ts",
+      "title": "release journey from the Guided three-act outline survives backup, transfer and replacement across browsers",
+      "browser": "chromium",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "passed"
+    },
+    {
+      "file": "mind-maps.spec.ts",
+      "title": "keyboard-only maps: branches, outline moves, collapse, links, trash and reopening",
+      "browser": "firefox",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "passed"
+    },
+    {
+      "file": "progress.spec.ts",
+      "title": "empty history, absent book and unreadable data have useful non-destructive states",
+      "browser": "firefox",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "failed"
+    },
+    {
+      "file": "reader-layout.spec.ts",
+      "title": "at 1440 pixels, contents stay beside the chapter",
+      "browser": "firefox",
+      "initialStatus": "failed",
+      "originalConfigurationStatus": "passed"
+    }
+  ],
+  "offlineOriginalConfigurationComparison": {
+    "chromium": "passed",
+    "firefox": "failed"
+  },
+  "remainingFailureAreas": [
+    "progress recovery state",
+    "release replacement history",
+    "offline transfer picture reattachment"
+  ],
+  "finalVerification": {
+    "date": "2026-12-14",
+    "formattingPassed": true,
+    "lintAndArchitecturePassed": true,
+    "typecheckPassed": true,
+    "unitTestsPassed": 443,
+    "unitFilesPassed": 56,
+    "profileDiscoveryPassed": true,
+    "productionBuildPassed": true,
+    "stressBrowserCoverageArtifactCount": 0
+  }
+}

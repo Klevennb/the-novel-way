@@ -86,22 +86,50 @@ Install test browsers once:
 npx playwright install chromium firefox
 ```
 
-Run the checks in this order:
+For everyday feedback, run the relevant unit tests and focused browser checks.
+Browser profiles separate ordinary behavior from coverage and expensive release
+measurements:
+
+| Command                         | Cases                                                                                             | Instrumentation                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `npm run test:browser`          | Everyday behavior in Chromium and Firefox; excludes `@release` and `@stress`                      | Coverage and traces off by default |
+| `npm run test:browser:coverage` | All non-stress Chromium cases, including release journeys and accessibility                       | V8 coverage on; traces off         |
+| `npm run test:browser:stress`   | PDF stress, large-book performance, and viewer memory in both browsers                            | Coverage and traces off            |
+| `npm run test:browser:release`  | Complete Chromium/Firefox development matrix, including release and stress cases                  | Coverage and traces off by default |
+| `npm run test:offline`          | Production offline journeys in both browsers                                                      | Coverage and traces off            |
+| `npm run test:browser:check`    | Discovery only; verifies profile membership and every browser spec's inclusion in a required gate | Does not launch browsers           |
+
+For complete verification with each development-browser case executed once,
+run the checks in this order:
 
 ```sh
 npm run format:check
 npm run lint
 npm run typecheck
+npm run test:browser:check
 npm run test:coverage
-npm run test:browser
+npm run test:browser:coverage
 npm run coverage:merge
+node scripts/browser-tests.mjs --profile=release --project=firefox --grep-invert=@stress
+npm run test:browser:stress
 npm run build
 npm run test:offline
 ```
 
-Run `coverage:merge` immediately after the main browser suite. Later browser
-runs replace `test-results`, including the coverage inputs. Reports appear in
-`coverage/combined/`.
+The coverage profile runs all non-stress Chromium cases. The filtered release
+command adds the matching Firefox cases, and the stress profile runs the
+remaining cases in both browsers. For a single complete behavioral report,
+use `npm run test:browser:release`; coverage and production offline checks are
+still separate gates.
+
+Artifacts live under `test-results/behavior`, `coverage`, `stress`, `release`,
+and `offline`, respectively. `coverage:merge` reads only `test-results/coverage`
+and writes to `coverage/combined/`. Later behavior, stress, or offline runs
+preserve those coverage inputs. A focused coverage run replaces the coverage
+profile's inputs, so use the complete coverage command before merging a release
+report. Release and offline JSON reports retain the existing
+`test-results/results.json` location for evidence recording; other profiles
+keep `results.json` inside their own output directory.
 
 The coverage gate requires 90% line/function coverage and 80% branch coverage for
 critical manuscript, book, and persistence code, plus 80% overall line coverage.
@@ -114,7 +142,8 @@ Firefox runs the same behavioral checks but does not provide Playwright's V8
 coverage data. Worker rendering is verified through real PDF artifacts and
 browser journeys and is excluded from main-thread coverage. Chromium exercises
 native origin-quota failures; both browsers test injected transaction failures
-and capacity rejection. Large fixture tests allow up to five minutes.
+and capacity rejection. PDF stress tests allow up to five minutes; the release
+performance journeys allow up to fifteen minutes.
 
 For focused development:
 
@@ -124,9 +153,38 @@ npm run test:browser -- tests/browser/storage-restore.spec.ts
 npm run format
 ```
 
+In Windows PowerShell, use `npm.cmd` when forwarding flags. For example:
+
+```powershell
+npm.cmd run test:browser -- tests/browser/writing.spec.ts --project=chromium
+npm.cmd run test:browser -- tests/browser/writing.spec.ts --project=chromium --trace=on
+```
+
+The second command explicitly records a diagnostic trace. The wrapper forwards
+Playwright filters and trace options. Setting `BROWSER_COVERAGE=0` now disables
+collection even for the coverage profile. Stress and offline profiles always
+disable collection, and `@stress` tests never collect fixture coverage even in
+a release run with inherited coverage enabled.
+
+Vitest runs at most two test workers, and coverage processing is separately
+limited to two concurrent tasks to bound memory use on laptops. Test files
+retain their normal isolation. If memory is tight, use one worker. In Windows
+PowerShell, invoke `npm.cmd` so the npm PowerShell wrapper does not consume the
+Vitest flags:
+
+```powershell
+npm.cmd test -- --maxWorkers=1
+npm.cmd run test:coverage -- --maxWorkers=1 --coverage.processingConcurrency=1
+```
+
+On other platforms, use `npm` in place of `npm.cmd`.
+
 ### Release checks and evidence
 
-Release checks run in the main browser suite:
+Release checks are retained in `test:browser:release`. Journeys and accessibility
+cases use the `@release` tag, while large-fixture and memory measurements use
+`@stress`. These are native [Playwright tags](https://playwright.dev/docs/test-annotations#tag-tests);
+no test assertions, fixture sizes, or timeouts change between profiles.
 
 - `release-journey.spec.ts` takes every starting template through authoring
   features, both reading modes, progress, backup, JSON transfer to the other
@@ -139,8 +197,8 @@ Release checks run in the main browser suite:
   and viewer memory against recorded budgets. Measurements are attached to the
   Playwright report.
 
-Maintainers can refresh checked-in evidence immediately after a successful full
-browser suite:
+Maintainers can refresh checked-in evidence immediately after a successful
+`npm run test:browser:release` (the complete matrix, without filters):
 
 ```sh
 node scripts/record-evidence.mjs

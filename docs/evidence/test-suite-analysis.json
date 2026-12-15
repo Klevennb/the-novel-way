@@ -1,0 +1,156 @@
+{
+  "recordedAt": "2026-12-13T18:55:41.523Z",
+  "sourceBaseline": "1726b42",
+  "branch": "analysis/test-suite-memory",
+  "environment": {
+    "node": "v22.16.0",
+    "platform": "win32",
+    "availableParallelism": 8,
+    "totalGiB": 15.698562622070312,
+    "vitest": "5.1.2",
+    "playwright": "1.65.2"
+  },
+  "discovery": {
+    "unitTests": 420,
+    "unitFiles": 54,
+    "developmentBrowserCases": 485,
+    "developmentBrowserFiles": 66,
+    "chromiumCases": 244,
+    "firefoxCases": 241,
+    "productionOfflineCases": 42,
+    "productionOfflineFiles": 12
+  },
+  "sampling": {
+    "intervalMs": 250,
+    "processNames": [
+      "node",
+      "chrome",
+      "chrome-headless-shell",
+      "firefox"
+    ],
+    "method": "Sum working sets of matching processes absent from pre-run inventory. Approximate, not a process-tree memory budget; excludes existing processes, can miss peaks/other executables, include unrelated new processes, and count shared pages repeatedly."
+  },
+  "outOfMemoryReproduced": false,
+  "fullBrowserSuiteExecuted": false,
+  "measurements": [
+    {
+      "label": "unit-one-worker-final",
+      "arguments": [
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--maxWorkers=1"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 30.26,
+      "peakSampledWorkingSetMiB": 389.6,
+      "maxObservedProcesses": 4,
+      "samples": 112,
+      "freeBeforeGiB": 4.19,
+      "freeAfterGiB": 5.33,
+      "passedTests": 420
+    },
+    {
+      "label": "unit-two-workers-final",
+      "arguments": [
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--maxWorkers=2"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 17.1,
+      "peakSampledWorkingSetMiB": 869.7,
+      "maxObservedProcesses": 5,
+      "samples": 63,
+      "freeBeforeGiB": 5.29,
+      "freeAfterGiB": 5.26,
+      "passedTests": 420
+    },
+    {
+      "label": "unit-two-workers",
+      "arguments": [
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--maxWorkers=2"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 16.47,
+      "peakSampledWorkingSetMiB": 773.7,
+      "maxObservedProcesses": 5,
+      "samples": 61,
+      "freeBeforeGiB": 4.28,
+      "freeAfterGiB": 4.3,
+      "passedTests": 420
+    },
+    {
+      "label": "unit-coverage-one-worker",
+      "arguments": [
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--coverage",
+        "--maxWorkers=1",
+        "--coverage.processingConcurrency=1",
+        "--coverage.reportsDirectory=test-results/test-suite-analysis/unit-coverage"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 37.31,
+      "peakSampledWorkingSetMiB": 757.7,
+      "maxObservedProcesses": 4,
+      "samples": 137,
+      "freeBeforeGiB": 5.39,
+      "freeAfterGiB": 5.3,
+      "passedTests": 420
+    },
+    {
+      "label": "browser-pdf-off-elevated",
+      "arguments": [
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "tests/browser/print.spec.ts",
+        "--grep=one.local.PDF",
+        "--project=chromium",
+        "--workers=1",
+        "--reporter=line",
+        "--trace=off",
+        "--global-timeout=90000",
+        "--output=test-results/test-suite-analysis/artifacts-browser-off-elevated"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.89,
+      "peakSampledWorkingSetMiB": 694,
+      "maxObservedProcesses": 6,
+      "samples": 14,
+      "freeBeforeGiB": 5.14,
+      "freeAfterGiB": 5.03,
+      "passedTests": 1,
+      "browserCoverage": false,
+      "trace": "off",
+      "reusedExistingViteServer": true
+    },
+    {
+      "label": "browser-pdf-on-elevated",
+      "arguments": [
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "tests/browser/print.spec.ts",
+        "--grep=one.local.PDF",
+        "--project=chromium",
+        "--workers=1",
+        "--reporter=line",
+        "--trace=off",
+        "--global-timeout=90000",
+        "--output=test-results/test-suite-analysis/artifacts-browser-on-elevated"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 4.33,
+      "peakSampledWorkingSetMiB": 745.8,
+      "maxObservedProcesses": 6,
+      "samples": 16,
+      "freeBeforeGiB": 5.02,
+      "freeAfterGiB": 5.09,
+      "passedTests": 1,
+      "browserCoverage": true,
+      "trace": "off",
+      "reusedExistingViteServer": true
+    }
+  ]
+}
