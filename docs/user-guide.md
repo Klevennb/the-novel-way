@@ -1,5 +1,13 @@
 # Using The Novel Way
 
+Retained copies from an earlier replaced book appear separately under
+**Earlier books and legacy recovery** in the backup area. They remain in this
+browser but are excluded from the current book's restore-point list and new
+backup files. Review a legacy copy to restore it explicitly; the current saved
+book is preserved first. For records this app cannot read, download the legacy
+storage diagnostic and keep it for recovery with a compatible app. A diagnostic
+is not an importable full backup.
+
 [Back to the README](../README.md) · [Development guide](development.md) ·
 [Recovery checklist](recovery-checklist.md)
 

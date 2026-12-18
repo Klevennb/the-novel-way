@@ -44,7 +44,10 @@ export class WritingDatabase extends Dexie {
   /** Unvalidated print layout by book ID; see the print feature. */
   declare print: EntityTable<{ id: string; payload: unknown }, "id">;
   /** Unvalidated local library entries by entry ID; see the library feature. */
-  declare library: EntityTable<{ id: string; payload: unknown }, "id">;
+  declare library: EntityTable<
+    { id: string; payload: unknown; summary?: unknown },
+    "id"
+  >;
   /** Unvalidated entry or legacy ownership of retained records. */
   declare associations: EntityTable<{ id: string; payload: unknown }, "id">;
   constructor(name: string, options: WritingDatabaseOptions = {}) {
@@ -228,8 +231,8 @@ export class WritingDatabase extends Dexie {
     if (id === null) throw new Error("No active book is available.");
     await this.books.put({ id, payload });
   }
-  async readControl(): Promise<EditingControl> {
-    const row = await this.control.get("active");
+  async readControl(storageKey = "active"): Promise<EditingControl> {
+    const row = await this.control.get(storageKey);
     return row
       ? controlSchema.parse(row.payload)
       : { owner: null, generation: 0 };

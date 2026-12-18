@@ -25,10 +25,11 @@ import { publishWritingChange } from "./writing-signals";
 import {
   associate,
   dissociate,
-  ownerOf,
-  ensureSlot,
   registerSlot,
+  ownerOf,
 } from "./library-records";
+import { BookContext } from "./book-context";
+import { writeCatalogSummary } from "./catalog-summary";
 
 export const stageSchema = z.strictObject({
   snapshot: backupSnapshotSchema,
@@ -39,6 +40,7 @@ export const stageSchema = z.strictObject({
 export type BackupWritePoint =
   "after-safety" | "after-stage" | "before-switch" | "after-switch";
 export interface BackupOptions {
+  entryId?: string;
   /**
    * Test hook at each write point. Only "after-safety" lies between
    * transactions, so only there may it return a promise that is awaited.
@@ -48,17 +50,19 @@ export interface BackupOptions {
 
 export class BrowserBackupRepository implements BackupRepository {
   private readonly db: WritingDatabase;
+  private readonly context: BookContext;
   constructor(
     name = WRITING_DATABASE_NAME,
     private readonly options: BackupOptions = {},
   ) {
     this.db = new WritingDatabase(name);
+    this.context = new BookContext(this.db, options.entryId);
   }
-  private async retained() {
-    const records = (await this.db.recovery.toArray()).map((row) =>
+  private async retained(legacy = false) {
+    const records = (await this.context.rows("recovery", legacy)).map((row) =>
       recoveryRecordSchema.parse(row.payload),
     );
-    for (const row of await this.db.stages.toArray()) {
+    for (const row of await this.context.rows("stages", legacy)) {
       const stage = stageSchema.parse(row.payload);
       records.push(
         {
@@ -81,8 +85,25 @@ export class BrowserBackupRepository implements BackupRepository {
     return [...unique.values()];
   }
   async history() {
-    return this.db.transaction("r", this.db.recovery, this.db.stages, () =>
+    await this.context.prepare();
+    return this.db.transaction("r", this.db.tables, async () =>
       this.retained(),
+    );
+  }
+  /** Older replaced books remain available separately, never in this backup. */
+  async legacyHistory() {
+    await this.context.prepare();
+    return this.db.transaction("r", this.db.tables, async () =>
+      this.retained(true),
+    );
+  }
+  async legacyCandidates(): Promise<RestoreCandidate[]> {
+    await this.context.prepare();
+    return this.db.transaction("r", this.db.tables, async () =>
+      (await this.context.rows("stages", true)).map((row) => ({
+        id: row.id,
+        snapshot: stageSchema.parse(row.payload).snapshot,
+      })),
     );
   }
   /**
@@ -90,8 +111,9 @@ export class BrowserBackupRepository implements BackupRepository {
    * uses, read in one transaction so pictures match the books exactly.
    */
   async snapshot(): Promise<BackupSnapshot | null> {
+    await this.context.prepare();
     return this.db.transaction("r", this.db.tables, async () => {
-      const active = await this.db.readActive();
+      const active = await this.context.load();
       if (active === null) return null;
       const recovery = await this.retained();
       const books = backupSnapshotSchema.parse({ active, recovery });
@@ -106,11 +128,19 @@ export class BrowserBackupRepository implements BackupRepository {
       }
       // Unreadable reading state is not backed up; the reader shows that.
       const reading = openReadingState(
-        (await this.db.reading.get(books.active.book.id))?.payload,
+        (
+          await this.db.reading.get(
+            await this.presentationKey(books.active.book.id),
+          )
+        )?.payload,
       );
       // Likewise an unreadable print layout; the print page shows that.
       const print = openPrintLayout(
-        (await this.db.print.get(books.active.book.id))?.payload,
+        (
+          await this.db.print.get(
+            await this.presentationKey(books.active.book.id),
+          )
+        )?.payload,
       );
       return backupSnapshotSchema.parse({
         ...books,
@@ -156,6 +186,7 @@ export class BrowserBackupRepository implements BackupRepository {
     raw: BackupSnapshot,
     options: StageOptions = {},
   ): Promise<string> {
+    await this.context.prepare();
     const { assets: incoming = [], ...snapshot } =
       backupSnapshotSchema.parse(raw);
     // Hash checks are asynchronous, so they finish before any transaction.
@@ -166,7 +197,7 @@ export class BrowserBackupRepository implements BackupRepository {
       "rw",
       this.db.tables,
       async () => {
-        const raw = await this.db.readActive();
+        const raw = await this.context.load();
         // An import into an empty installation must not replace a book that
         // another tab created meanwhile, even an unreadable one.
         if (options.expected === null && raw !== null)
@@ -193,7 +224,7 @@ export class BrowserBackupRepository implements BackupRepository {
             reason: options.reason ?? "pre-restore",
           };
           await this.db.recovery.add({ id, payload });
-          await this.associateWithSlot("recovery", id, payload);
+          await this.associateWithEntry("recovery", id);
           const safety = await this.db.recovery.get(id);
           const verified = recoveryRecordSchema.parse(safety?.payload);
           const original = z
@@ -207,7 +238,7 @@ export class BrowserBackupRepository implements BackupRepository {
               "The safety copy could not be verified. The original book is preserved.",
             );
         }
-        return { saved, control: await this.db.readControl() };
+        return { saved, control: await this.context.control() };
       },
     );
     await this.options.fault?.("after-safety");
@@ -228,7 +259,7 @@ export class BrowserBackupRepository implements BackupRepository {
         createdAt: new Date().toISOString(),
       };
       await this.db.stages.add({ id, payload });
-      await this.associateWithSlot("stages", id, payload);
+      await this.associateWithEntry("stages", id);
       this.options.fault?.("after-stage");
     });
     return id;
@@ -237,98 +268,154 @@ export class BrowserBackupRepository implements BackupRepository {
     // Compare the same validated representation on both sides. Loading a
     // legacy book intentionally leaves its original stored bytes untouched.
     const canonical = savedWritingBookSchema.nullable();
-    const current = canonical.parse(await this.db.readActive());
+    const current = canonical.parse(await this.context.load());
     const baseline = canonical.parse(saved);
     if (
       JSON.stringify(current) !== JSON.stringify(baseline) ||
-      JSON.stringify(await this.db.readControl()) !== JSON.stringify(control)
+      JSON.stringify(await this.context.control()) !== JSON.stringify(control)
     )
       throw new Error(
         "The saved book or editing control changed. Preview the package again to preserve the latest writing before restoring.",
       );
   }
   async activate(id: string): Promise<void> {
-    await this.db.transaction("rw", this.db.tables, async () => {
-      const row = await this.db.stages.get(id);
-      if (!row)
-        throw new Error(
-          "The staged backup is unavailable. Choose the package again.",
+    await this.context.prepare();
+    const activatedEntry = await this.db.transaction(
+      "rw",
+      this.db.tables,
+      async () => {
+        const row = (await this.context.rows("stages")).find(
+          (row) => row.id === id,
         );
-      const stage = stageSchema.parse(row.payload);
-      await this.checkBaseline(stage.baseline, stage.control);
-      await this.requireStoredAssets(stage.snapshot);
-      const revision = (stage.baseline?.revision ?? -1) + 1;
-      const generation = stage.control.generation + 1;
-      if (!Number.isSafeInteger(revision) || !Number.isSafeInteger(generation))
-        throw new Error(
-          "Storage revision limit reached. Download a backup before continuing.",
-        );
-      for (const record of stage.snapshot.recovery) {
-        const existing = await this.db.recovery.get(record.id);
+        if (!row)
+          throw new Error(
+            "The staged backup is unavailable. Choose the package again.",
+          );
+        const stage = stageSchema.parse(row.payload);
+        await this.checkBaseline(stage.baseline, stage.control);
+        await this.requireStoredAssets(stage.snapshot);
+        const revision = (stage.baseline?.revision ?? -1) + 1;
+        const generation = stage.control.generation + 1;
         if (
-          existing &&
-          JSON.stringify(recoveryRecordSchema.parse(existing.payload)) !==
-            JSON.stringify(record)
+          !Number.isSafeInteger(revision) ||
+          !Number.isSafeInteger(generation)
         )
           throw new Error(
-            "Recovery identity collision. The original book and incoming package are preserved.",
+            "Storage revision limit reached. Download a backup before continuing.",
           );
-        // Equal existing records may retain an older exact schema.
-        if (!existing)
-          await this.db.recovery.add({ id: record.id, payload: record });
-      }
-      this.options.fault?.("before-switch");
-      await this.db.books.add({
-        id,
-        payload: { ...stage.snapshot.active, revision },
-      });
-      await this.db.heads.put({ id: "active", datasetId: id });
-      // Remembered reading follows the book it describes. Without any, the
-      // destination keeps what it already remembers for that book.
-      if (stage.snapshot.reading)
-        await this.db.reading.put({
-          id: stage.snapshot.active.book.id,
-          payload: stage.snapshot.reading,
+        const retained = await this.context.rows("recovery");
+        for (const record of stage.snapshot.recovery) {
+          const existing = retained.find(
+            (row) => recoveryRecordSchema.parse(row.payload).id === record.id,
+          );
+          if (
+            existing &&
+            JSON.stringify(recoveryRecordSchema.parse(existing.payload)) !==
+              JSON.stringify(record)
+          )
+            throw new Error(
+              "Recovery identity collision. The original book and incoming package are preserved.",
+            );
+          // Equal existing records may retain an older exact schema.
+          if (!existing) {
+            const recordId = (await this.db.recovery.get(record.id))
+              ? crypto.randomUUID()
+              : record.id;
+            await this.db.recovery.add({ id: recordId, payload: record });
+            await this.associateWithEntry("recovery", recordId);
+          }
+        }
+        this.options.fault?.("before-switch");
+        await this.db.books.add({
+          id,
+          payload: { ...stage.snapshot.active, revision },
         });
-      if (stage.snapshot.print)
-        await this.db.print.put({
-          id: stage.snapshot.active.book.id,
-          payload: stage.snapshot.print,
+        await this.db.heads.put({
+          id: await this.context.storageKey(),
+          datasetId: id,
         });
-      // Revoke every old writer, including this page; claiming is explicit on reopen.
-      await this.db.control.put({
-        id: "active",
-        payload: { owner: null, generation },
-      });
-      await this.db.stages.delete(id);
-      await dissociate(this.db.libraryTables, "stages", [id]);
-      // The slot's entry now holds the activated book. Records of any other
-      // portable book become explicit legacy records rather than its history.
-      await registerSlot(this.db.libraryTables, {
-        origin: "restored",
-        now: new Date().toISOString(),
-        newId: () => crypto.randomUUID(),
-      });
-      this.options.fault?.("after-switch");
-    });
-    publishWritingChange(this.db.name);
+        // Remembered reading follows the book it describes. Without any, the
+        // destination keeps what it already remembers for that book.
+        if (stage.snapshot.reading)
+          await this.db.reading.put({
+            id: await this.presentationKey(stage.snapshot.active.book.id),
+            payload: stage.snapshot.reading,
+          });
+        if (stage.snapshot.print)
+          await this.db.print.put({
+            id: await this.presentationKey(stage.snapshot.active.book.id),
+            payload: stage.snapshot.print,
+          });
+        // Revoke every old writer, including this page; claiming is explicit on reopen.
+        await this.db.control.put({
+          id: await this.context.storageKey(),
+          payload: { owner: null, generation },
+        });
+        await this.db.stages.delete(id);
+        await dissociate(this.db.libraryTables, "stages", [id]);
+        // The slot's entry now holds the activated book. Records of any other
+        // portable book become explicit legacy records rather than its history.
+        const entry =
+          (await this.context.entry()) ??
+          (await registerSlot(this.db.libraryTables, {
+            origin: "restored",
+            now: new Date().toISOString(),
+            newId: () => crypto.randomUUID(),
+          }));
+        if (!entry)
+          throw new Error(
+            "The restored book could not be registered. Nothing was changed.",
+          );
+        const currentEntry = {
+          ...entry,
+          bookId: stage.snapshot.active.book.id,
+        };
+        await associate(this.db.libraryTables, "books", id, {
+          kind: "entry",
+          entryId: entry.id,
+        });
+        for (const store of ["books", "recovery"] as const) {
+          for (const row of await this.context.rows(store)) {
+            await associate(
+              this.db.libraryTables,
+              store,
+              row.id,
+              ownerOf(store, row.payload, currentEntry),
+            );
+          }
+        }
+        await writeCatalogSummary(
+          this.db,
+          currentEntry,
+          { ...stage.snapshot.active, revision },
+          new Date().toISOString(),
+        );
+        this.options.fault?.("after-switch");
+        return currentEntry;
+      },
+    );
+    this.context.bind(activatedEntry);
+    publishWritingChange(this.db.name, this.context.entryId);
   }
-  private async associateWithSlot(
+  private async associateWithEntry(
     store: "recovery" | "stages",
     id: string,
-    payload: unknown,
   ): Promise<void> {
     const tables = this.db.libraryTables;
-    const entry = await ensureSlot(tables, {
-      origin: "migrated",
-      now: new Date().toISOString(),
-      newId: () => crypto.randomUUID(),
-    });
-    await associate(tables, store, id, ownerOf(store, payload, entry));
+    const entry = await this.context.entry();
+    await associate(
+      tables,
+      store,
+      id,
+      entry
+        ? { kind: "entry", entryId: entry.id }
+        : { kind: "legacy", reason: "no-current-book" },
+    );
   }
   async candidates(): Promise<RestoreCandidate[]> {
-    return this.db.transaction("r", this.db.stages, async () =>
-      (await this.db.stages.toArray()).map((row) => ({
+    await this.context.prepare();
+    return this.db.transaction("r", this.db.tables, async () =>
+      (await this.context.rows("stages")).map((row) => ({
         id: row.id,
         snapshot: stageSchema.parse(row.payload).snapshot,
       })),
@@ -336,5 +423,9 @@ export class BrowserBackupRepository implements BackupRepository {
   }
   close(): void {
     this.db.close();
+  }
+  private async presentationKey(bookId: string): Promise<string> {
+    const entry = await this.context.entry();
+    return entry && entry.storageKey !== "active" ? entry.id : bookId;
   }
 }

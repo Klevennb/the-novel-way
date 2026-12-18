@@ -32,7 +32,7 @@ import { BrowserRestorePoints } from "../platform/browser/restore-point-store";
 import { BrowserStorageMaintenance } from "../platform/browser/storage-maintenance";
 import { BrowserStorageDurability } from "../platform/browser/storage-durability";
 import { downloadStorageDiagnostic } from "../platform/browser/storage-diagnostic";
-import { browserBackupRequestLog } from "../platform/browser/backup-request-log";
+import { createBrowserBackupRequestLog } from "../platform/browser/backup-request-log";
 import {
   purgeExpiredTrash,
   recoverChapterFromPoint,
@@ -55,7 +55,10 @@ const offlineRoot = document.querySelector<HTMLElement>("#offline");
 if (offlineRoot && import.meta.env.PROD) mountOffline(offlineRoot);
 
 const root = mountRequired("#app");
-const repository = new BrowserWritingRepository();
+const entryId = new URLSearchParams(location.search).get("entry") ?? undefined;
+const repository = new BrowserWritingRepository(undefined, undefined, entryId);
+const replacementDraftKey = () =>
+  `${REPLACEMENT_DRAFT_KEY}:entry:${encodeURIComponent(repository.context.entryId ?? "unassigned")}`;
 const ports = {
   id: () => crypto.randomUUID(),
   now: () => new Date().toISOString(),
@@ -68,7 +71,10 @@ let currentView: WritingView | undefined;
 async function openWorkspace(root: HTMLElement): Promise<void> {
   cleanup();
   const workspace = await EditingWorkspace.open(repository, ports);
-  const pictures = new BrowserPictureLibrary();
+  const pictures = new BrowserPictureLibrary(
+    undefined,
+    repository.context.entryId,
+  );
   const view = mountWritingView(
     root,
     workspace,
@@ -80,9 +86,13 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
   );
   currentWorkspace = workspace;
   currentView = view;
-  const unwatch = watchWritingChanges(WRITING_DATABASE_NAME, () => {
-    void workspace.refresh();
-  });
+  const unwatch = watchWritingChanges(
+    WRITING_DATABASE_NAME,
+    () => {
+      void workspace.refresh();
+    },
+    repository.context,
+  );
   const unprotect = protectWritingLifecycle(workspace, view);
   // Checkpoint after saves commit; opening also expires old points.
   let lastStatus = workspace.session.status;
@@ -218,9 +228,9 @@ function mountRequired(selector: string): HTMLElement {
   if (!found) throw new Error(`Mount is missing: ${selector}`);
   return found;
 }
-const restorePoints = new BrowserRestorePoints();
+const restorePoints = new BrowserRestorePoints(undefined, { entryId });
 // Lists every retained copy, including those held by interrupted restores.
-const backupRepository = new BrowserBackupRepository();
+const backupRepository = new BrowserBackupRepository(undefined, { entryId });
 const workflows: RestoreWorkflowPorts = {
   workspace: () => currentWorkspace,
   hasUnsafeWork: () => currentView?.hasUnsafeWork() ?? false,
@@ -229,8 +239,13 @@ const workflows: RestoreWorkflowPorts = {
 };
 const backup = mountBackupView(mountRequired("#backup"), {
   repository: backupRepository,
+  legacy: {
+    history: () => backupRepository.legacyHistory(),
+    candidates: () => backupRepository.legacyCandidates(),
+    diagnostic: () => downloadStorageDiagnostic(),
+  },
   reminder: {
-    log: browserBackupRequestLog,
+    log: createBrowserBackupRequestLog(repository.context),
     now: ports.now,
     saved: async () => {
       const opened = openWritingBook(await repository.load());
@@ -245,7 +260,7 @@ const backup = mountBackupView(mountRequired("#backup"), {
   restored: reopen,
 });
 const replacement = mountReplacementView(mountRequired("#replacement"), {
-  repository: new BrowserBackupRepository(),
+  repository: new BrowserBackupRepository(undefined, { entryId }),
   download: downloadBackup,
   prepare: prepareBackup,
   replace: guardedReplacement(
@@ -254,15 +269,23 @@ const replacement = mountReplacementView(mountRequired("#replacement"), {
   restored: reopen,
   today,
   draft: {
-    load: () => loadOnboardingDraft(REPLACEMENT_DRAFT_KEY),
-    save: (draft) => saveOnboardingDraft(draft, REPLACEMENT_DRAFT_KEY),
-    clear: () => clearOnboardingDraft(REPLACEMENT_DRAFT_KEY),
+    load: () =>
+      loadOnboardingDraft(replacementDraftKey()) ??
+      (repository.context.usesLegacySlot
+        ? loadOnboardingDraft(REPLACEMENT_DRAFT_KEY)
+        : undefined),
+    save: (draft) => saveOnboardingDraft(draft, replacementDraftKey()),
+    clear: () => {
+      clearOnboardingDraft(replacementDraftKey());
+      if (repository.context.usesLegacySlot)
+        clearOnboardingDraft(REPLACEMENT_DRAFT_KEY);
+    },
   },
   newBook: (input) => createStartingBook(input, timeZone(), ports),
   transferred: (summary) => transfer.showImported(summary),
 });
 const transfer = mountTransferView(mountRequired("#transfer"), {
-  repository: new BrowserBackupRepository(),
+  repository: new BrowserBackupRepository(undefined, { entryId }),
   download: downloadTransfer,
   prepare: prepareBackup,
   now: ports.now,

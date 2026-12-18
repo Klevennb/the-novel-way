@@ -99,18 +99,22 @@ test("restore stages without replacement, retains the previous book and fences o
     await session.flush();
     const fenced = session.state.status;
     const active = await writer.load();
+    const legacyHistory = await reopened.legacyHistory();
     reopened.close();
     await writer.destroy();
     return {
       unchanged,
       candidates: candidates.length,
       title: restored?.active.book.title,
-      retained: restored?.recovery.some((item) =>
+      retained: legacyHistory.some((item) =>
         item.saved.book.chapter?.document.blocks.some(
           (block) =>
             "runs" in block &&
             block.runs.some((run) => run.text === "Original chapter"),
         ),
+      ),
+      ownHistoryExcludesReplacedBook: !restored?.recovery.some(
+        (item) => item.saved.book.id === original.book.id,
       ),
       fenced,
       active,
@@ -121,6 +125,7 @@ test("restore stages without replacement, retains the previous book and fences o
     candidates: 1,
     title: "Restored book",
     retained: true,
+    ownHistoryExcludesReplacedBook: true,
     fenced: "failed",
   });
 });

@@ -12,10 +12,10 @@ function openChannel(database: string): BroadcastChannel | undefined {
   }
 }
 
-export function publishWritingChange(database: string): void {
+export function publishWritingChange(database: string, entryId?: string): void {
   const channel = openChannel(database);
   try {
-    channel?.postMessage("changed");
+    channel?.postMessage({ entryId });
   } catch {
     console.warn(
       "Writing notification failed; authoritative polling remains active.",
@@ -28,9 +28,20 @@ export function publishWritingChange(database: string): void {
 export function watchWritingChanges(
   database: string,
   refresh: () => void,
+  selection?: { readonly entryId?: string },
 ): () => void {
   const channel = openChannel(database);
-  channel?.addEventListener("message", refresh);
+  channel?.addEventListener("message", (event: MessageEvent<unknown>) => {
+    const value = event.data;
+    if (
+      !selection?.entryId ||
+      typeof value !== "object" ||
+      value === null ||
+      !("entryId" in value) ||
+      value.entryId === selection.entryId
+    )
+      refresh();
+  });
   window.addEventListener("focus", refresh);
   document.addEventListener("visibilitychange", refresh);
   // Notifications can be missed, including when a background tab is suspended.

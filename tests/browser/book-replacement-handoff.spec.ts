@@ -126,7 +126,7 @@ async function runHandoff(scenario: Scenario) {
     activeTitle: final?.active.book.title,
     activeChapters: final ? book.orderedChapters(final.active.book).length : 0,
     activeHistory: final?.active.book.activity.length,
-    retainedPrior: final?.recovery.some(
+    retainedPrior: (await reader.legacyHistory()).some(
       (record) =>
         record.saved.book.title === "My book" &&
         book.chapterText(record.saved.book) === afterFailure.text,

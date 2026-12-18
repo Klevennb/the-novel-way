@@ -125,61 +125,64 @@ async function fixedPagesMemory(page: Page, browserName: string) {
 }
 
 for (const [name, build] of Object.entries(FIXTURES)) {
-  test(`${name} book: startup, typing during pagination, memory and backup size`, async ({
-    page,
-    browserName,
-  }, testInfo) => {
-    test.setTimeout(900_000);
-    const fixture = build();
-    await seedLargeBook(page, fixture);
-    const startupMs = await timeOpen(page, () => page.goto("/writing.html"));
-    const reopenMs = await timeOpen(page, () => page.reload());
-    const readerStarted = Date.now();
-    await page.goto("/reader.html");
-    await expect(page.locator("#reader-chapter-title")).toHaveText("Chapter 1");
-    const readerOpenMs = Date.now() - readerStarted;
+  test(
+    `${name} book: startup, typing during pagination, memory and backup size`,
+    { tag: "@stress" },
+    async ({ page, browserName }, testInfo) => {
+      test.setTimeout(900_000);
+      const fixture = build();
+      await seedLargeBook(page, fixture);
+      const startupMs = await timeOpen(page, () => page.goto("/writing.html"));
+      const reopenMs = await timeOpen(page, () => page.reload());
+      const readerStarted = Date.now();
+      await page.goto("/reader.html");
+      await expect(page.locator("#reader-chapter-title")).toHaveText(
+        "Chapter 1",
+      );
+      const readerOpenMs = Date.now() - readerStarted;
 
-    await page.goto("/writing.html");
-    await takeControlIfNeeded(page);
-    await expect(prose(page)).toBeEditable();
-    const print = await page.context().newPage();
-    const typing = await typingDuringPagination(page, print);
-    await print.close();
-    const backup = await downloadFullBackup(page);
-    const transfer = await exportTransfer(page);
-    const memory = await fixedPagesMemory(page, browserName);
+      await page.goto("/writing.html");
+      await takeControlIfNeeded(page);
+      await expect(prose(page)).toBeEditable();
+      const print = await page.context().newPage();
+      const typing = await typingDuringPagination(page, print);
+      await print.close();
+      const backup = await downloadFullBackup(page);
+      const transfer = await exportTransfer(page);
+      const memory = await fixedPagesMemory(page, browserName);
 
-    const measurements = {
-      browser: browserName,
-      fixture: name,
-      chapters: fixture.saved.book.remainingChapters.length + 1,
-      pictures: fixture.pictures.length,
-      pictureBytes: fixture.pictureBytes,
-      startupMs,
-      reopenMs,
-      readerOpenMs,
-      typing,
-      backupBytes: backup.buffer.byteLength,
-      transferBytes: transfer.buffer.byteLength,
-      heapBytes: memory,
-    };
-    await testInfo.attach(`release-measurements-${browserName}-${name}`, {
-      body: JSON.stringify(measurements, null, 2),
-      contentType: "application/json",
-    });
-    console.log(JSON.stringify(measurements));
-    expect(startupMs).toBeLessThan(BUDGET.openMs);
-    expect(reopenMs).toBeLessThan(BUDGET.openMs);
-    expect(typing.keys).toBeGreaterThan(100);
-    expect(typing.p95).toBeLessThan(BUDGET.typingP95Ms);
-    expect(typing.pages).toBeGreaterThan(0);
-    // Full backups hold every picture file; transfers hold none.
-    expect(backup.buffer.byteLength).toBeGreaterThan(fixture.pictureBytes);
-    expect(transfer.buffer.byteLength).toBeLessThan(
-      backup.buffer.byteLength + JSON.stringify(fixture.saved).length,
-    );
-    // Leaving fixed pages releases the viewer's document memory.
-    if (memory.open !== null && memory.after !== null)
-      expect(memory.after).toBeLessThan(memory.open);
-  });
+      const measurements = {
+        browser: browserName,
+        fixture: name,
+        chapters: fixture.saved.book.remainingChapters.length + 1,
+        pictures: fixture.pictures.length,
+        pictureBytes: fixture.pictureBytes,
+        startupMs,
+        reopenMs,
+        readerOpenMs,
+        typing,
+        backupBytes: backup.buffer.byteLength,
+        transferBytes: transfer.buffer.byteLength,
+        heapBytes: memory,
+      };
+      await testInfo.attach(`release-measurements-${browserName}-${name}`, {
+        body: JSON.stringify(measurements, null, 2),
+        contentType: "application/json",
+      });
+      console.log(JSON.stringify(measurements));
+      expect(startupMs).toBeLessThan(BUDGET.openMs);
+      expect(reopenMs).toBeLessThan(BUDGET.openMs);
+      expect(typing.keys).toBeGreaterThan(100);
+      expect(typing.p95).toBeLessThan(BUDGET.typingP95Ms);
+      expect(typing.pages).toBeGreaterThan(0);
+      // Full backups hold every picture file; transfers hold none.
+      expect(backup.buffer.byteLength).toBeGreaterThan(fixture.pictureBytes);
+      expect(transfer.buffer.byteLength).toBeLessThan(
+        backup.buffer.byteLength + JSON.stringify(fixture.saved).length,
+      );
+      // Leaving fixed pages releases the viewer's document memory.
+      if (memory.open !== null && memory.after !== null)
+        expect(memory.after).toBeLessThan(memory.open);
+    },
+  );
 }

@@ -1,0 +1,34 @@
+{
+  "recordedAt": "2026-12-15T02:06:45.359Z",
+  "sourceBaseline": "29926e937c7be15cb80432323645f22dcbc2bd09",
+  "branch": "analysis/test-suite-memory",
+  "requiredCasesPerRun": 8,
+  "passedExecutions": 24,
+  "timings": [
+    {
+      "round": 1,
+      "exitCode": 0,
+      "seconds": 45.8
+    },
+    {
+      "round": 2,
+      "exitCode": 0,
+      "seconds": 42.65
+    },
+    {
+      "round": 3,
+      "exitCode": 0,
+      "seconds": 42.4
+    }
+  ],
+  "medianSeconds": 42.65,
+  "incompleteSelectionRejected": true,
+  "staleReportRemovedOnFailedDiscovery": true,
+  "workers": 1,
+  "maxFailures": 1,
+  "globalTimeoutMs": 120000,
+  "discoveryTimeoutMs": 30000,
+  "browserCoverageArtifacts": 0,
+  "traceArtifacts": 0,
+  "originalReleaseCases": 485
+}

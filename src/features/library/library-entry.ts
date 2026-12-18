@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CatalogSummary } from "./catalog-summary";
 
 /**
  * Library entries are local catalog records. Each has a stable local
@@ -113,6 +114,7 @@ export interface LibraryListing {
 export interface BookLibrary {
   entries(): Promise<LibraryListing>;
   find(entryId: string): Promise<LibraryLookup>;
+  summary(entryId: string): Promise<CatalogSummary | null>;
 }
 
 /** Validate stored entry rows independently of one another. */

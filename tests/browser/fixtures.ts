@@ -6,7 +6,9 @@ export const test = base.extend<{ browserCoverage: void }>({
   browserCoverage: [
     async ({ page, browserName }, use, testInfo) => {
       const enabled =
-        browserName === "chromium" && process.env.BROWSER_COVERAGE === "1";
+        browserName === "chromium" &&
+        process.env.BROWSER_COVERAGE === "1" &&
+        !testInfo.tags.includes("@stress");
       if (enabled)
         await page.coverage.startJSCoverage({ resetOnNavigation: false });
       await use();

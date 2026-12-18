@@ -1,6 +1,7 @@
 import type { AssetMetadata, PictureLibrary } from "../../features/media";
 import { preparePicture } from "./picture-processing";
 import { WritingDatabase, WRITING_DATABASE_NAME } from "./writing-database";
+import { BookContext } from "./book-context";
 
 type Shown = { url: string; width: number; height: number };
 
@@ -11,10 +12,12 @@ type Shown = { url: string; width: number; height: number };
  */
 export class BrowserPictureLibrary implements PictureLibrary {
   private readonly db: WritingDatabase;
+  private readonly context: BookContext;
   private readonly shown = new Map<string, Promise<Shown | undefined>>();
   private readonly urls = new Set<string>();
-  constructor(name = WRITING_DATABASE_NAME) {
+  constructor(name = WRITING_DATABASE_NAME, entryId?: string) {
     this.db = new WritingDatabase(name);
+    this.context = new BookContext(this.db, entryId);
   }
 
   async add(file: Blob, name: string): Promise<AssetMetadata> {
@@ -24,9 +27,10 @@ export class BrowserPictureLibrary implements PictureLibrary {
       crypto.randomUUID(),
       new Date().toISOString(),
     );
-    await this.db.transaction("rw", this.db.assets, () =>
-      this.db.addAssets([asset]),
-    );
+    await this.db.transaction("rw", this.db.tables, async () => {
+      await this.context.entry();
+      await this.db.addAssets([asset]);
+    });
     return asset.metadata;
   }
 

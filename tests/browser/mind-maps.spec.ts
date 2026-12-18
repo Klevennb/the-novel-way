@@ -17,8 +17,15 @@ async function createBook(page: Page, text = "Three chapter words") {
 }
 async function openMaps(page: Page) {
   const summary = maps(page).getByText("Mind maps", { exact: true });
-  await summary.focus();
-  await page.keyboard.press("Enter");
+  const details = summary.locator("..");
+  // Reload and view updates can restore or replace the disclosure.
+  await expect
+    .poll(async () => {
+      if ((await details.getAttribute("open")) === null)
+        await summary.press("Enter");
+      return details.getAttribute("open");
+    })
+    .not.toBeNull();
 }
 async function createMap(page: Page, name: string, topic = "") {
   await maps(page).getByLabel("New map name").fill(name);

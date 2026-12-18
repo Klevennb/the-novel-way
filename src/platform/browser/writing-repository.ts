@@ -17,6 +17,8 @@ import {
 } from "./writing-database";
 import { publishWritingChange } from "./writing-signals";
 import { registerSlot } from "./library-records";
+import { BookContext } from "./book-context";
+import { writeCatalogSummary } from "./catalog-summary";
 export {
   WRITING_DATABASE_NAME,
   WRITING_DATABASE_VERSION,
@@ -26,17 +28,21 @@ export {
 // This database is separate from disposable phase-0 experiment databases.
 export class BrowserWritingRepository implements ControlledWritingRepository {
   private readonly db: WritingDatabase;
+  readonly context: BookContext;
   readonly ownerId = crypto.randomUUID();
   private generation?: number;
   constructor(
     name = WRITING_DATABASE_NAME,
     private readonly afterWrite?: () => void,
+    entryId?: string,
   ) {
     this.db = new WritingDatabase(name);
+    this.context = new BookContext(this.db, entryId);
   }
   async load(): Promise<unknown> {
-    return this.db.transaction("r", this.db.heads, this.db.books, () =>
-      this.db.readActive(),
+    await this.context.prepare();
+    return this.db.transaction("r", this.db.tables, async () =>
+      this.context.load(),
     );
   }
   async create(book: WritingBook): Promise<SavedWritingBook> {
@@ -44,6 +50,10 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
     if (!isNewWritingBook(saved.book))
       throw new Error("A new book must start with an empty chapter.");
     const result = await this.db.transaction("rw", this.db.tables, async () => {
+      if (await this.context.entry())
+        throw new Error(
+          "A book already exists. Reopen it to continue writing.",
+        );
       if (await this.db.activeId())
         throw new Error(
           "A book already exists. Reopen it to continue writing.",
@@ -56,16 +66,23 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
       });
       // The new book becomes the library entry for the legacy slot in the
       // same transaction, so no book exists without its entry.
-      await registerSlot(this.db.libraryTables, {
+      const entry = await registerSlot(this.db.libraryTables, {
         origin: "created",
         now: new Date().toISOString(),
         newId: () => crypto.randomUUID(),
       });
+      if (entry)
+        await writeCatalogSummary(
+          this.db,
+          entry,
+          saved,
+          new Date().toISOString(),
+        );
       this.afterWrite?.();
       return saved;
     });
     this.generation = 1;
-    publishWritingChange(this.db.name);
+    publishWritingChange(this.db.name, this.context.entryId);
     return result;
   }
   async save(
@@ -76,8 +93,8 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
     const candidate = incoming.book;
     const generation = this.generation;
     const result = await this.db.transaction("rw", this.db.tables, async () => {
-      const current = this.validate(await this.load());
-      const control = await this.db.readControl();
+      const current = this.validate(await this.context.load());
+      const control = await this.context.control();
       if (control.owner !== this.ownerId || control.generation !== generation)
         throw new WritingConflictError("ownership", current);
       if (JSON.stringify(current.book) === JSON.stringify(candidate))
@@ -102,24 +119,37 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         throw new Error(
           "A picture file is missing from this browser's storage, so the change was not saved. Your draft is preserved; download a recovery copy and add the picture again.",
         );
-      await this.db.writeActive(incoming);
+      const head = await this.db.heads.get(await this.context.storageKey());
+      const entry = await this.context.entry();
+      if (!head || !entry)
+        throw new Error(
+          "The selected book is missing. Your draft is preserved.",
+        );
+      await this.db.books.put({ id: head.datasetId, payload: incoming });
+      await writeCatalogSummary(
+        this.db,
+        entry,
+        incoming,
+        new Date().toISOString(),
+      );
       this.afterWrite?.();
       return incoming;
     });
-    publishWritingChange(this.db.name);
+    publishWritingChange(this.db.name, this.context.entryId);
     return result;
   }
   async inspect(): Promise<WritingObservation> {
+    await this.context.prepare();
     return this.db.transaction("r", this.db.tables, async () => ({
-      raw: await this.load(),
-      control: await this.db.readControl(),
+      raw: await this.context.load(),
+      control: await this.context.control(),
     }));
   }
   async claim(expected: ControlExpectation): Promise<WritingObservation> {
     const baseline = expectationSchema.parse(expected);
     const result = await this.db.transaction("rw", this.db.tables, async () => {
-      const saved = this.validate(await this.load());
-      const current = await this.db.readControl();
+      const saved = this.validate(await this.context.load());
+      const current = await this.context.control();
       if (saved.revision !== baseline.revision)
         throw new WritingConflictError("revision", saved);
       if (
@@ -135,25 +165,28 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         owner: this.ownerId,
         generation: current.generation + 1,
       };
-      await this.db.control.put({ id: "active", payload: control });
+      await this.db.control.put({
+        id: await this.context.storageKey(),
+        payload: control,
+      });
       return { raw: saved, control };
     });
     this.generation = result.control.generation;
-    publishWritingChange(this.db.name);
+    publishWritingChange(this.db.name, this.context.entryId);
     return result;
   }
   async release(): Promise<void> {
     const generation = this.generation;
-    await this.db.transaction("rw", this.db.control, async () => {
-      const control = await this.db.readControl();
+    await this.db.transaction("rw", this.db.tables, async () => {
+      const control = await this.context.control();
       if (control.owner === this.ownerId && control.generation === generation)
         await this.db.control.put({
-          id: "active",
+          id: await this.context.storageKey(),
           payload: { ...control, owner: null },
         });
     });
     this.generation = undefined;
-    publishWritingChange(this.db.name);
+    publishWritingChange(this.db.name, this.context.entryId);
   }
   private validate(raw: unknown): SavedWritingBook {
     const parsed = savedWritingBookSchema.safeParse(raw);

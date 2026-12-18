@@ -160,103 +160,105 @@ async function importTransfer(target: Page, file: ChosenFile) {
 }
 
 for (const template of TEMPLATES) {
-  test(`release journey from the ${template.label} survives backup, transfer and replacement across browsers`, async ({
-    page,
-    playwright,
-    browserName,
-  }) => {
-    test.setTimeout(600_000);
-    await startFromTemplate(page, template.label);
-    await expect(
-      page.getByLabel("Current chapter").locator("option"),
-    ).toHaveCount(template.chapters);
-    await writeFormattedProse(page);
-    await addNotes(page);
-    await addPictureWithNote(page);
-    await setWritingPreferences(page);
-    await organizeChapters(page);
-    await reviseGoal(page);
-    await brainstorm(page);
-    await expect(page.getByRole("status")).toHaveText("Saved");
-    const source = await storedBook(page);
-    const sourceAssets = await storedAssets(page);
-    expect(source.book.trash).toHaveLength(1);
-    expect(source.book.ideaBoard.cards).toHaveLength(2);
-    expect(source.book.mindMaps.maps).toHaveLength(1);
-
-    const backup = await downloadFullBackup(page);
-    const json = await exportTransfer(page);
-    expect(json.buffer.toString("utf8")).not.toMatch(/data:image|base64|blob:/);
-
-    await expectReaderPrivate(page);
-    const fixed = await expectFixedPagesConsistent(page, source);
-    await expectProgressPages(page, fixed.pages);
-
-    // Exporting and reading never change the source book or its pictures.
-    expect(await storedBook(page)).toEqual(source);
-    expect(await storedAssets(page)).toEqual(sourceAssets);
-
-    await inOtherBrowser({ playwright, browserName }, async (target) => {
-      await restoreBackup(target, backup);
-      await target
-        .getByLabel("Current chapter")
-        .selectOption({ label: "Chapter 1" });
-      await expectPicturesLoaded(target, 1);
-      expect((await storedBook(target)).book).toEqual(source.book);
-      expect(await storedAssets(target)).toEqual(sourceAssets);
-    });
-    await inOtherBrowser({ playwright, browserName }, async (target) => {
-      await importTransfer(target, json);
-      const imported = await storedBook(target);
-      expect(withoutPictureFiles(imported.book)).toEqual(
-        withoutPictureFiles(source.book),
-      );
-      expect(imported.book.activity).toEqual(source.book.activity);
-      expect(await storedAssets(target)).toEqual([]);
-      // Imported passage and picture note anchors still resolve.
-      // Playwright's Firefox crashes on getByLabel(...).locator("option") here;
-      // the role query reads the same options (see docs/reviews/ticket-28.md).
-      const notes = target.getByRole("combobox", {
-        name: "Chapter notes",
-        exact: true,
-      });
-      await target
-        .getByLabel("Current chapter")
-        .selectOption({ label: "Chapter 1" });
-      const options = await notes.locator("option").allTextContents();
-      expect(options).toContain("Untitled note — passage");
-      expect(options).toContain("Untitled note — picture");
-      expect(options.filter((text) => text.includes("detached"))).toEqual([]);
-      await notes.selectOption({ label: "Untitled note — passage" });
+  test(
+    `release journey from the ${template.label} survives backup, transfer and replacement across browsers`,
+    { tag: "@release" },
+    async ({ page, playwright, browserName }) => {
+      test.setTimeout(600_000);
+      await startFromTemplate(page, template.label);
       await expect(
-        target
-          .getByRole("region", { name: "Note attachment" })
-          .locator("blockquote"),
-      ).toHaveText("roofs");
-      await expect(target.locator("figure .picture-omitted")).toContainText(
-        "not included in the book transfer",
-      );
-    });
+        page.getByLabel("Current chapter").locator("option"),
+      ).toHaveCount(template.chapters);
+      await writeFormattedProse(page);
+      await addNotes(page);
+      await addPictureWithNote(page);
+      await setWritingPreferences(page);
+      await organizeChapters(page);
+      await reviseGoal(page);
+      await brainstorm(page);
+      await expect(page.getByRole("status")).toHaveText("Saved");
+      const source = await storedBook(page);
+      const sourceAssets = await storedAssets(page);
+      expect(source.book.trash).toHaveLength(1);
+      expect(source.book.ideaBoard.cards).toHaveLength(2);
+      expect(source.book.mindMaps.maps).toHaveLength(1);
 
-    // Verified replacement keeps the release book recoverable.
-    await page.goto("/writing.html");
-    await takeControlIfNeeded(page);
-    await checkFullBackup(page);
-    const region = replacement(page);
-    await expect(region.getByText(/Backup checked/)).toBeVisible();
-    await region
-      .getByLabel("New book title", { exact: true })
-      .fill("Next book");
-    await region.getByRole("button", { name: "Review new book" }).click();
-    await page
-      .getByRole("dialog", { name: "Start the new book?" })
-      .getByRole("button", { name: "Start new book" })
-      .click();
-    await expect(page.locator("#book-title")).toHaveValue("Next book");
-    await expect(
-      page
-        .getByRole("button", { name: /^Restore whole book: Release book/ })
-        .first(),
-    ).toBeVisible();
-  });
+      const backup = await downloadFullBackup(page);
+      const json = await exportTransfer(page);
+      expect(json.buffer.toString("utf8")).not.toMatch(
+        /data:image|base64|blob:/,
+      );
+
+      await expectReaderPrivate(page);
+      const fixed = await expectFixedPagesConsistent(page, source);
+      await expectProgressPages(page, fixed.pages);
+
+      // Exporting and reading never change the source book or its pictures.
+      expect(await storedBook(page)).toEqual(source);
+      expect(await storedAssets(page)).toEqual(sourceAssets);
+
+      await inOtherBrowser({ playwright, browserName }, async (target) => {
+        await restoreBackup(target, backup);
+        await target
+          .getByLabel("Current chapter")
+          .selectOption({ label: "Chapter 1" });
+        await expectPicturesLoaded(target, 1);
+        expect((await storedBook(target)).book).toEqual(source.book);
+        expect(await storedAssets(target)).toEqual(sourceAssets);
+      });
+      await inOtherBrowser({ playwright, browserName }, async (target) => {
+        await importTransfer(target, json);
+        const imported = await storedBook(target);
+        expect(withoutPictureFiles(imported.book)).toEqual(
+          withoutPictureFiles(source.book),
+        );
+        expect(imported.book.activity).toEqual(source.book.activity);
+        expect(await storedAssets(target)).toEqual([]);
+        // Imported passage and picture note anchors still resolve.
+        // Playwright's Firefox crashes on getByLabel(...).locator("option") here;
+        // the role query reads the same options (see docs/reviews/ticket-28.md).
+        const notes = target.getByRole("combobox", {
+          name: "Chapter notes",
+          exact: true,
+        });
+        await target
+          .getByLabel("Current chapter")
+          .selectOption({ label: "Chapter 1" });
+        const options = await notes.locator("option").allTextContents();
+        expect(options).toContain("Untitled note — passage");
+        expect(options).toContain("Untitled note — picture");
+        expect(options.filter((text) => text.includes("detached"))).toEqual([]);
+        await notes.selectOption({ label: "Untitled note — passage" });
+        await expect(
+          target
+            .getByRole("region", { name: "Note attachment" })
+            .locator("blockquote"),
+        ).toHaveText("roofs");
+        await expect(target.locator("figure .picture-omitted")).toContainText(
+          "not included in the book transfer",
+        );
+      });
+
+      // Verified replacement keeps the release book recoverable.
+      await page.goto("/writing.html");
+      await takeControlIfNeeded(page);
+      await checkFullBackup(page);
+      const region = replacement(page);
+      await expect(region.getByText(/Backup checked/)).toBeVisible();
+      await region
+        .getByLabel("New book title", { exact: true })
+        .fill("Next book");
+      await region.getByRole("button", { name: "Review new book" }).click();
+      await page
+        .getByRole("dialog", { name: "Start the new book?" })
+        .getByRole("button", { name: "Start new book" })
+        .click();
+      await expect(page.locator("#book-title")).toHaveValue("Next book");
+      await expect(
+        page
+          .getByRole("button", { name: /^Restore whole book: Release book/ })
+          .first(),
+      ).toBeVisible();
+    },
+  );
 }

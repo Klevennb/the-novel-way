@@ -18,7 +18,8 @@ import {
 } from "../../features/recovery";
 import { WritingDatabase, WRITING_DATABASE_NAME } from "./writing-database";
 import { stageSchema } from "./backup-repository";
-import { associate, dissociate, ensureSlot, ownerOf } from "./library-records";
+import { associate, dissociate } from "./library-records";
+import { BookContext } from "./book-context";
 
 /**
  * Enough of a stored point to apply retention without validating its whole
@@ -38,6 +39,7 @@ const pointInfoSchema = z.looseObject({
 
 export type CheckpointFault = "before-prune";
 export interface RestorePointOptions {
+  entryId?: string;
   /** Test hook inside the checkpoint transaction; a throw aborts it. */
   fault?(point: CheckpointFault): void;
 }
@@ -49,23 +51,30 @@ export interface RestorePointOptions {
  */
 export class BrowserRestorePoints implements RestorePointStore {
   private readonly db: WritingDatabase;
+  private readonly context: BookContext;
   constructor(
     name = WRITING_DATABASE_NAME,
     private readonly options: RestorePointOptions = {},
   ) {
     this.db = new WritingDatabase(name);
+    this.context = new BookContext(this.db, options.entryId);
   }
   async history(): Promise<RecoveryRecord[]> {
-    return this.db.transaction("r", this.db.recovery, async () =>
-      (await this.db.recovery.toArray()).map((row) =>
+    await this.context.prepare();
+    return this.db.transaction("r", this.db.tables, async () =>
+      (await this.context.rows("recovery")).map((row) =>
         recoveryRecordSchema.parse(row.payload),
       ),
     );
   }
   /** Retained entries the backup format counts, including staged history. */
   private async retainedCount(): Promise<number> {
-    const ids = new Set(await this.db.recovery.toCollection().primaryKeys());
-    for (const row of await this.db.stages.toArray()) {
+    const ids = new Set(
+      (await this.context.rows("recovery")).map(
+        (row) => recoveryRecordSchema.parse(row.payload).id,
+      ),
+    );
+    for (const row of await this.context.rows("stages")) {
       const stage = stageSchema.parse(row.payload);
       ids.add(row.id);
       for (const record of stage.snapshot.recovery) ids.add(record.id);
@@ -73,12 +82,14 @@ export class BrowserRestorePoints implements RestorePointStore {
     return ids.size;
   }
   async checkpoint(now: string): Promise<CheckpointResult> {
+    await this.context.prepare();
     return this.db.transaction("rw", this.db.tables, async () => {
-      const raw = await this.db.readActive();
+      const raw = await this.context.load();
       const parsed = savedWritingBookSchema.safeParse(raw);
       if (raw === null || !parsed.success) return "unavailable";
       const points: PointInfo[] = [];
-      for (const row of await this.db.recovery.toArray()) {
+      const recoveryRows = await this.context.rows("recovery");
+      for (const row of recoveryRows) {
         const info = pointInfoSchema.safeParse(row.payload);
         if (info.success) points.push(info.data);
       }
@@ -96,15 +107,21 @@ export class BrowserRestorePoints implements RestorePointStore {
         if (count > MAX_RECOVERY_RECORDS) result = "full";
         else {
           await this.db.recovery.add({ id, payload: record });
-          await this.associateWithSlot(id, record);
+          await this.associateWithEntry(id);
           points.push(record);
           result = "created";
         }
       }
       this.options.fault?.("before-prune");
       const expired = expiredPoints(points, now);
-      await this.db.recovery.bulkDelete(expired);
-      await dissociate(this.db.libraryTables, "recovery", expired);
+      const expiredRows = recoveryRows
+        .filter((row) => {
+          const parsed = pointInfoSchema.safeParse(row.payload);
+          return parsed.success && expired.includes(parsed.data.id);
+        })
+        .map((row) => row.id);
+      await this.db.recovery.bulkDelete(expiredRows);
+      await dissociate(this.db.libraryTables, "recovery", expiredRows);
       return result;
     });
   }
@@ -113,8 +130,9 @@ export class BrowserRestorePoints implements RestorePointStore {
     reason: SafetyReason,
     now: string,
   ): Promise<string> {
+    await this.context.prepare();
     return this.db.transaction("rw", this.db.tables, async () => {
-      const saved = savedWritingBookSchema.parse(await this.db.readActive());
+      const saved = savedWritingBookSchema.parse(await this.context.load());
       if (!sameSavedBook(saved, expected))
         throw new Error(
           "The saved book changed before it could be preserved. Nothing was restored; try again.",
@@ -131,28 +149,33 @@ export class BrowserRestorePoints implements RestorePointStore {
         reason,
       });
       await this.db.recovery.add({ id, payload: record });
-      await this.associateWithSlot(id, record);
+      await this.associateWithEntry(id);
       return id;
     });
   }
   async remove(id: string): Promise<void> {
+    await this.context.prepare();
     await this.db.transaction("rw", this.db.tables, async () => {
-      if (!(await this.db.recovery.get(id)))
+      const row = (await this.context.rows("recovery")).find(
+        (row) => recoveryRecordSchema.parse(row.payload).id === id,
+      );
+      if (!row)
         throw new Error(
           "This restore point is no longer stored here. It may belong to an interrupted restore; review that restore instead.",
         );
-      await this.db.recovery.delete(id);
-      await dissociate(this.db.libraryTables, "recovery", [id]);
+      await this.db.recovery.delete(row.id);
+      await dissociate(this.db.libraryTables, "recovery", [row.id]);
     });
   }
-  private async associateWithSlot(id: string, record: unknown) {
+  private async associateWithEntry(id: string) {
     const tables = this.db.libraryTables;
-    const entry = await ensureSlot(tables, {
-      origin: "migrated",
-      now: new Date().toISOString(),
-      newId: () => crypto.randomUUID(),
+    const entry = await this.context.entry();
+    if (!entry)
+      throw new Error("The selected book is unavailable. Nothing was changed.");
+    await associate(tables, "recovery", id, {
+      kind: "entry",
+      entryId: entry.id,
     });
-    await associate(tables, "recovery", id, ownerOf("recovery", record, entry));
   }
   close(): void {
     this.db.close();

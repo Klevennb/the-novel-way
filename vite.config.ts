@@ -16,9 +16,12 @@ export default defineConfig({
   },
   worker: { format: "es" },
   test: {
-    include: ["tests/unit/**/*.test.ts"],
+    include: ["tests/unit/**/*.test.{ts,mjs}"],
+    // Bound local memory use independently of the machine's CPU count.
+    maxWorkers: 2,
     coverage: {
       provider: "v8",
+      processingConcurrency: 2,
       include: ["src/**/*.ts", "src/**/*.tsx"],
       exclude: [
         "src/features/print/renderer.worker.ts",

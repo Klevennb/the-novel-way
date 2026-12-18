@@ -136,8 +136,7 @@ test("interrupted restore stages and quota failures preserve both the current bo
     );
     const fresh = await backup.stage(incoming);
     await backup.activate(fresh);
-    const final = await backup.snapshot();
-    const latestPreserved = final?.recovery.some(
+    const latestPreserved = (await backup.legacyHistory()).some(
       (record) => record.saved.book.activity.length === 1,
     );
     backup.close();

@@ -239,6 +239,19 @@ test("a full history skips checkpoints instead of removing pinned points", async
         };
       }),
     );
+    // Arrange the same associations produced by the public pin workflow.
+    const recordsPath = "/src/platform/browser/library-records.ts";
+    const {
+      registerSlot,
+    }: typeof import("../../src/platform/browser/library-records") =
+      await import(recordsPath);
+    await db.transaction("rw", db.tables, async () => {
+      await registerSlot(db.libraryTables, {
+        origin: "migrated",
+        now: ports.now(),
+        newId: ports.id,
+      });
+    });
     db.close();
     const points = new BrowserRestorePoints(name);
     const outcome = await points.checkpoint(ports.now());
