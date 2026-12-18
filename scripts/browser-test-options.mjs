@@ -1,4 +1,11 @@
-const profiles = ["behavior", "coverage", "stress", "release", "offline"];
+const profiles = [
+  "behavior",
+  "coverage",
+  "stress",
+  "release",
+  "offline",
+  "smoke",
+];
 
 /** Resolve wrapper options without changing the caller's arguments or environment. */
 export function browserTestRun(arguments_, environment) {
@@ -20,7 +27,7 @@ export function browserTestRun(arguments_, environment) {
   }
   profile ??= "behavior";
   const coverage =
-    profile === "offline" || profile === "stress"
+    profile === "offline" || profile === "stress" || profile === "smoke"
       ? "0"
       : (environment.BROWSER_COVERAGE ?? (profile === "coverage" ? "1" : "0"));
   if (coverage !== "0" && coverage !== "1")

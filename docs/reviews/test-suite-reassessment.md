@@ -173,3 +173,7 @@ Recommended sequence: **A, B, then a clean complete matrix; C next; D for local
 iteration speed; E when artifact size or measured remapping cost warrants it.**
 Fresh measurements and probe outcomes are saved in
 [test-suite-reassessment.json](../evidence/test-suite-reassessment.json).
+
+Implementation follow-up: recommendation D's smoke gate is now available as
+`npm run test:smoke`. See [its verification report](smoke-gate.md). The other
+recommendations and unresolved behavioral failures remain separate work.

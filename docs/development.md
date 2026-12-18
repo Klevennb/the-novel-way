@@ -90,19 +90,39 @@ For everyday feedback, run the relevant unit tests and focused browser checks.
 Browser profiles separate ordinary behavior from coverage and expensive release
 measurements:
 
-| Command                         | Cases                                                                                             | Instrumentation                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `npm run test:browser`          | Everyday behavior in Chromium and Firefox; excludes `@release` and `@stress`                      | Coverage and traces off by default |
-| `npm run test:browser:coverage` | All non-stress Chromium cases, including release journeys and accessibility                       | V8 coverage on; traces off         |
-| `npm run test:browser:stress`   | PDF stress, large-book performance, and viewer memory in both browsers                            | Coverage and traces off            |
-| `npm run test:browser:release`  | Complete Chromium/Firefox development matrix, including release and stress cases                  | Coverage and traces off by default |
-| `npm run test:offline`          | Production offline journeys in both browsers                                                      | Coverage and traces off            |
-| `npm run test:browser:check`    | Discovery only; verifies profile membership and every browser spec's inclusion in a required gate | Does not launch browsers           |
+| Command                         | Cases                                                                                             | Instrumentation                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `npm run test:smoke`            | Four essential journeys in Chromium and Firefox (eight cases)                                     | Coverage forced off; traces off by default |
+| `npm run test:browser`          | Everyday behavior in Chromium and Firefox; excludes `@release` and `@stress`                      | Coverage and traces off by default         |
+| `npm run test:browser:coverage` | All non-stress Chromium cases, including release journeys and accessibility                       | V8 coverage on; traces off                 |
+| `npm run test:browser:stress`   | PDF stress, large-book performance, and viewer memory in both browsers                            | Coverage and traces off                    |
+| `npm run test:browser:release`  | Complete Chromium/Firefox development matrix, including release and stress cases                  | Coverage and traces off by default         |
+| `npm run test:offline`          | Production offline journeys in both browsers                                                      | Coverage and traces off                    |
+| `npm run test:browser:check`    | Discovery only; verifies profile membership and every browser spec's inclusion in a required gate | Does not launch browsers                   |
 
-For complete verification with each development-browser case executed once,
-run the checks in this order:
+Run `npm run test:smoke` for an early check of creating/saving Unicode prose,
+reopening in a fresh context, surviving a real browser restart, retaining and
+recovering a failed save, and generating a small PDF. It reuses existing tests
+and stops on the first failure. Discovery verifies all four required journeys
+in both browsers before launch, then the gate verifies eight actual passes.
+Skipped cases, expected failures, passes obtained by retrying, and missing or
+partial reports cannot satisfy the gate. A previous result is removed before
+discovery, so it cannot stand in for a failed current run.
+
+The browser run has a two-minute global timeout, preceded by a discovery check
+limited to 30 seconds. Use the unfiltered command as the gate; use
+`test:browser` for focused or single-browser diagnostics. Filtering away a
+required smoke case is rejected. Smoke results live in `test-results/smoke`.
+Passing smoke does not replace any of the release checks below.
+The [smoke verification report](reviews/smoke-gate.md) records the selected
+journeys, repeated timings, and failure-path checks.
+
+For complete verification, run the smoke gate before the longer checks. Its
+eight cases deliberately run again within the full matrix; the remaining
+browser profile commands avoid additional duplication:
 
 ```sh
+npm run test:smoke
 npm run format:check
 npm run lint
 npm run typecheck

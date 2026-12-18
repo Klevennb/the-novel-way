@@ -1,37 +1,39 @@
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
 
-test("one local PDF supplies chapter destinations, page totals, text, and viewer bytes", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const result = await page.evaluate(async () => {
-    const artifact = await window.experiments.generateFixture(1200);
-    return {
-      pages: artifact.totalPages,
-      front: artifact.frontMatterPages,
-      chapters: artifact.chapters,
-      text: artifact.diagnostics?.text ?? "",
-      passes: artifact.passes,
-      bytes: artifact.bytes.byteLength,
-    };
-  });
-  expect(result.pages).toBeGreaterThan(3);
-  expect(result.front).toBe(2);
-  expect(result.chapters[0]?.start).toBe(3);
-  expect(
-    result.chapters.reduce(
-      (sum, chapter) => sum + chapter.end - chapter.start + 1,
-      result.front,
-    ),
-  ).toBe(result.pages);
-  expect(result.text).toContain("Café");
-  expect(result.text).toContain("Ελληνικά");
-  expect(result.text).toContain("Привет");
-  expect(result.text).not.toContain("PRIVATE");
-  expect(result.passes).toBeLessThanOrEqual(3);
-  expect(result.bytes).toBeGreaterThan(1000);
-});
+test(
+  "one local PDF supplies chapter destinations, page totals, text, and viewer bytes",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/");
+    const result = await page.evaluate(async () => {
+      const artifact = await window.experiments.generateFixture(1200);
+      return {
+        pages: artifact.totalPages,
+        front: artifact.frontMatterPages,
+        chapters: artifact.chapters,
+        text: artifact.diagnostics?.text ?? "",
+        passes: artifact.passes,
+        bytes: artifact.bytes.byteLength,
+      };
+    });
+    expect(result.pages).toBeGreaterThan(3);
+    expect(result.front).toBe(2);
+    expect(result.chapters[0]?.start).toBe(3);
+    expect(
+      result.chapters.reduce(
+        (sum, chapter) => sum + chapter.end - chapter.start + 1,
+        result.front,
+      ),
+    ).toBe(result.pages);
+    expect(result.text).toContain("Café");
+    expect(result.text).toContain("Ελληνικά");
+    expect(result.text).toContain("Привет");
+    expect(result.text).not.toContain("PRIVATE");
+    expect(result.passes).toBeLessThanOrEqual(3);
+    expect(result.bytes).toBeGreaterThan(1000);
+  },
+);
 
 test("the PDF viewer exposes selectable text, contents links, and keyboard page controls", async ({
   page,

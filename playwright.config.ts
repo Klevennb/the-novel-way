@@ -1,18 +1,21 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const profile = process.env.BROWSER_TEST_PROFILE ?? "release";
-if (!["behavior", "coverage", "stress", "release", "offline"].includes(profile))
+if (
+  !["behavior", "coverage", "stress", "release", "offline", "smoke"].includes(
+    profile,
+  )
+)
   throw new Error(`Unknown browser test profile: ${profile}`);
 const offline = profile === "offline";
 const outputDir = `test-results/${profile}`;
-const selection =
-  profile === "behavior"
-    ? { grepInvert: /@(?:release|stress)\b/ }
-    : profile === "coverage"
-      ? { grepInvert: /@stress\b/ }
-      : profile === "stress"
-        ? { grep: /@stress\b/ }
-        : {};
+function selectionFor(profile: string) {
+  if (profile === "smoke") return { grep: /@smoke\b/ };
+  if (profile === "behavior") return { grepInvert: /@(?:release|stress)\b/ };
+  if (profile === "coverage") return { grepInvert: /@stress\b/ };
+  if (profile === "stress") return { grep: /@stress\b/ };
+  return {};
+}
 
 export default defineConfig({
   testDir: "./tests/browser",
@@ -20,7 +23,10 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
-  ...selection,
+  retries: 0,
+  maxFailures: profile === "smoke" ? 1 : 0,
+  globalTimeout: profile === "smoke" ? 120_000 : undefined,
+  ...selectionFor(profile),
   testMatch: offline ? "**/offline*.spec.ts" : "**/*.spec.ts",
   testIgnore: offline ? [] : ["**/offline*.spec.ts"],
   outputDir,

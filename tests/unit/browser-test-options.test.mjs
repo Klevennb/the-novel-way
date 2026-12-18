@@ -25,7 +25,7 @@ describe("browser test profiles", () => {
     expect(env).toEqual({ PATH: "test-path", EXPERIMENT_PRODUCTION: "1" });
   });
 
-  test.each(["coverage", "stress", "release", "offline"])(
+  test.each(["coverage", "stress", "release", "offline", "smoke"])(
     "selects the %s profile",
     (profile) => {
       const run = browserTestRun([`--profile=${profile}`, "--list"], {});
@@ -50,7 +50,7 @@ describe("browser test profiles", () => {
     expect(run.env.BROWSER_COVERAGE).toBe("0");
   });
 
-  test.each(["stress", "offline"])(
+  test.each(["stress", "offline", "smoke"])(
     "prevents inherited instrumentation in %s",
     (profile) => {
       const run = browserTestRun([`--profile=${profile}`], {

@@ -4,6 +4,7 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { browserTestRun } from "./browser-test-options.mjs";
+import { verifySmokeReport } from "./smoke-test-selection.mjs";
 
 function cases(report) {
   assert.equal(
@@ -54,6 +55,14 @@ export function verifyBrowserProfiles(reports, sourceFiles) {
   assert.ok(listed.stress.length > 0, "The stress gate must contain tests.");
   const isStress = (test) => test.tags.includes("@stress");
   const isRelease = (test) => test.tags.includes("@release");
+  const isSmoke = (test) => test.tags.includes("@smoke");
+  verifySmokeReport(reports.smoke);
+  assert.ok(
+    release
+      .filter(isSmoke)
+      .every((test) => !isStress(test) && !isRelease(test)),
+    "Smoke cases must remain everyday behavior, not release-only or stress cases.",
+  );
   assert.ok(
     release.every((test) => !(isStress(test) && isRelease(test))),
     "A case must not belong to both stress and release-only groups.",
@@ -64,6 +73,7 @@ export function verifyBrowserProfiles(reports, sourceFiles) {
       (test) => !isStress(test) && test.browser === "chromium",
     ),
     stress: release.filter(isStress),
+    smoke: release.filter(isSmoke),
   };
   for (const [profile, selected] of Object.entries(expected)) {
     const actual = listed[profile].map((test) => test.key).sort();
@@ -121,6 +131,7 @@ if (
     "coverage",
     "stress",
     "offline",
+    "smoke",
   ])
     reports[profile] = discover(profile);
   const sourceFiles = (
