@@ -239,6 +239,7 @@ const workflows: RestoreWorkflowPorts = {
 };
 const backup = mountBackupView(mountRequired("#backup"), {
   repository: backupRepository,
+  inspect: () => repository.inspect(),
   legacy: {
     history: () => backupRepository.legacyHistory(),
     candidates: () => backupRepository.legacyCandidates(),

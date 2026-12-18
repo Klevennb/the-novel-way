@@ -1,5 +1,9 @@
 import { encodeBackup, decodeBackup } from "./backup-codec";
-import { orderedChapters, type SavedWritingBook } from "../book";
+import {
+  orderedChapters,
+  type SavedWritingBook,
+  type WritingObservation,
+} from "../book";
 import {
   MAX_BACKUP_BYTES,
   mebibytes,
@@ -16,6 +20,7 @@ import {
 
 export interface BackupViewPorts {
   repository: BackupRepository;
+  inspect(): Promise<WritingObservation>;
   prepare(): Promise<void>;
   download(bytes: Uint8Array<ArrayBuffer>): void;
   restored(): Promise<void>;
@@ -52,7 +57,7 @@ export function mountBackupView(
     <p id="backup-reminder" aria-live="polite"></p>
     <p id="backup-message" aria-live="polite"></p><p id="backup-error" role="alert"></p>
     <div id="pending-backups"></div>
-    <details id="legacy-recovery" hidden><summary>Earlier books and legacy recovery</summary><p>These retained copies are separate from this book's history and backups. Restoring one replaces only the currently selected book after preserving its saved state.</p><button id="legacy-diagnostic">Download legacy storage diagnostic</button><div id="legacy-copies"></div><p id="legacy-error" role="alert"></p></details></section>
+    <details id="legacy-recovery" hidden><summary>Earlier books and legacy recovery</summary><p>These retained copies are separate from this book's history and backups. Restoring one replaces only the currently selected book after preserving its saved state.</p><button id="legacy-diagnostic">Download storage diagnostic for all books and pictures</button><div id="legacy-copies"></div><p id="legacy-error" role="alert"></p></details></section>
     <dialog aria-labelledby="restore-title"><h2 id="restore-title">Restore full backup</h2><p id="backup-preview"></p>
     <p>This replaces the active book. Its latest saved state will be pinned locally for recovery. Keep your external backup too.</p>
     <button id="cancel-restore" autofocus>Cancel</button><button id="confirm-restore">Restore this backup</button></dialog>`;
@@ -67,8 +72,9 @@ export function mountBackupView(
   const message = element<HTMLElement>("#backup-message");
   const error = element<HTMLElement>("#backup-error");
   let busy = false;
-  let candidate: BackupSnapshot | undefined;
-  let pendingId: string | undefined;
+  let candidate:
+    | { snapshot: BackupSnapshot; id?: string; reviewed?: WritingObservation }
+    | undefined;
   let returnFocus: HTMLElement = input;
   const report = (cause: unknown) => {
     console.error(
@@ -77,27 +83,36 @@ export function mountBackupView(
     );
     error.textContent = `${cause instanceof Error && cause.name === "QuotaExceededError" ? "Not enough browser storage." : "Backup operation could not finish."} The current book and selected package are preserved. Check the file version and integrity, free storage if needed, then preview again. ${cause instanceof Error && /^(The saved book|Save or download|Create or restore|The package exceeds|The recovery history|Backup exceeds|A picture file|A different picture|The backup's picture)/.test(cause.message) ? cause.message : ""}`;
   };
+  const setBusy = (pending: boolean) => {
+    busy = pending;
+    input.disabled = download.disabled = pending;
+    for (const button of root.querySelectorAll<HTMLButtonElement>(
+      "#pending-backups button, #legacy-copies button",
+    ))
+      button.disabled = pending;
+  };
   const run = async (action: () => Promise<void>) => {
     if (busy) return;
-    busy = true;
-    input.disabled = download.disabled = true;
+    setBusy(true);
     error.textContent = "";
     try {
       await action();
     } catch (cause) {
       report(cause);
     } finally {
-      busy = false;
-      input.disabled = download.disabled = false;
+      setBusy(false);
     }
   };
-  const preview = (snapshot: BackupSnapshot, id?: string) => {
+  const preview = async (snapshot: BackupSnapshot, id?: string) => {
     returnFocus =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : input;
-    candidate = snapshot;
-    pendingId = id;
+    if (id) candidate = { snapshot, id };
+    else {
+      await ports.prepare();
+      candidate = { snapshot, reviewed: await ports.inspect() };
+    }
     const chapters = orderedChapters(snapshot.active.book).length;
     const pictures = snapshotAssetIds(snapshot).size;
     element<HTMLElement>("#backup-preview").textContent =
@@ -109,9 +124,10 @@ export function mountBackupView(
     container.replaceChildren();
     for (const item of await ports.repository.candidates()) {
       const button = document.createElement("button");
+      button.disabled = busy;
       button.textContent = `Review interrupted restore: ${item.snapshot.active.book.title}`;
       button.addEventListener("click", () => {
-        if (!busy) preview(item.snapshot, item.id);
+        void run(() => preview(item.snapshot, item.id));
       });
       container.append(button);
     }
@@ -135,9 +151,10 @@ export function mountBackupView(
           ...candidates.map((candidate) => candidate.snapshot),
         ]) {
           const button = document.createElement("button");
+          button.disabled = busy;
           button.textContent = `Review legacy recovery: ${snapshot.active.book.title} · revision ${snapshot.active.revision}`;
           button.addEventListener("click", () => {
-            if (!busy) preview(snapshot);
+            void run(() => preview(snapshot));
           });
           legacy.append(button);
         }
@@ -197,7 +214,7 @@ export function mountBackupView(
       const snapshot = await decodeBackup(
         new Uint8Array(await file.arrayBuffer()),
       );
-      preview(snapshot);
+      await preview(snapshot);
     });
   };
   input.addEventListener("change", readSelected);
@@ -210,18 +227,17 @@ export function mountBackupView(
   );
   dialog.addEventListener("close", () => {
     candidate = undefined;
-    pendingId = undefined;
     if (returnFocus.isConnected) returnFocus.focus();
   });
   element<HTMLElement>("#confirm-restore").addEventListener("click", () => {
     void run(async () => {
       if (!candidate) return;
-      const snapshot = candidate;
-      const id = pendingId;
+      const { snapshot, id, reviewed } = candidate;
       dialog.close();
       await ports.replace(async () => {
         // Resuming an old stage still verifies its captured revision and owner.
-        const staged = id ?? (await ports.repository.stage(snapshot));
+        const staged =
+          id ?? (await ports.repository.stage(snapshot, { reviewed }));
         await ports.repository.activate(staged);
         await ports.restored();
       });
@@ -236,7 +252,7 @@ export function mountBackupView(
   return {
     refresh,
     previewRetained(record, history) {
-      if (!busy) preview({ active: record.saved, recovery: history });
+      void run(() => preview({ active: record.saved, recovery: history }));
     },
   };
 }

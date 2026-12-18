@@ -24,7 +24,8 @@ bookshelf routing belong to tickets 03 and 04.
 activation transaction. The adapter binds only after commit, so an aborted
 activation cannot cache a nonexistent ID. Compatibility registration of an
 uncatalogued legacy head also binds after its transaction succeeds. A bound
-repository cannot change entries.
+repository cannot change entries. Creation also binds after commit, before
+the first notification. An explicitly empty entry ID fails closed.
 
 Persisted selection metadata is checked transactionally: storage keys must be
 unique and obey the entry-key rule, and a head's dataset association must name
@@ -51,6 +52,9 @@ has a different portable identity. This supersedes ADR 0027's classification
 of new runtime stages by incoming identity. Activation rejects a foreign
 stage, rechecks the saved baseline and editing control, verifies assets,
 switches only its own head, and advances only its own ownership generation.
+Fresh restore previews flush pending writing and capture the destination
+snapshot and editing control before confirmation. Staging rechecks both
+before pinning the safety copy, so changes during review require a new preview.
 Safety copies still preserve the exact raw schema. A stage made in an empty
 installation remains legacy `no-current-book` until first activation.
 
@@ -78,7 +82,9 @@ Creation, saves and activation write the summary in the same transaction as
 the canonical change. A quota error rolls both back and retains the session's
 draft. Opening, claiming, releasing and checkpointing never change edited time.
 Legacy entries can lack a summary until an authoritative write; historical
-edit times are not fabricated. Summaries can be rebuilt from saved content.
+edit times are not fabricated. Activation of an unchanged canonical snapshot,
+including a schema-only upgrade, preserves a validated edit time for the
+previous revision or leaves it unknown. Summaries can be rebuilt from saved content.
 No stores, indexes, payload versions or portable formats change.
 
 Backup-request reminders use entry keys in local storage. Only the legacy-slot

@@ -71,19 +71,18 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         now: new Date().toISOString(),
         newId: () => crypto.randomUUID(),
       });
-      if (entry)
-        await writeCatalogSummary(
-          this.db,
-          entry,
-          saved,
-          new Date().toISOString(),
+      if (!entry)
+        throw new Error(
+          "The new book could not be registered. Nothing was saved.",
         );
+      await writeCatalogSummary(this.db, entry, saved, entry.registeredAt);
       this.afterWrite?.();
-      return saved;
+      return entry;
     });
+    this.context.bind(result);
     this.generation = 1;
     publishWritingChange(this.db.name, this.context.entryId);
-    return result;
+    return saved;
   }
   async save(
     expectedRevision: number,

@@ -3,6 +3,7 @@ import {
   savedWritingBookSchema,
   bookAssetIds,
   type SavedWritingBook,
+  type WritingObservation,
 } from "../book";
 import { pictureAssetSchema } from "../media";
 import { readingStateSchema } from "../reader";
@@ -111,6 +112,8 @@ export interface RestoreCandidate {
   snapshot: BackupSnapshot;
 }
 export interface StageOptions {
+  /** Destination as observed before the restore confirmation dialog opened. */
+  reviewed?: WritingObservation;
   /** Why the current book's safety copy is made; defaults to "pre-restore". */
   reason?: Exclude<RestorePointReason, "automatic">;
   /**

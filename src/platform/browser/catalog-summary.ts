@@ -10,13 +10,20 @@ export async function writeCatalogSummary(
   db: WritingDatabase,
   entry: LibraryEntry,
   saved: SavedWritingBook,
-  editedAt: string | null,
+  editedAt: string | undefined,
 ) {
   const row = await db.library.get(entry.id);
   if (!row)
     throw new Error(
       "The selected library entry is missing. Nothing was saved.",
     );
+  const prior = catalogSummarySchema.safeParse(row.summary);
+  const previousEdit =
+    prior.success &&
+    prior.data.bookId === saved.book.id &&
+    prior.data.revision === saved.revision - 1
+      ? prior.data.editedAt
+      : null;
   await db.library.put({
     ...row,
     payload: { ...entry, bookId: saved.book.id },
@@ -27,7 +34,7 @@ export async function writeCatalogSummary(
       author: saved.book.author,
       words: manuscriptWords(saved.book),
       target: saved.book.goal?.target ?? null,
-      editedAt,
+      editedAt: editedAt ?? previousEdit,
     }),
   });
 }

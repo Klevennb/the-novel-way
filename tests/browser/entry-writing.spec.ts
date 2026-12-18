@@ -234,3 +234,55 @@ test("a failed save rolls back its catalog summary and keeps the draft for retry
     summary: { title: "First", words: 4, revision: 1, target: null },
   });
 });
+
+test("creation binds only after commit and an empty selection cannot open the default book", async ({
+  page,
+}) => {
+  await page.goto("/writing.html");
+  const result = await page.evaluate(async () => {
+    const writingPath = "/src/platform/browser/writing-repository.ts";
+    const bookPath = "/src/features/book/index.ts";
+    const {
+      BrowserWritingRepository,
+    }: typeof import("../../src/platform/browser/writing-repository") =
+      await import(writingPath);
+    const { createWritingBook }: typeof import("../../src/features/book") =
+      await import(bookPath);
+    const name = crypto.randomUUID();
+    const book = createWritingBook("UTC", {
+      id: () => crypto.randomUUID(),
+      now: () => "2026-12-12T12:00:00.000Z",
+    });
+    let abort = true;
+    const writer = new BrowserWritingRepository(name, () => {
+      if (abort) throw new DOMException("Storage full", "QuotaExceededError");
+    });
+    const failed = await writer.create(book).then(
+      () => false,
+      () => true,
+    );
+    const afterAbort = writer.context.entryId;
+    abort = false;
+    const channel = new BroadcastChannel(name + "-changes");
+    const message = new Promise<unknown>((resolve) => {
+      channel.onmessage = (event: MessageEvent<unknown>) => resolve(event.data);
+    });
+    await writer.create(book);
+    const entryId = writer.context.entryId;
+    const notification = await message;
+    channel.close();
+    const invalid = new BrowserWritingRepository(name, undefined, "");
+    const rejected = await invalid.load().then(
+      () => false,
+      () => true,
+    );
+    invalid.close();
+    await writer.destroy();
+    return { failed, afterAbort, entryId, notification, rejected };
+  });
+  expect(result.failed).toBe(true);
+  expect(result.afterAbort).toBeUndefined();
+  expect(result.entryId).toBeTruthy();
+  expect(result.notification).toEqual({ entryId: result.entryId });
+  expect(result.rejected).toBe(true);
+});

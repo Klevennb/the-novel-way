@@ -28,14 +28,14 @@ export class BookContext {
     return this.key === "active";
   }
   bind(entry: LibraryEntry): void {
-    if (this.selected && this.selected !== entry.id)
+    if (this.selected !== undefined && this.selected !== entry.id)
       throw new Error("An open repository cannot change books.");
     this.selected = entry.id;
     this.key = entry.storageKey;
   }
   /** Compatibility for a legacy head installed without catalog metadata. */
   async prepare(): Promise<void> {
-    if (this.selected) return;
+    if (this.selected !== undefined) return;
     const entry = await this.db.transaction("rw", this.db.tables, async () => {
       await ensureSlot(this.db.libraryTables, {
         origin: "migrated",
@@ -47,10 +47,14 @@ export class BookContext {
     if (entry) this.bind(entry);
   }
   async entry(): Promise<LibraryEntry | null> {
-    const row = this.selected ? await this.db.library.get(this.selected) : null;
-    const entry = this.selected
-      ? libraryEntrySchema.parse(row?.payload)
-      : slotEntry(readListing(await this.db.library.toArray()));
+    const row =
+      this.selected !== undefined
+        ? await this.db.library.get(this.selected)
+        : null;
+    const entry =
+      this.selected !== undefined
+        ? libraryEntrySchema.parse(row?.payload)
+        : slotEntry(readListing(await this.db.library.toArray()));
     if (entry) {
       if (row && row.id !== entry.id)
         throw new Error(
@@ -60,7 +64,7 @@ export class BookContext {
         throw new Error(
           "The selected book changed its storage identity. Reopen it; your draft is preserved.",
         );
-      if (this.selected) this.key = entry.storageKey;
+      if (this.selected !== undefined) this.key = entry.storageKey;
       const matching = readListing(
         await this.db.library.toArray(),
       ).entries.filter(

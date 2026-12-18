@@ -116,3 +116,38 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
     .click();
   await expect(editor).toHaveText("Latest saved before retry");
 });
+
+test("a takeover while previewing a full backup invalidates confirmation", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/writing.html");
+  await page.getByRole("button", { name: "Create book" }).click();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download full backup" }).click();
+  const path = await (await downloading).path();
+  if (!path) throw new Error("Backup download is missing");
+  await page.getByLabel("Choose full backup").setInputFiles(path);
+  const confirm = page.getByRole("button", {
+    name: "Restore this backup",
+    exact: true,
+  });
+  await expect(confirm).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/writing.html");
+  await other
+    .getByRole("button", { name: "Take editing control", exact: true })
+    .click();
+  await other
+    .getByRole("button", { name: "Take control", exact: true })
+    .click();
+  const editor = other.getByRole("textbox", { name: "Chapter text" });
+  await expect(editor).toBeEditable();
+  await confirm.click();
+  await expect(page.locator("#backup-error")).toContainText(
+    "editing control changed",
+  );
+  await editor.fill("The new writer still owns this book");
+  await expect(other.getByRole("status")).toHaveText("Saved");
+  await other.close();
+});

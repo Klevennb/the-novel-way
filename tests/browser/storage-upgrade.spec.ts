@@ -68,6 +68,7 @@ for (const failure of [
         reopened.readActive(),
       );
       const points = await reopened.recovery.toArray();
+      const summary = (await reopened.library.toArray())[0]?.summary;
       const pointCountBeforeInspection = await reopened.recovery.count();
       const rowsBeforeInspection = await reopened.books.count();
       const states = [storageUpgradeState(raw), storageUpgradeState(raw)];
@@ -90,6 +91,7 @@ for (const failure of [
       await reopened.delete();
       return {
         failed,
+        summary,
         raw,
         safety,
         originalPreserved:
@@ -103,6 +105,8 @@ for (const failure of [
       };
     }, failure);
     expect(result.failed).toBe(failure !== "none");
+    if (failure === "none")
+      expect(result.summary).toMatchObject({ revision: 8, editedAt: null });
     expect(result.originalPreserved).toBe(true);
     expect(result.safety).toMatchObject({
       reason: "pre-migration",

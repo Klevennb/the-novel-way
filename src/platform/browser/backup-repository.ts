@@ -197,7 +197,12 @@ export class BrowserBackupRepository implements BackupRepository {
       "rw",
       this.db.tables,
       async () => {
-        const raw = await this.context.load();
+        const raw = options.reviewed
+          ? await this.checkBaseline(
+              options.reviewed.raw,
+              options.reviewed.control,
+            )
+          : await this.context.load();
         // An import into an empty installation must not replace a book that
         // another tab created meanwhile, even an unreadable one.
         if (options.expected === null && raw !== null)
@@ -264,11 +269,15 @@ export class BrowserBackupRepository implements BackupRepository {
     });
     return id;
   }
-  private async checkBaseline(saved: unknown, control: unknown): Promise<void> {
+  private async checkBaseline(
+    saved: unknown,
+    control: unknown,
+  ): Promise<unknown> {
     // Compare the same validated representation on both sides. Loading a
     // legacy book intentionally leaves its original stored bytes untouched.
     const canonical = savedWritingBookSchema.nullable();
-    const current = canonical.parse(await this.context.load());
+    const raw = await this.context.load();
+    const current = canonical.parse(raw);
     const baseline = canonical.parse(saved);
     if (
       JSON.stringify(current) !== JSON.stringify(baseline) ||
@@ -277,6 +286,7 @@ export class BrowserBackupRepository implements BackupRepository {
       throw new Error(
         "The saved book or editing control changed. Preview the package again to preserve the latest writing before restoring.",
       );
+    return raw;
   }
   async activate(id: string): Promise<void> {
     await this.context.prepare();
@@ -388,7 +398,10 @@ export class BrowserBackupRepository implements BackupRepository {
           this.db,
           currentEntry,
           { ...stage.snapshot.active, revision },
-          new Date().toISOString(),
+          // A schema-only upgrade leaves the canonical writing unchanged.
+          stage.baseline && sameSavedBook(stage.baseline, stage.snapshot.active)
+            ? undefined
+            : new Date().toISOString(),
         );
         this.options.fault?.("after-switch");
         return currentEntry;
