@@ -1,9 +1,10 @@
+import { PresentationStore } from "./presentation-store";
 import {
   readingStateSchema,
   type ReadingState,
   type ReadingStore,
 } from "../../features/reader";
-import { WritingDatabase, WRITING_DATABASE_NAME } from "./writing-database";
+import { WRITING_DATABASE_NAME } from "./writing-database";
 
 /**
  * Reading state beside the book database. Each write replaces one small row
@@ -12,18 +13,18 @@ import { WritingDatabase, WRITING_DATABASE_NAME } from "./writing-database";
  * Concurrent reader tabs follow last-write-wins.
  */
 export class BrowserReadingStore implements ReadingStore {
-  private readonly db: WritingDatabase;
-  constructor(name = WRITING_DATABASE_NAME) {
-    this.db = new WritingDatabase(name);
+  private readonly settings: PresentationStore;
+  constructor(name = WRITING_DATABASE_NAME, entryId?: string) {
+    this.settings = new PresentationStore("reading", name, entryId);
   }
   async load(bookId: string): Promise<unknown> {
-    return (await this.db.reading.get(bookId))?.payload;
+    return this.settings.load(bookId);
   }
   async save(bookId: string, state: ReadingState): Promise<void> {
     const payload = readingStateSchema.parse(state);
-    await this.db.reading.put({ id: bookId, payload });
+    await this.settings.save(bookId, payload);
   }
   close(): void {
-    this.db.close();
+    this.settings.close();
   }
 }

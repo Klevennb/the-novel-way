@@ -1,3 +1,4 @@
+import { PresentationStore } from "./presentation-store";
 import {
   printLayoutSchema,
   type PrintLayout,
@@ -13,19 +14,19 @@ import { WritingDatabase, WRITING_DATABASE_NAME } from "./writing-database";
  * last-write-wins.
  */
 export class BrowserPrintLayoutStore implements PrintLayoutStore {
-  private readonly db: WritingDatabase;
-  constructor(name = WRITING_DATABASE_NAME) {
-    this.db = new WritingDatabase(name);
+  private readonly settings: PresentationStore;
+  constructor(name = WRITING_DATABASE_NAME, entryId?: string) {
+    this.settings = new PresentationStore("print", name, entryId);
   }
   async load(bookId: string): Promise<unknown> {
-    return (await this.db.print.get(bookId))?.payload;
+    return this.settings.load(bookId);
   }
   async save(bookId: string, layout: PrintLayout): Promise<void> {
     const payload = printLayoutSchema.parse(layout);
-    await this.db.print.put({ id: bookId, payload });
+    await this.settings.save(bookId, payload);
   }
   close(): void {
-    this.db.close();
+    this.settings.close();
   }
 }
 

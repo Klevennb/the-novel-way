@@ -92,6 +92,31 @@ function harness(saved: unknown = richBook(LIVE, CUT)) {
 }
 
 describe("print workspace", () => {
+  test("concurrent copies retain independent layouts while one load is delayed", async () => {
+    const book = richBook(LIVE, CUT);
+    let release = () => {};
+    const delayed = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const first = harness(delayed.then(() => book));
+    const second = harness(structuredClone(book));
+    first.stored.set(book.book.id, { ...defaultPrintLayout, fontSize: 12 });
+    second.stored.set(book.book.id, { ...defaultPrintLayout, fontSize: 14 });
+    const waiting = first.workspace.refresh(0);
+    await second.workspace.refresh(0);
+    release();
+    await waiting;
+    await settle();
+    expect(first.generated).toEqual([
+      JSON.stringify(first.stored.get(book.book.id)),
+    ]);
+    expect(second.generated).toEqual([
+      JSON.stringify(second.stored.get(book.book.id)),
+    ]);
+    first.service.dispose();
+    second.service.dispose();
+  });
+
   test("reader refresh picks up a layout changed in another tab without a book revision", async () => {
     const { workspace, stored, service } = harness();
     await workspace.refresh(0);

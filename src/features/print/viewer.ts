@@ -24,26 +24,26 @@ export async function mountPdf(
   let reader: Awaited<ReturnType<typeof openPdf>> | undefined;
   let l10n: GenericL10n | undefined;
   try {
+    startupTimer = setTimeout(
+      () =>
+        controller.abort(
+          new Error("PDF pages took too long to load. Retry PDF."),
+        ),
+      PDF_STARTUP_TIMEOUT_MS,
+    );
+    controller.signal.throwIfAborted();
+    // openPdf handles cancellation and waits for its worker to terminate.
+    // Racing it here can return before cleanup, or lose the opened reader.
+    const opened = await openPdf(bytes, controller.signal);
+    reader = opened;
+    controller.signal.throwIfAborted();
     const startupFailure = new Promise<never>((_resolve, reject) => {
       controller.signal.addEventListener(
         "abort",
         () => reject(controller.signal.reason),
         { once: true },
       );
-      startupTimer = setTimeout(
-        () =>
-          controller.abort(
-            new Error("PDF pages took too long to load. Retry PDF."),
-          ),
-        PDF_STARTUP_TIMEOUT_MS,
-      );
     });
-    controller.signal.throwIfAborted();
-    const opened = await Promise.race([
-      openPdf(bytes, controller.signal),
-      startupFailure,
-    ]);
-    reader = opened;
     // PDFViewer catches first-page errors internally; check it explicitly so
     // corrupt pages reach the caller instead of waiting forever for pagesinit.
     await Promise.race([opened.document.getPage(1), startupFailure]);

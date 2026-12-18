@@ -1,3 +1,4 @@
+import { presentationKey, readPresentation } from "./presentation-store";
 import { z } from "zod";
 import { savedWritingBookSchema } from "../../features/book";
 import {
@@ -126,21 +127,16 @@ export class BrowserBackupRepository implements BackupRepository {
           );
         assets.push(asset);
       }
-      // Unreadable reading state is not backed up; the reader shows that.
+      const entry = await this.context.entry();
+      if (!entry)
+        throw new Error(
+          "The selected library entry is missing. Stored data is preserved.",
+        );
       const reading = openReadingState(
-        (
-          await this.db.reading.get(
-            await this.presentationKey(books.active.book.id),
-          )
-        )?.payload,
+        await readPresentation(this.db, "reading", entry, books.active.book.id),
       );
-      // Likewise an unreadable print layout; the print page shows that.
       const print = openPrintLayout(
-        (
-          await this.db.print.get(
-            await this.presentationKey(books.active.book.id),
-          )
-        )?.payload,
+        await readPresentation(this.db, "print", entry, books.active.book.id),
       );
       return backupSnapshotSchema.parse({
         ...books,
@@ -344,18 +340,6 @@ export class BrowserBackupRepository implements BackupRepository {
           id: await this.context.storageKey(),
           datasetId: id,
         });
-        // Remembered reading follows the book it describes. Without any, the
-        // destination keeps what it already remembers for that book.
-        if (stage.snapshot.reading)
-          await this.db.reading.put({
-            id: await this.presentationKey(stage.snapshot.active.book.id),
-            payload: stage.snapshot.reading,
-          });
-        if (stage.snapshot.print)
-          await this.db.print.put({
-            id: await this.presentationKey(stage.snapshot.active.book.id),
-            payload: stage.snapshot.print,
-          });
         // Revoke every old writer, including this page; claiming is explicit on reopen.
         await this.db.control.put({
           id: await this.context.storageKey(),
@@ -376,6 +360,18 @@ export class BrowserBackupRepository implements BackupRepository {
           throw new Error(
             "The restored book could not be registered. Nothing was changed.",
           );
+        // Remembered reading follows the book it describes. Without any, the
+        // destination keeps what it already remembers for that book.
+        if (stage.snapshot.reading)
+          await this.db.reading.put({
+            id: presentationKey(entry, stage.snapshot.active.book.id),
+            payload: stage.snapshot.reading,
+          });
+        if (stage.snapshot.print)
+          await this.db.print.put({
+            id: presentationKey(entry, stage.snapshot.active.book.id),
+            payload: stage.snapshot.print,
+          });
         const currentEntry = {
           ...entry,
           bookId: stage.snapshot.active.book.id,
@@ -436,9 +432,5 @@ export class BrowserBackupRepository implements BackupRepository {
   }
   close(): void {
     this.db.close();
-  }
-  private async presentationKey(bookId: string): Promise<string> {
-    const entry = await this.context.entry();
-    return entry && entry.storageKey !== "active" ? entry.id : bookId;
   }
 }

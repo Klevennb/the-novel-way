@@ -11,7 +11,7 @@ export const readerMessages = {
     "This version of the app cannot read the stored book. It has been preserved. Open the writing page to download a recovery copy.",
   failedTitle: "Could not open your book",
   failed:
-    "Browser storage is unavailable. Nothing has been changed. Check browser storage permissions, then retry.",
+    "The selected book could not be opened. Stored data is preserved. Check the book link and browser storage permissions, then retry.",
   saveFailed:
     "Your reading place and settings could not be saved in this browser. Reading continues; they will be saved again when you next scroll or change a setting.",
   unreadable:

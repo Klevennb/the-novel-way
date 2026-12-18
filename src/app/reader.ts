@@ -6,13 +6,9 @@ import {
 import { downloadPdf } from "../platform/browser/pdf-download";
 import "pdfjs-dist/web/pdf_viewer.css";
 import { mountScrollingReader } from "../features/reader";
-import {
-  BrowserWritingRepository,
-  WRITING_DATABASE_NAME,
-} from "../platform/browser/writing-repository";
+import { bindBookLinks, entryId, openBookPage } from "./book-page";
 import { BrowserPictureLibrary } from "../platform/browser/picture-library";
 import { BrowserReadingStore } from "../platform/browser/reading-store";
-import { watchWritingChanges } from "../platform/browser/writing-signals";
 import { mountOffline } from "./offline";
 import "./reader.css";
 
@@ -22,7 +18,7 @@ if (offlineRoot && import.meta.env.PROD) mountOffline(offlineRoot);
 const root = document.querySelector<HTMLElement>("#reader");
 if (!root) throw new Error("Mount is missing: #reader");
 // Reading only loads the book: it never claims editing control or saves it.
-const books = new BrowserWritingRepository();
+const books = openBookPage();
 const service = new PrintService(
   generatePdf,
   {
@@ -33,22 +29,23 @@ const service = new PrintService(
 );
 const workspace = new PrintWorkspace({
   load: () => books.load(),
-  layouts: new BrowserPrintLayoutStore(),
+  layouts: new BrowserPrintLayoutStore(undefined, entryId),
   pictures: new BrowserPrintPictures(),
   service,
 });
 const reader = mountScrollingReader(root, {
   load: () => books.load(),
-  store: new BrowserReadingStore(),
+  store: new BrowserReadingStore(undefined, entryId),
   fixed: {
     service,
     workspace,
     download: (bytes) => downloadPdf(bytes, "manuscript.pdf"),
   },
-  pictures: new BrowserPictureLibrary(),
+  pictures: new BrowserPictureLibrary(undefined, entryId),
   navigate: (href) => location.assign(href),
 });
-watchWritingChanges(WRITING_DATABASE_NAME, () => {
+bindBookLinks(root);
+books.watch(() => {
   void reader.refresh();
 });
 const remember = () => {

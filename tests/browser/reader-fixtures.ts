@@ -214,7 +214,9 @@ export const storedBook = (page: Page) =>
 export const storedReading = (page: Page, bookId: string) =>
   withDatabase<ReadingState | undefined>(
     page,
-    `return (await request(db.transaction("reading").objectStore("reading").get(argument)))?.payload;`,
+    `const entries = await request(db.transaction("library").objectStore("library").getAll());
+     const entry = entries.find(row => row.payload.storageKey === "active");
+     return (await request(db.transaction("reading").objectStore("reading").get([entry.id, argument])))?.payload;`,
     bookId,
   );
 /** Replace the active book's stored content, as another tab's save would. */

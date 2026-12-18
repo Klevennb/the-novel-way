@@ -86,7 +86,9 @@ test("layout changes make a new PDF without changing the book, and are remembere
   expect(await storedBook(page)).toEqual(before);
   const stored = await withDatabase<unknown>(
     page,
-    `return (await request(db.transaction("print").objectStore("print").get(argument)))?.payload;`,
+    `const entries = await request(db.transaction("library").objectStore("library").getAll());
+     const entry = entries.find(row => row.payload.storageKey === "active");
+     return (await request(db.transaction("print").objectStore("print").get([entry.id, argument])))?.payload;`,
     saved.book.id,
   );
   expect(stored).toMatchObject({

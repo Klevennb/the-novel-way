@@ -1,12 +1,18 @@
 # The Novel Way architecture
 
+Bookshelf ticket 03 captures the writing, reader, print and progress route's
+`entry` parameter at startup. The app binds navigation links and gives each
+read-only page the same selection for loading and notifications. Fixed pages
+and lazy progress counts use that selection throughout PDF generation.
+`PresentationStore` resolves reading state and print layout separately from
+authoring data. See [ADR 0029](docs/adr/0029-entry-bound-book-views.md).
+
 Bookshelf ticket 02 binds writing, pictures, checkpoints and backup/restore
 adapters to fixed local library entries through `BookContext`. Associations
 scope history and stages; earlier replaced books remain separately accessible
 as legacy recovery. Saves and activation update validated catalog summaries
 atomically, and backup reminders are keyed by entry. Compatibility selection
-still supports the single-book UI; reader/print/progress migration and additional
-book creation remain later tickets. See
+still supports the single-book UI pending additional book creation. See
 [ADR 0028](docs/adr/0028-entry-bound-authoring-and-recovery.md).
 
 Ticket 27 adds a read-only-to-upgrade flow for older stored books. Recovery's

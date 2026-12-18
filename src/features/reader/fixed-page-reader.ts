@@ -24,6 +24,7 @@ export function mountFixedReader(
   const toggle = document.createElement("button");
   toggle.textContent = "Fixed pages";
   toggle.type = "button";
+  toggle.disabled = true;
   toggle.setAttribute("aria-pressed", "false");
   root.querySelector(".reader-bar")?.append(toggle);
   const panel = document.createElement("section");
@@ -240,6 +241,7 @@ export function mountFixedReader(
       surface.focus();
     },
     refresh() {
+      toggle.disabled = !active && !context.current();
       if (active) {
         if (article) article.hidden = true;
         void ports.workspace

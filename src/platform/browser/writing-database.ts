@@ -39,10 +39,16 @@ export class WritingDatabase extends Dexie {
   declare stages: EntityTable<{ id: string; payload: unknown }, "id">;
   /** Immutable picture bytes by asset ID, shared by every dataset. */
   declare assets: EntityTable<StoredAssetRow, "id">;
-  /** Unvalidated reading state by book ID; see the reader feature. */
-  declare reading: EntityTable<{ id: string; payload: unknown }, "id">;
-  /** Unvalidated print layout by book ID; see the print feature. */
-  declare print: EntityTable<{ id: string; payload: unknown }, "id">;
+  /** Unvalidated reading state by entry/book tuple or legacy book ID; see the reader feature. */
+  declare reading: EntityTable<
+    { id: string | [string, string]; payload: unknown },
+    "id"
+  >;
+  /** Unvalidated print layout by entry/book tuple or legacy book ID; see the print feature. */
+  declare print: EntityTable<
+    { id: string | [string, string]; payload: unknown },
+    "id"
+  >;
   /** Unvalidated local library entries by entry ID; see the library feature. */
   declare library: EntityTable<
     { id: string; payload: unknown; summary?: unknown },

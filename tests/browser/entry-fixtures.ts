@@ -8,8 +8,9 @@ import { associate } from "../../src/platform/browser/library-records";
 import type { LibraryEntry } from "../../src/features/library";
 
 /** Arrange independent local copies; multiple-book creation UI is ticket 05. */
-export async function entryFixture() {
-  const name = `entry-scope-${crypto.randomUUID()}`;
+export async function entryFixture(
+  name = "entry-scope-" + crypto.randomUUID(),
+) {
   const db = new WritingDatabase(name);
   const ports = {
     id: () => crypto.randomUUID(),
@@ -60,4 +61,32 @@ export async function entryFixture() {
       });
   }
   return { name, db, entries, writers, ports };
+}
+
+/** Seed the real routes with two independently owned copies and legacy settings. */
+export async function seedPageEntries() {
+  const { WRITING_DATABASE_NAME } =
+    await import("../../src/platform/browser/writing-repository");
+  const { WritingSession } = await import("../../src/features/book");
+  const { defaultReadingState } = await import("../../src/features/reader");
+  const { defaultPrintLayout } =
+    await import("../../src/features/print/content");
+  const { writers, ports, db } = await entryFixture(WRITING_DATABASE_NAME);
+  for (const [index, writer] of writers.entries()) {
+    const saved = savedWritingBookSchema.parse(await writer.load());
+    const session = new WritingSession(saved, writer, ports);
+    session.edit(index ? "Second copy only" : "First manuscript");
+    await session.flush();
+    if (!index) {
+      const reading = defaultReadingState();
+      reading.preferences.size = 27;
+      await db.reading.add({ id: saved.book.id, payload: reading });
+      await db.print.add({
+        id: saved.book.id,
+        payload: { ...defaultPrintLayout, fontSize: 14 },
+      });
+    }
+    writer.close();
+  }
+  db.close();
 }

@@ -4,16 +4,12 @@ import {
   PrintService,
   PrintWorkspace,
 } from "../features/print";
-import {
-  BrowserWritingRepository,
-  WRITING_DATABASE_NAME,
-} from "../platform/browser/writing-repository";
+import { bindBookLinks, entryId, openBookPage } from "./book-page";
 import {
   BrowserPrintLayoutStore,
   BrowserPrintPictures,
 } from "../platform/browser/print-store";
 import { downloadPdf } from "../platform/browser/pdf-download";
-import { watchWritingChanges } from "../platform/browser/writing-signals";
 import { mountOffline } from "./offline";
 import "./print.css";
 
@@ -24,7 +20,7 @@ const root = document.querySelector<HTMLElement>("#print");
 if (!root) throw new Error("Mount is missing: #print");
 // Printing only loads the book: it never claims editing control or saves it,
 // and PDFs are made in a worker, away from this page and the writing tab.
-const books = new BrowserWritingRepository();
+const books = openBookPage();
 const service = new PrintService(
   generatePdf,
   {
@@ -35,12 +31,13 @@ const service = new PrintService(
 );
 const workspace = new PrintWorkspace({
   load: () => books.load(),
-  layouts: new BrowserPrintLayoutStore(),
+  layouts: new BrowserPrintLayoutStore(undefined, entryId),
   pictures: new BrowserPrintPictures(),
   service,
 });
 mountPrintView(root, { workspace, service, download: downloadPdf });
 void workspace.refresh(0);
-watchWritingChanges(WRITING_DATABASE_NAME, () => {
+bindBookLinks(root);
+books.watch(() => {
   void workspace.refresh();
 });

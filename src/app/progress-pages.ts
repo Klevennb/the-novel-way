@@ -16,8 +16,11 @@ import {
  * those of the PDF itself. It only reads the book and layout. Loaded on
  * demand so the PDF code never delays the word report.
  */
-export function startPrintPages(load: () => Promise<unknown>): PrintPagesPorts {
-  const layouts = new BrowserPrintLayoutStore();
+export function startPrintPages(
+  load: () => Promise<unknown>,
+  entryId?: string,
+): PrintPagesPorts {
+  const layouts = new BrowserPrintLayoutStore(undefined, entryId);
   const pictures = new BrowserPrintPictures();
   const service = new PrintService(
     generatePdf,

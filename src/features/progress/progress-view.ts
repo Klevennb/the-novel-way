@@ -57,11 +57,11 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
         summary,
         goal,
       ]);
+      find("#progress-title").textContent =
+        book.title.trim() || "Untitled book";
       if (signature === shown) return;
       shown = signature;
       find("#progress-data").hidden = false;
-      find("#progress-title").textContent =
-        book.title.trim() || "Untitled book";
       find("#progress-message").textContent =
         "These figures describe saved writing. Unsaved changes appear after they are saved.";
       find("#progress-total").textContent =
@@ -85,13 +85,12 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
         "Progress could not load saved writing",
         error instanceof Error ? error.name : "Unknown error",
       );
-      find("#progress-error").textContent = !shown
-        ? "Progress could not read browser storage. Check storage permissions and retry. Writing and recovery remain available."
-        : "Progress could not refresh. The figures below show the last successfully read saved writing. Check browser storage and retry.";
+      find("#progress-error").textContent = shown
+        ? "Progress could not refresh. The figures below show the last successfully read saved writing. Stored data is preserved. Check the book link and retry."
+        : "Progress could not open the selected book. Stored data is preserved. Verify the book link. Check storage permissions and retry.";
       find("#progress-error").hidden = false;
       find("#progress-retry").hidden = false;
-      if (!shown)
-        find("#progress-title").textContent = "Could not open progress";
+      find("#progress-title").textContent = "This book needs recovery";
     }
   }
   const refresh = (): Promise<void> =>

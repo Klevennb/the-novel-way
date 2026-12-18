@@ -70,6 +70,28 @@ export class PrintWorkspace {
    */
   async refresh(delay = PRINT_COALESCE_MS, readLayout = false): Promise<void> {
     const refresh = ++this.refreshes;
+    try {
+      await this.refreshBook(refresh, delay, readLayout);
+    } catch (error) {
+      if (refresh !== this.refreshes) return;
+      console.error(
+        "Print could not open the selected book.",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+      this.book = { kind: "unreadable" };
+      this.requested = undefined;
+      this.ports.service.unavailable(
+        "The selected book could not be opened. Stored data is preserved. Check the book link and browser storage, then reload.",
+      );
+      this.notify();
+    }
+  }
+
+  private async refreshBook(
+    refresh: number,
+    delay: number,
+    readLayout: boolean,
+  ) {
     const opened = openWritingBook(await this.ports.load());
     if (refresh !== this.refreshes) return;
     if (opened.kind !== "editable") {

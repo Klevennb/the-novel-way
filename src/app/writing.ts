@@ -1,3 +1,4 @@
+import { bindBookLinks, entryId } from "./book-page";
 import {
   createStartingBook,
   mountOnboardingView,
@@ -55,7 +56,6 @@ const offlineRoot = document.querySelector<HTMLElement>("#offline");
 if (offlineRoot && import.meta.env.PROD) mountOffline(offlineRoot);
 
 const root = mountRequired("#app");
-const entryId = new URLSearchParams(location.search).get("entry") ?? undefined;
 const repository = new BrowserWritingRepository(undefined, undefined, entryId);
 const replacementDraftKey = () =>
   `${REPLACEMENT_DRAFT_KEY}:entry:${encodeURIComponent(repository.context.entryId ?? "unassigned")}`;
@@ -84,6 +84,7 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
     },
     pictures,
   );
+  bindBookLinks(root);
   currentWorkspace = workspace;
   currentView = view;
   const unwatch = watchWritingChanges(

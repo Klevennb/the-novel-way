@@ -1,5 +1,13 @@
 # The Novel Way data model and recovery
 
+Bookshelf ticket 03 stores reading positions, reader preferences and print
+layouts in the existing `reading` and `print` stores as
+`{ id: [entryId, bookId], payload }`. The original entry can still read its
+older string-keyed rows when a tuple is absent. New writes and restores use
+the tuple, leaving old values intact. Backups and transfers contain the
+selected payloads without local entry IDs. Database 7 and portable formats
+are unchanged. See [ADR 0029](adr/0029-entry-bound-book-views.md).
+
 Bookshelf ticket 02 keeps database 7 and portable format versions unchanged.
 Authoring/recovery adapters bind to local entries. New stages are associated
 with their destination, and checkpoint limits/retention use only that entry's
@@ -11,7 +19,7 @@ version-1 `payload`: `{ revision, bookId, title, author, words, target,
 editedAt }`. Saves/activation commit these values atomically; missing legacy
 summaries and unknown edit times are not guessed. Backup reminders use
 per-entry local-storage keys with legacy fallback only for the original slot.
-Reader/print consumers retain compatibility keys pending ticket 03. See
+See
 [ADR 0028](adr/0028-entry-bound-authoring-and-recovery.md).
 
 Bookshelf ticket 01 raises the database to version 7 and adds library entry

@@ -281,6 +281,9 @@ export function mountScrollingReader(
         "Reader could not open the book",
         error instanceof Error ? error.name : "Unknown error",
       );
+      book = undefined;
+      shown = "";
+      fixed?.refresh();
       showMessage(readerMessages.failedTitle, readerMessages.failed, true);
     }
   };
