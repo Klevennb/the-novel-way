@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import type { Page } from "@playwright/test";
 import {
   createWritingBook,
@@ -126,7 +127,7 @@ export async function seedBook(
   assets: PictureAsset[] = [],
   reading?: ReadingState,
 ) {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).waitFor();
   await page.evaluate(
     async ({ saved, assets, reading }) => {

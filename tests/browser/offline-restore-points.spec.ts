@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -24,7 +25,7 @@ test("restore points survive a browser restart and recover a chapter with the se
   try {
     const page = await first.newPage();
     await page.clock.setFixedTime("2026-12-04T12:00:00.000Z");
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     await expect(page.locator("#offline-message")).toContainText(
       "Ready to reopen offline",
     );
@@ -54,7 +55,7 @@ test("restore points survive a browser restart and recover a chapter with the se
   try {
     const page = await reopened.newPage();
     await page.clock.setFixedTime("2026-12-04T12:08:00.000Z");
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     // The closed browser still held editing control; recovery needs it.
     await expect(page.locator("#ownership")).toHaveText(
       /This tab controls|Read-only/,

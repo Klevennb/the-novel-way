@@ -1,5 +1,10 @@
 # The Novel Way architecture
 
+Bookshelf ticket 04 makes the library the root page. The app route guard
+requires explicit entry selection except for first setup. The browser adapter
+validates catalog metadata without fetching manuscripts for summarized cards.
+See [ADR 0030](docs/adr/0030-bookshelf.md).
+
 Bookshelf ticket 03 captures the writing, reader, print and progress route's
 `entry` parameter at startup. The app binds navigation links and gives each
 read-only page the same selection for loading and notifications. Fixed pages
@@ -12,7 +17,7 @@ adapters to fixed local library entries through `BookContext`. Associations
 scope history and stages; earlier replaced books remain separately accessible
 as legacy recovery. Saves and activation update validated catalog summaries
 atomically, and backup reminders are keyed by entry. Compatibility selection
-still supports the single-book UI pending additional book creation. See
+remains for older storage tools and migration tests. See
 [ADR 0028](docs/adr/0028-entry-bound-authoring-and-recovery.md).
 
 Ticket 27 adds a read-only-to-upgrade flow for older stored books. Recovery's

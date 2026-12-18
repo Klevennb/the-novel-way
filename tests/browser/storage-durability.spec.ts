@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test.use({
@@ -36,7 +37,7 @@ for (const permission of [
               },
       });
     }, permission);
-    await page.goto("/writing.html");
+    await openBook(page);
     await page
       .getByRole("button", { name: "Create book", exact: true })
       .click();
@@ -90,7 +91,7 @@ test("native browser persistence status and request agree with the platform", as
     await context.grantPermissions(["persistent-storage"], {
       origin: "http://127.0.0.1:4173",
     });
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const modulePath = "/src/platform/browser/storage-durability.ts";
     const {

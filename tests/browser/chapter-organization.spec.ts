@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("keyboard chapter organization and trash recovery preserve writing and notes after reopening", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByLabel("Book title", { exact: true }).fill("Organized story");
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await page
@@ -88,7 +89,7 @@ test("keyboard chapter organization and trash recovery preserve writing and note
 test("structural transactions roll back, retry without duplicate activity and preserve groups/trash in full backups", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const repositoryPath = "/src/platform/browser/writing-repository.ts";
     const bookPath = "/src/features/book/index.ts";
@@ -192,14 +193,14 @@ test("structural transactions roll back, retry without duplicate activity and pr
 test("chapter forms preserve unapplied details for recovery, assign acts, and support dragging", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await page.getByText("Organize chapters", { exact: true }).click();
   await page
     .getByLabel("Chapter title", { exact: true })
     .fill("Renamed chapter");
   await expect(page.getByLabel("Current chapter")).toBeDisabled();
-  await page.getByRole("link", { name: "Open experiments" }).click();
+  await page.getByRole("link", { name: "Bookshelf" }).click();
   await expect(
     page.getByRole("dialog", { name: "Keep your writing before leaving" }),
   ).toBeVisible();

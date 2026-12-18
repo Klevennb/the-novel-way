@@ -51,7 +51,7 @@ window.experiments = experiments;
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("Experiment mount is missing.");
 const writingLink = document.createElement("a");
-writingLink.href = "/writing.html";
+writingLink.href = "/";
 writingLink.textContent = "Open the writing app";
 document.body.prepend(writingLink);
 app.innerHTML = `<header><p>THE NOVEL WAY · PHASE 0</p><h1>Content preservation experiments</h1><p>Fixture data only. This is a technical demonstration, not the writing application.</p></header>

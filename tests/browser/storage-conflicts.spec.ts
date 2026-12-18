@@ -4,9 +4,9 @@ test("competing tabs cannot overwrite a newer revision", async ({
   page,
   context,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const second = await context.newPage();
-  await second.goto("/");
+  await second.goto("/experiments.html");
   const name = `tabs-${Date.now()}`;
   const head = await page.evaluate(async (name) => {
     const repository = window.experiments.createRepository(name);

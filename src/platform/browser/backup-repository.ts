@@ -29,7 +29,7 @@ import {
   registerSlot,
   ownerOf,
 } from "./library-records";
-import { BookContext } from "./book-context";
+import { BookContext, type BookSelection } from "./book-context";
 import { writeCatalogSummary } from "./catalog-summary";
 
 export const stageSchema = z.strictObject({
@@ -41,7 +41,7 @@ export const stageSchema = z.strictObject({
 export type BackupWritePoint =
   "after-safety" | "after-stage" | "before-switch" | "after-switch";
 export interface BackupOptions {
-  entryId?: string;
+  entryId?: BookSelection;
   /**
    * Test hook at each write point. Only "after-safety" lies between
    * transactions, so only there may it return a promise that is awaited.
@@ -349,8 +349,9 @@ export class BrowserBackupRepository implements BackupRepository {
         await dissociate(this.db.libraryTables, "stages", [id]);
         // The slot's entry now holds the activated book. Records of any other
         // portable book become explicit legacy records rather than its history.
+        const previousEntry = await this.context.entry();
         const entry =
-          (await this.context.entry()) ??
+          previousEntry ??
           (await registerSlot(this.db.libraryTables, {
             origin: "restored",
             now: new Date().toISOString(),
@@ -380,16 +381,18 @@ export class BrowserBackupRepository implements BackupRepository {
           kind: "entry",
           entryId: entry.id,
         });
-        for (const store of ["books", "recovery"] as const) {
-          for (const row of await this.context.rows(store)) {
-            await associate(
-              this.db.libraryTables,
-              store,
-              row.id,
-              ownerOf(store, row.payload, currentEntry),
-            );
+        // Registration has already reconciled all records on first activation.
+        if (previousEntry)
+          for (const store of ["books", "recovery"] as const) {
+            for (const row of await this.context.rows(store)) {
+              await associate(
+                this.db.libraryTables,
+                store,
+                row.id,
+                ownerOf(store, row.payload, currentEntry),
+              );
+            }
           }
-        }
         await writeCatalogSummary(
           this.db,
           currentEntry,

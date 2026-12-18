@@ -58,7 +58,7 @@ export async function offlineServer() {
     throw new Error("Missing HTTP address");
   return {
     state,
-    url: `http://127.0.0.1:${address.port}/writing.html`,
+    url: `http://127.0.0.1:${address.port}/`,
     close: () =>
       new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));

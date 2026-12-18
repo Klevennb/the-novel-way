@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import {
   bookWith,
@@ -28,7 +29,7 @@ test("a book changed elsewhere is never exported as stale text", async ({
     ...bulk(4),
   ]);
   await seedBook(page, saved);
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await expect(printStatus(page)).toContainText("PDF ready", {
     timeout: 120_000,
   });
@@ -71,7 +72,7 @@ test("a book changed elsewhere is never exported as stale text", async ({
 test("making a PDF can be cancelled and tried again", async ({ page }) => {
   test.setTimeout(240_000);
   await seedBook(page, bookWith(bulk(8)));
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await expect(printStatus(page)).toContainText("Making the PDF");
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(printStatus(page)).toHaveText(
@@ -114,7 +115,7 @@ test("writing stays responsive and saves while a PDF is being made", async ({
 }) => {
   test.setTimeout(240_000);
   await seedBook(page, bookWith([chapter("c1", "Arrival", []), ...bulk(3)]));
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(prose(page)).toBeVisible();
   const saved = page.getByRole("status").first();
 
@@ -126,7 +127,7 @@ test("writing stays responsive and saves while a PDF is being made", async ({
   const baseline = await longestStall(page);
 
   const printing = await context.newPage();
-  await printing.goto("/print.html");
+  await openBook(printing, "print");
   await expect(printStatus(printing)).toContainText("Making the PDF");
   // A background tab's timers are throttled; type in the front tab.
   await page.bringToFront();

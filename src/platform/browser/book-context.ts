@@ -11,31 +11,43 @@ import {
 import type { WritingDatabase } from "./writing-database";
 import { ensureSlot } from "./library-records";
 
+/** Only this page's successful first creation or activation may select a book. */
+export class FirstBook {
+  entry?: LibraryEntry;
+}
+export type BookSelection = string | FirstBook;
+
 /** A repository's selection is fixed; catalog recency never retargets it. */
 export class BookContext {
   private selected?: string;
   private key?: string;
   constructor(
     private readonly db: WritingDatabase,
-    entryId?: string,
+    private readonly selection?: BookSelection,
   ) {
-    this.selected = entryId;
+    if (typeof selection === "string") this.selected = selection;
   }
   get entryId(): string | undefined {
-    return this.selected;
+    return (
+      this.selected ??
+      (this.selection instanceof FirstBook
+        ? this.selection.entry?.id
+        : undefined)
+    );
   }
   get usesLegacySlot(): boolean {
     return this.key === "active";
   }
   bind(entry: LibraryEntry): void {
-    if (this.selected !== undefined && this.selected !== entry.id)
+    if (this.entryId !== undefined && this.entryId !== entry.id)
       throw new Error("An open repository cannot change books.");
+    if (this.selection instanceof FirstBook) this.selection.entry = entry;
     this.selected = entry.id;
     this.key = entry.storageKey;
   }
   /** Compatibility for a legacy head installed without catalog metadata. */
   async prepare(): Promise<void> {
-    if (this.selected !== undefined) return;
+    if (this.selection !== undefined || this.selected !== undefined) return;
     const entry = await this.db.transaction("rw", this.db.tables, async () => {
       await ensureSlot(this.db.libraryTables, {
         origin: "migrated",
@@ -47,6 +59,14 @@ export class BookContext {
     if (entry) this.bind(entry);
   }
   async entry(): Promise<LibraryEntry | null> {
+    if (this.selection instanceof FirstBook) {
+      if (this.selection.entry) this.bind(this.selection.entry);
+      else {
+        if (await this.db.library.count())
+          throw new Error("A book already exists. Open it from the bookshelf.");
+        return null;
+      }
+    }
     const row =
       this.selected !== undefined
         ? await this.db.library.get(this.selected)

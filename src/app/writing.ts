@@ -1,3 +1,5 @@
+import { FirstBook } from "../platform/browser/book-context";
+import { BrowserBookLibrary } from "../platform/browser/book-library";
 import { bindBookLinks, entryId } from "./book-page";
 import {
   createStartingBook,
@@ -56,7 +58,14 @@ const offlineRoot = document.querySelector<HTMLElement>("#offline");
 if (offlineRoot && import.meta.env.PROD) mountOffline(offlineRoot);
 
 const root = mountRequired("#app");
-const repository = new BrowserWritingRepository(undefined, undefined, entryId);
+const selection = entryId ?? new FirstBook();
+const repository = new BrowserWritingRepository(
+  undefined,
+  undefined,
+  selection,
+);
+const shelfLink = mountRequired(".bookshelf-link");
+let openedId: string | undefined;
 const replacementDraftKey = () =>
   `${REPLACEMENT_DRAFT_KEY}:entry:${encodeURIComponent(repository.context.entryId ?? "unassigned")}`;
 const ports = {
@@ -84,7 +93,8 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
     },
     pictures,
   );
-  bindBookLinks(root);
+  bindBookLinks(root, repository.context.entryId);
+  shelfLink.hidden = true;
   currentWorkspace = workspace;
   currentView = view;
   const unwatch = watchWritingChanges(
@@ -112,13 +122,37 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
   };
 }
 
+async function recordOpening(id: string | undefined) {
+  if (!id || id === openedId) return;
+  if (entryId === undefined)
+    history.replaceState(
+      null,
+      "",
+      "/writing.html?entry=" + encodeURIComponent(id) + location.hash,
+    );
+  const library = new BrowserBookLibrary();
+  try {
+    await library.opened(id);
+    openedId = id;
+  } catch (error) {
+    console.warn(
+      "Could not update last opened time",
+      error instanceof Error ? error.name : "Storage error",
+    );
+  } finally {
+    library.close();
+  }
+}
+
 async function start(root: HTMLElement): Promise<void> {
   // Starting another book is offered only while a writable book is open.
   replacement.setAvailable(false);
   transfer.setBookOpen(false);
   try {
     const raw = await repository.load();
+    await recordOpening(repository.context.entryId);
     const opened = openWritingBook(raw);
+
     if (opened.kind === "empty") {
       mountOnboardingView(root, {
         today: today(),
@@ -216,6 +250,7 @@ async function prepareBackup(): Promise<void> {
 }
 async function reopen(): Promise<void> {
   cleanup();
+  shelfLink.hidden = false;
   currentWorkspace = undefined;
   currentView = undefined;
   await start(root);
@@ -229,9 +264,13 @@ function mountRequired(selector: string): HTMLElement {
   if (!found) throw new Error(`Mount is missing: ${selector}`);
   return found;
 }
-const restorePoints = new BrowserRestorePoints(undefined, { entryId });
+const restorePoints = new BrowserRestorePoints(undefined, {
+  entryId: selection,
+});
 // Lists every retained copy, including those held by interrupted restores.
-const backupRepository = new BrowserBackupRepository(undefined, { entryId });
+const backupRepository = new BrowserBackupRepository(undefined, {
+  entryId: selection,
+});
 const workflows: RestoreWorkflowPorts = {
   workspace: () => currentWorkspace,
   hasUnsafeWork: () => currentView?.hasUnsafeWork() ?? false,
@@ -262,7 +301,7 @@ const backup = mountBackupView(mountRequired("#backup"), {
   restored: reopen,
 });
 const replacement = mountReplacementView(mountRequired("#replacement"), {
-  repository: new BrowserBackupRepository(undefined, { entryId }),
+  repository: new BrowserBackupRepository(undefined, { entryId: selection }),
   download: downloadBackup,
   prepare: prepareBackup,
   replace: guardedReplacement(
@@ -287,7 +326,7 @@ const replacement = mountReplacementView(mountRequired("#replacement"), {
   transferred: (summary) => transfer.showImported(summary),
 });
 const transfer = mountTransferView(mountRequired("#transfer"), {
-  repository: new BrowserBackupRepository(undefined, { entryId }),
+  repository: new BrowserBackupRepository(undefined, { entryId: selection }),
   download: downloadTransfer,
   prepare: prepareBackup,
   now: ports.now,

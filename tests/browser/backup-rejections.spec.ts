@@ -1,10 +1,11 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { zipSync, strToU8 } from "fflate";
 
 test("corrupt, truncated, unsafe and future packages cannot replace saved writing", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   const editor = page.getByRole("textbox", { name: "Chapter text" });
   await editor.fill("Irreplaceable original writing");
@@ -39,7 +40,7 @@ test("corrupt, truncated, unsafe and future packages cannot replace saved writin
 test("an interrupted handoff remains reviewable after reopening and can be retried", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   const editor = page.getByRole("textbox", { name: "Chapter text" });
   await editor.fill("A preserved chapter");
@@ -121,7 +122,7 @@ test("a takeover while previewing a full backup invalidates confirmation", async
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full backup" }).click();
@@ -134,7 +135,7 @@ test("a takeover while previewing a full backup invalidates confirmation", async
   });
   await expect(confirm).toBeVisible();
   const other = await context.newPage();
-  await other.goto("/writing.html");
+  await openBook(other);
   await other
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();

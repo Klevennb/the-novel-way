@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("v1 writing survives an additive upgrade and simultaneous claims select one writer", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const repositoryPath = "/src/platform/browser/writing-repository.ts";
     const bookPath = "/src/features/book/index.ts";

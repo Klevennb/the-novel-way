@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("legacy book bytes survive loading and note-only transactions preserve history with rollback", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const bookPath = "/src/features/book/index.ts";
     const repoPath = "/src/platform/browser/writing-repository.ts";
@@ -109,7 +110,7 @@ test("legacy book bytes survive loading and note-only transactions preserve hist
 test("the print projection and generated PDF exclude private titles, bodies and attachment context", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })

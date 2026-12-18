@@ -9,7 +9,7 @@ for (const damage of [
   test(`${damage} picture bytes reject generation instead of silently omitting or distorting the picture`, async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/experiments.html");
     const error = await page.evaluate(async (damage) => {
       const fixture = await window.experiments.printFixture(0);
       const asset = fixture.pictures[0];
@@ -53,7 +53,7 @@ for (const damage of [
 test("unsupported glyphs stop printing instead of silently rendering missing characters", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const error = await page.evaluate(async () => {
     try {
       const fixture = await window.experiments.printFixture(0);
@@ -70,7 +70,7 @@ test("unsupported glyphs stop printing instead of silently rendering missing cha
 test("many long contents entries converge and each destination resolves to its actual page", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(async () => {
     const book = await window.experiments.printFixture(0);
     book.manuscript.chapters = Array.from({ length: 40 }, (_, index) => ({
@@ -99,7 +99,7 @@ test("many long contents entries converge and each destination resolves to its a
 test("front matter can be omitted without forcing blank chapter-start pages", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(async () => {
     const fixture = await window.experiments.printFixture(0);
     const artifact = await window.experiments.generatePdf({

@@ -9,8 +9,8 @@ export const entryId =
   new URLSearchParams(location.search).get("entry") ?? undefined;
 
 /** Update real anchors so modified clicks, copied URLs and fragments work too. */
-export function bindBookLinks(root: HTMLElement) {
-  if (entryId === undefined) return;
+export function bindBookLinks(root: HTMLElement, selected = entryId) {
+  if (selected === undefined) return;
   for (const link of root.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     const url = new URL(link.href);
     if (
@@ -18,7 +18,7 @@ export function bindBookLinks(root: HTMLElement) {
       !/^\/(writing|reader|print|progress)\.html$/.test(url.pathname)
     )
       continue;
-    url.searchParams.set("entry", entryId);
+    url.searchParams.set("entry", selected);
     link.href = url.href;
   }
 }

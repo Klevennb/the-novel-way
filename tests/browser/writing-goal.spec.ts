@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { bookWith, chapter, paragraph, seedBook } from "./reader-fixtures";
 
@@ -5,7 +6,7 @@ test("create, explicitly revise and remove a goal without changing saved writing
   page,
 }) => {
   await page.clock.install({ time: new Date("2026-12-10T12:00:00.000Z") });
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await page.getByLabel("Goal target words", { exact: true }).fill("10");
   await page.getByLabel("Goal start date", { exact: true }).fill("2026-12-10");
@@ -85,7 +86,7 @@ test("midnight refresh and reopening keep calendar targets in the book's timezon
     },
   );
   await seedBook(page, saved);
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await expect(page.locator("#progress-goal-pace")).toContainText(
     "suggested target: 5 words",
   );
@@ -103,13 +104,13 @@ test("midnight refresh and reopening keep calendar targets in the book's timezon
   );
   await expect(
     page.getByRole("link", { name: "Set or revise writing goal" }),
-  ).toHaveAttribute("href", "/writing.html#writing-goal");
+  ).toHaveAttribute("href", /writing\.html\?entry=.+#writing-goal$/);
 });
 
 test("an invalid goal draft stays visible and is protected by navigation and recovery", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await page.getByLabel("Goal target words", { exact: true }).fill("50");
   await page.getByLabel("Goal start date", { exact: true }).fill("2026-12-12");

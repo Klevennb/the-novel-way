@@ -1,10 +1,11 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 for (const corruption of ["head", "storageKey"] as const) {
   test(`a corrupt ${corruption} cannot redirect a writer into another entry`, async ({
     page,
   }) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     const result = await page.evaluate(async (corruption) => {
       const fixturePath = "/tests/browser/entry-fixtures.ts",
         writingPath = "/src/platform/browser/writing-repository.ts";
@@ -56,7 +57,7 @@ for (const corruption of ["head", "storageKey"] as const) {
 test("independent copies save and claim control without retargeting another entry", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const fixturePath = "/tests/browser/entry-fixtures.ts";
     const bookPath = "/src/features/book/index.ts";
@@ -118,7 +119,7 @@ test("independent copies save and claim control without retargeting another entr
 test("backup request reminders do not cross copies with the same portable book identity", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const path = "/src/platform/browser/backup-request-log.ts";
     const {
@@ -158,7 +159,7 @@ test("backup request reminders do not cross copies with the same portable book i
 test("a failed save rolls back its catalog summary and keeps the draft for retry", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const fixturePath = "/tests/browser/entry-fixtures.ts",
       bookPath = "/src/features/book/index.ts",
@@ -238,7 +239,7 @@ test("a failed save rolls back its catalog summary and keeps the draft for retry
 test("creation binds only after commit and an empty selection cannot open the default book", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const writingPath = "/src/platform/browser/writing-repository.ts";
     const bookPath = "/src/features/book/index.ts";

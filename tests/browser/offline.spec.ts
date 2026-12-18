@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { png } from "../unit/image-fixtures";
 
@@ -5,7 +6,7 @@ test("the loaded writing app commits canonical prose and activity without a netw
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(page.locator('script[src="/@vite/client"]')).toHaveCount(0);
   await page.getByLabel("Guided three-act outline", { exact: true }).check();
   await page.getByLabel("Set a writing goal").check();
@@ -14,7 +15,7 @@ test("the loaded writing app commits canonical prose and activity without a netw
     page.getByRole("textbox", { name: "Chapter text" }),
   ).toBeVisible();
   const second = await context.newPage();
-  await second.goto("/writing.html");
+  await openBook(second);
   await expect(
     second.getByRole("textbox", { name: "Chapter text", exact: true }),
   ).not.toBeEditable();
@@ -172,7 +173,7 @@ test("pictures are added, backed up and restored from local bytes without a netw
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   const text = page.getByRole("textbox", { name: "Chapter text", exact: true });
   await text.fill("An offline harbour.");
@@ -226,7 +227,7 @@ test("the loaded production harness generates and reads a PDF and saves a fixtur
   context,
 }) => {
   // This gate covers the loaded harness; offline-startup also covers cold startup.
-  await page.goto("/");
+  await page.goto("/experiments.html");
   await expect(page.locator('script[src="/@vite/client"]')).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Generate sample PDF", exact: true }),

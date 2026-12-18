@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("a fresh installation can restore a package at the full recovery entry limit", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const backupPath = "/src/platform/browser/backup-repository.ts";
     const writingPath = "/src/platform/browser/writing-repository.ts";
@@ -53,7 +54,7 @@ test("a fresh installation can restore a package at the full recovery entry limi
 test("restore stages without replacement, retains the previous book and fences old writers", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const writingPath = "/src/platform/browser/writing-repository.ts";
     const backupPath = "/src/platform/browser/backup-repository.ts";

@@ -33,7 +33,10 @@ There are no accounts or cloud synchronization. Exports are full backups
 
 ## Start a book
 
-Open `/writing.html`, or follow **Open the writing app** from the root page.
+Open **My Novels** at `/`. Select an existing card to resume, or choose
+**Start New Novel** in an empty library. **Bookshelf** returns you here from
+any book view. If saving fails, stay in the editor and retry or download your
+draft before continuing.
 Choose a starting template:
 
 | Template                 | Starting structure                |
@@ -422,7 +425,7 @@ Keep browser data intact until recovery is complete.
 
 ## Work offline and install updates
 
-Using a production build, open `/writing.html` online over HTTPS or localhost and
+Using a production build, open `/` online over HTTPS or localhost and
 wait for **Ready to reopen offline on this device**. The app automatically
 prepares bundled routes, fonts, dependencies, and worker resources. You can then
 close and reopen, write, save, read, generate PDFs, and use local backups without

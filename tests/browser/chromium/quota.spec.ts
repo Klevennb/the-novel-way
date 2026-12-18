@@ -4,7 +4,7 @@ test("Chromium-enforced origin quota aborts a real asset write without replacing
   page,
   context,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const name = `native-quota-${Date.now()}`;
   const client = await context.newCDPSession(page);
   await client.send("Storage.overrideQuotaForOrigin", {

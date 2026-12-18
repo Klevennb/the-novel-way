@@ -4,7 +4,7 @@ for (const operation of ["save", "stageRestore"] as const) {
   test(`a quota failure after writing notes aborts the entire ${operation}`, async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/experiments.html");
     const result = await page.evaluate(async (operation) => {
       const name = `rollback-${crypto.randomUUID()}`;
       const original = window.experiments.createRepository(name);

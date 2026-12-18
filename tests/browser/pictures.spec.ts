@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
@@ -85,7 +86,7 @@ async function addPicture(
   await expect(upload(page)).toBeHidden();
 }
 async function startBook(page: Page) {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await prose(page).focus();
   await page.keyboard.type("First paragraph.");
@@ -379,7 +380,7 @@ test("unsupported, damaged and storage-failed uploads leave the manuscript uncha
 test("saving refuses a picture whose file is not stored, and stored pictures are immutable", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(
     async (bytes) => {
       const bookPath = "/src/features/book/writing-book.ts";
@@ -517,7 +518,7 @@ test("a full backup carries pictures, picture notes and trashed pictures to anot
   const fresh = await other.newContext();
   try {
     const target = await fresh.newPage();
-    await target.goto("http://127.0.0.1:4173/writing.html");
+    await openBook(target);
     await target.getByLabel("Choose full backup").setInputFiles(file);
     await expect(target.getByRole("dialog")).toContainText("2 pictures");
     await target

@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import {
   bookWith,
@@ -46,7 +47,7 @@ test("layout changes make a new PDF without changing the book, and are remembere
   ]);
   await seedBook(page, saved, [picture]);
   const before = await storedBook(page);
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await ready(page);
   const original = await downloadCurrentPdf(page);
   const first = await inspectPdf(page, original.bytes, ["c1", "c2"]);
@@ -111,7 +112,7 @@ test("invalid layout values are refused and the last valid layout stays in use",
   page,
 }) => {
   await seedBook(page, bookWith([chapter("c1", "Arrival", [])]));
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await ready(page);
   await page.getByLabel("Text size (pt)").fill("30");
   await expect(page.getByRole("alert")).toContainText(
@@ -145,7 +146,7 @@ test("an unreadable stored layout falls back to the recommended layout with a no
      await request(tx.objectStore("print").put({ id: argument, payload: { trim: "huge" } }));`,
     saved.book.id,
   );
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await ready(page);
   await expect(page.locator(".print-save")).toContainText(
     "could not be read, so the recommended layout is in use",

@@ -3,10 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>The Novel Way · Technical experiments</title>
+    <title>The Novel Way · My Novels</title>
   </head>
   <body>
-    <main id="app"></main>
-    <script type="module" src="/experiments/main.ts"></script>
+    <header><span aria-hidden="true">✦</span> The Novel Way</header>
+    <main>
+      <h1>My Novels</h1>
+      <div id="shelf" aria-live="polite">Loading novels…</div>
+    </main>
+    <aside id="offline" aria-label="Offline availability"></aside>
+    <script type="module" src="/src/app/bookshelf.ts"></script>
   </body>
 </html>

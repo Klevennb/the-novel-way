@@ -33,3 +33,16 @@ input[type="date"]:focus-within {
 [role="alert"] {
   color: var(--error);
 }
+
+.bookshelf-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem var(--space);
+  min-height: var(--touch-target);
+  color: var(--accent);
+  font: 600 1rem var(--control-font);
+}
+.bookshelf-link::before {
+  content: "←";
+  margin-right: 0.5rem;
+}

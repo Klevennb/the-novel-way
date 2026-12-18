@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
 
@@ -8,10 +9,10 @@ test("missed notifications still refresh read-only tabs from authoritative stora
   await context.addInitScript(() =>
     Object.defineProperty(window, "BroadcastChannel", { value: undefined }),
   );
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   const second = await context.newPage();
-  await second.goto("/writing.html");
+  await openBook(second);
   await expect(
     second.getByRole("textbox", { name: "Chapter text", exact: true }),
   ).not.toBeEditable();
@@ -29,7 +30,7 @@ test("takeover preserves a failed draft beside committed content with explicit r
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.put;
@@ -46,7 +47,7 @@ test("takeover preserves a failed draft beside committed content with explicit r
     .fill("Losing irreplaceable draft");
   await expect(page.getByRole("status")).toHaveText("Save failed");
   const second = await context.newPage();
-  await second.goto("/writing.html");
+  await openBook(second);
   await second
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
@@ -88,7 +89,7 @@ test("takeover preserves a failed draft beside committed content with explicit r
 test("navigation during a save waits for its commit before leaving", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page.evaluate(async () => {
     const path = "/src/platform/browser/writing-repository.ts";
@@ -110,12 +111,12 @@ test("navigation during a save waits for its commit before leaving", async ({
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Saving navigation draft");
   await expect(page.getByRole("status")).toHaveText("Saving…");
-  await page.getByRole("link", { name: "Open experiments" }).click();
-  await page.getByRole("button", { name: "Save and continue" }).click();
-  await expect(page).toHaveURL(/writing\.html$/);
+  await page.getByRole("link", { name: "Bookshelf" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saving…");
+  await expect(page).toHaveURL(/writing\.html\?entry=[^#]+$/);
   await page.evaluate(() => window.dispatchEvent(new Event("release-save")));
   await expect(page).toHaveURL(/\/$/);
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
   ).toHaveText("Saving navigation draft");
@@ -124,7 +125,7 @@ test("navigation during a save waits for its commit before leaving", async ({
 test("editor rendering failures leave navigation and recovery reachable", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
@@ -165,9 +166,7 @@ test("editor rendering failures leave navigation and recovery reachable", async 
   expect(await readFile(path, "utf8")).toContain(
     "Draft survives rendering failure",
   );
-  await expect(
-    page.getByRole("link", { name: "Open experiments" }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Bookshelf" })).toBeVisible();
   await page.getByRole("button", { name: "Retry editor" }).click();
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
@@ -178,10 +177,10 @@ test("additional tabs are read-only, refresh committed text, and take control ex
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   const second = await context.newPage();
-  await second.goto("/writing.html");
+  await openBook(second);
   await expect(
     second.getByRole("textbox", { name: "Chapter text", exact: true }),
   ).toHaveAttribute("aria-readonly", "true");
@@ -213,7 +212,7 @@ test("additional tabs are read-only, refresh committed text, and take control ex
 test("internal navigation keeps unsaved writing until stay, save or recovery is chosen", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.put;
@@ -229,18 +228,16 @@ test("internal navigation keeps unsaved writing until stay, save or recovery is 
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Unsaved navigation draft");
   await expect(page.getByRole("status")).toHaveText("Save failed");
-  await page.getByRole("link", { name: "Open experiments" }).click();
+  await page.getByRole("link", { name: "Bookshelf" }).click();
   await expect(page.getByRole("button", { name: "Stay here" })).toBeFocused();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Stay here" }).click();
-  await expect(
-    page.getByRole("link", { name: "Open experiments" }),
-  ).toBeFocused();
+  await expect(page.getByRole("link", { name: "Bookshelf" })).toBeFocused();
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
   ).toHaveText("Unsaved navigation draft");
-  await page.getByRole("link", { name: "Open experiments" }).click();
+  await page.getByRole("link", { name: "Bookshelf" }).click();
   const downloading = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download draft and continue" })

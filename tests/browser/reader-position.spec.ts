@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
@@ -60,7 +61,7 @@ test("navigates chapters in manuscript order, including title-only chapters", as
     ]),
   );
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   const contents = page.getByRole("navigation", { name: "Contents" });
   await expect(contents.getByRole("button")).toHaveText([
     "Arrival",
@@ -101,7 +102,7 @@ test("reopens at the remembered block and offset in the same chapter", async ({
   ]);
   await seedBook(page, saved);
   await page.setViewportSize({ width: 390, height: 700 });
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await page.getByRole("button", { name: "Next chapter: Departure" }).click();
   await scrollToBlock(page, "c2-p30");
   await expect
@@ -158,7 +159,7 @@ test("restores the nearest surviving place after content changes", async ({
     longChapter("c2", "Departure", 40),
   ]);
   await seedBook(page, saved);
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await scrollToBlock(page, "c1-p20");
   await expect
     .poll(async () => (await storedReading(page, saved.book.id))?.position)
@@ -212,15 +213,10 @@ test("an empty manuscript and an empty browser explain where to go", async ({
 }) => {
   await page.goto("/reader.html");
   await expect(
-    page.getByRole("heading", { level: 2, name: "No book yet" }),
+    page.getByRole("link", { name: "Start New Novel" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Write" })).toHaveAttribute(
-    "href",
-    "/writing.html",
-  );
-  await expect(page.getByRole("button", { name: "Contents" })).toBeHidden();
   await seedBook(page, bookWith([]));
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await expect(
     page.getByRole("heading", { name: "This book has no chapters yet" }),
   ).toBeVisible();

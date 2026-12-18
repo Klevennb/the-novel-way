@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("a cached-page resume event restores draft navigation protection", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(page.getByRole("button", { name: "Create book" })).toBeVisible();
   await page.evaluate(async () => {
     const repoPath = "/src/platform/browser/writing-repository.ts";
@@ -50,13 +51,15 @@ test("a cached-page resume event restores draft navigation protection", async ({
       pictures,
     );
     protectWritingLifecycle(workspace, view);
-    root.querySelector<HTMLAnchorElement>("nav a")?.click();
+    root
+      .querySelector<HTMLAnchorElement>('nav a[href*="reader.html"]')
+      ?.click();
     window.dispatchEvent(
       new PageTransitionEvent("pageshow", { persisted: true }),
     );
     workspace.session.edit("Recovered cached-page draft");
   });
-  await page.getByRole("link", { name: "Open experiments" }).click();
+  await page.getByRole("link", { name: "Read book" }).click();
   await expect(
     page.getByRole("dialog", { name: "Keep your writing before leaving" }),
   ).toBeVisible();
@@ -65,7 +68,7 @@ test("a cached-page resume event restores draft navigation protection", async ({
 test("canceling browser navigation restores protection for later unsaved writing", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.evaluate(() =>
@@ -79,9 +82,7 @@ test("canceling browser navigation restores protection for later unsaved writing
     ),
   );
   const prompted = page.waitForEvent("dialog", { timeout: 10000 });
-  const navigating = page
-    .getByRole("link", { name: "Open experiments" })
-    .click();
+  const navigating = page.getByRole("link", { name: "Read book" }).click();
   await (await prompted).dismiss();
   await navigating;
   await page.evaluate(() => {
@@ -98,7 +99,7 @@ test("canceling browser navigation restores protection for later unsaved writing
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Protected after canceling navigation");
   await expect(page.getByRole("status")).toHaveText("Save failed");
-  await page.getByRole("link", { name: "Open experiments" }).click();
+  await page.getByRole("link", { name: "Read book" }).click();
   await expect(
     page.getByRole("dialog", { name: "Keep your writing before leaving" }),
   ).toBeVisible();
@@ -107,7 +108,7 @@ test("canceling browser navigation restores protection for later unsaved writing
 test("save-and-continue navigation failures reach the recovery boundary", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(page.getByRole("button", { name: "Create book" })).toBeVisible();
   await page.evaluate(async () => {
     const repoPath = "/src/platform/browser/writing-repository.ts";
@@ -153,7 +154,9 @@ test("save-and-continue navigation failures reach the recovery boundary", async 
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Committed before navigation error");
   await page.evaluate(() =>
-    document.querySelector<HTMLAnchorElement>("nav a")?.click(),
+    document
+      .querySelector<HTMLAnchorElement>('nav a[href*="reader.html"]')
+      ?.click(),
   );
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(
@@ -168,7 +171,7 @@ test("save-and-continue navigation failures reach the recovery boundary", async 
 test("browser unload warnings retain failed drafts when the author cancels leaving", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.put;
@@ -200,7 +203,7 @@ test("browser unload warnings retain failed drafts when the author cancels leavi
 test("choosing stay cancels an earlier save-and-continue navigation request", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page.evaluate(async () => {
     const path = "/src/platform/browser/writing-repository.ts";
@@ -222,10 +225,10 @@ test("choosing stay cancels an earlier save-and-continue navigation request", as
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Stay while saving");
   await expect(page.getByRole("status")).toHaveText("Saving…");
-  await page.getByRole("link", { name: "Open experiments" }).click();
+  await page.getByRole("link", { name: "Read book" }).click();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await page.getByRole("button", { name: "Stay here" }).click();
   await page.evaluate(() => window.dispatchEvent(new Event("release-save")));
   await expect(page.getByRole("status")).toHaveText("Saved");
-  await expect(page).toHaveURL(/writing\.html$/);
+  await expect(page).toHaveURL(/writing\.html\?entry=[^#]+$/);
 });

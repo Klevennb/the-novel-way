@@ -1,5 +1,10 @@
 # The Novel Way data model and recovery
 
+Bookshelf ticket 04 adds an optional ISO UTC `lastOpenedAt` to library
+rows, separate from `summary.editedAt`. Rebuilding a missing summary
+leaves unknown edit times null. The shelf never uses recency to select a
+destination for writes. See [ADR 0030](adr/0030-bookshelf.md).
+
 Bookshelf ticket 03 stores reading positions, reader preferences and print
 layouts in the existing `reading` and `print` stores as
 `{ id: [entryId, bookId], payload }`. The original entry can still read its

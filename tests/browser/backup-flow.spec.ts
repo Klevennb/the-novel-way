@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
 
@@ -6,7 +7,7 @@ test("downloaded backup restores across browsers on a fresh installation and pre
   playwright,
   browserName,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByLabel("Guided three-act outline", { exact: true }).check();
   await page.getByLabel("Author name (optional)").fill("Portable author");
   await page.getByLabel("Set a writing goal").check();
@@ -78,7 +79,7 @@ test("downloaded backup restores across browsers on a fresh installation and pre
   const fresh = await other.newContext();
   try {
     const target = await fresh.newPage();
-    await target.goto("http://127.0.0.1:4173/writing.html");
+    await openBook(target);
     await target.getByLabel("Choose full backup").setInputFiles(file);
     await expect(target.getByRole("dialog")).toContainText("My book");
     await expect(target.getByRole("dialog")).toContainText("8 chapters");

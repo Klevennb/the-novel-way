@@ -6,7 +6,7 @@ for (const words of [50_000, 150_000]) {
     { tag: "@stress" },
     async ({ page }, testInfo) => {
       test.setTimeout(300_000);
-      await page.goto("/");
+      await page.goto("/experiments.html");
       const result = await page.evaluate(async (words) => {
         let beats = 0;
         const timer = setInterval(() => beats++, 20);
@@ -67,7 +67,7 @@ test(
   "cancelling generation releases the worker and a subsequent print succeeds",
   { tag: "@stress" },
   async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/experiments.html");
     const result = await page.evaluate(async () => {
       const controller = new AbortController();
       const promise = window.experiments.generatePdf(

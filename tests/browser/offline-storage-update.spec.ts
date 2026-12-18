@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { offlineServer } from "./offline-server";
 
@@ -6,7 +7,7 @@ test("an update refuses future book contracts and preserves the installed cache 
 }) => {
   const server = await offlineServer();
   try {
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     await expect(page.locator("#offline-message")).toContainText(
       "Ready to reopen offline",
     );

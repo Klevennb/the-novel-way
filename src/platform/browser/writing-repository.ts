@@ -17,7 +17,7 @@ import {
 } from "./writing-database";
 import { publishWritingChange } from "./writing-signals";
 import { registerSlot } from "./library-records";
-import { BookContext } from "./book-context";
+import { BookContext, type BookSelection } from "./book-context";
 import { writeCatalogSummary } from "./catalog-summary";
 export {
   WRITING_DATABASE_NAME,
@@ -34,7 +34,7 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
   constructor(
     name = WRITING_DATABASE_NAME,
     private readonly afterWrite?: () => void,
-    entryId?: string,
+    entryId?: BookSelection,
   ) {
     this.db = new WritingDatabase(name);
     this.context = new BookContext(this.db, entryId);

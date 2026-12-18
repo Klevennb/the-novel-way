@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import type { Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
@@ -23,7 +24,7 @@ async function activate(page: Page, name: string) {
   await page.keyboard.press("Enter");
 }
 async function writeFirstChapter(page: Page, text: string) {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await prose(page).fill(text);
   await expect(page.getByRole("status")).toHaveText("Saved");

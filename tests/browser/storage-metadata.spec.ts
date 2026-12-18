@@ -16,7 +16,7 @@ for (const scenario of [
   { name: "inactive target", revision: 0, status: "retained", readable: false },
 ]) {
   test(`${scenario.name} cannot permit an unsafe save`, async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/experiments.html");
     const result = await page.evaluate(async (scenario) => {
       const name = `metadata-${crypto.randomUUID()}`;
       const original = window.experiments.createRepository(name);

@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("real saves retain edit dates across midnight, rollback, retry and timezone rejection", async ({
   page,
 }) => {
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   const result = await page.evaluate(async () => {
     const repositoryPath = "/src/platform/browser/writing-repository.ts";
     const bookPath = "/src/features/book/index.ts";
@@ -181,7 +182,7 @@ for (const [name, instants, date] of [
   test(`real saves across ${name} use the fixed reporting date`, async ({
     page,
   }) => {
-    await page.goto("/progress.html");
+    await openBook(page, "progress");
     const result = await page.evaluate(async (instants) => {
       const repositoryPath = "/src/platform/browser/writing-repository.ts";
       const bookPath = "/src/features/book/index.ts";

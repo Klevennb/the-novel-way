@@ -7,7 +7,7 @@ your work as a book. Your writing stays in your browser, and PDF generation runs
 on your computer. Core features work offline after preparation.
 
 **Current status:** first browser release for **Chrome and Firefox**. There are
-no accounts, cloud sync, or book library. A Windows app is a future direction;
+no accounts or cloud sync. A Windows app is a future direction;
 the current release runs in the browser.
 
 ## What you can do
@@ -34,12 +34,13 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite, then follow **Open the writing app**
-or go to `/writing.html` at that address. Choose a starting template, enter your
-book details, and begin writing. Use sample text while exploring.
+Open the localhost URL printed by Vite. **My Novels** shows your existing
+book automatically. In an empty library, select **Start New Novel**, choose
+a template, and enter your book details. Use **Bookshelf** to return from
+writing, reading, print, or progress. The editor saves pending changes first.
 
-The root page (`/`) contains the original editor, PDF, and storage demonstrations
-with disposable sample data. Your book lives in the writing app.
+The editor, PDF, and storage demonstrations use disposable sample data at
+`/experiments.html`.
 
 Press **Ctrl+C** in the terminal to stop the server.
 
@@ -50,7 +51,7 @@ npm run build
 npm run preview
 ```
 
-Open `/writing.html` at the preview address. For offline reopening, wait for
+Open `/` at the preview address. For offline reopening, wait for
 **Ready to reopen offline on this device** before disconnecting. Offline
 preparation requires HTTPS or localhost and is available in production builds;
 the development server does not install a service worker.

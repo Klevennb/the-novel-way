@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("guided onboarding resumes, creates three acts, edits guidance and metadata, and reopens", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page
     .getByLabel("Book title", { exact: true })
     .fill("Across the valley");
@@ -57,7 +58,7 @@ test("guided onboarding resumes, creates three acts, edits guidance and metadata
 test("onboarding creation is atomic for all templates and competing submissions preserve one whole book", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const repositoryPath = "/src/platform/browser/writing-repository.ts";
     const bookPath = "/src/features/book/index.ts";
@@ -121,7 +122,7 @@ test("onboarding creation is atomic for all templates and competing submissions 
 test("invalid goals and failed creation retain editable setup for retry", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page
     .getByLabel("Book title", { exact: true })
     .fill("My retained setup");
@@ -170,7 +171,7 @@ test("invalid goals and failed creation retain editable setup for retry", async 
 test("unsaved metadata remains available to recovery and blocks replacement", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.getByLabel("Book title", { exact: true }).fill("   ");
@@ -224,7 +225,7 @@ test("unavailable setup storage keeps the live form usable and explains draft li
       });
     }
   });
-  await page.goto("/writing.html");
+  await openBook(page);
   await page
     .getByLabel("Book title", { exact: true })
     .fill("Live setup survives");

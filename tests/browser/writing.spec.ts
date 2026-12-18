@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
 
@@ -12,7 +13,7 @@ test(
     });
     try {
       const page = await context.newPage();
-      await page.goto("http://127.0.0.1:4173/writing.html");
+      await openBook(page);
       await page.getByRole("button", { name: "Create book" }).click();
       await page
         .getByRole("textbox", { name: "Chapter text" })
@@ -26,7 +27,7 @@ test(
     });
     try {
       const page = await reopened.newPage();
-      await page.goto("http://127.0.0.1:4173/writing.html");
+      await openBook(page);
       await expect(
         page.getByRole("textbox", { name: "Chapter text" }),
       ).toHaveText("Preserved through a browser restart.");
@@ -41,7 +42,7 @@ test(
   "creates a book, saves Unicode prose, and reopens in a new browser context",
   { tag: "@smoke" },
   async ({ page, browser }) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     await page.getByRole("button", { name: "Create book" }).click();
     const editor = page.getByRole("textbox", { name: "Chapter text" });
     await expect(editor).toHaveText("");
@@ -53,7 +54,7 @@ test(
     const state = await page.context().storageState({ indexedDB: true });
     const reopened = await browser.newContext({ storageState: state });
     const next = await reopened.newPage();
-    await next.goto("http://127.0.0.1:4173/writing.html");
+    await openBook(next);
     await expect(
       next.getByRole("textbox", { name: "Chapter text" }),
     ).toHaveText("Don't stop — café 世界 2026 😀\nA second paragraph.", {
@@ -68,7 +69,7 @@ test(
   "failed saves retain the latest prose for recovery download and retry",
   { tag: "@smoke" },
   async ({ page }) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     await page.getByRole("button", { name: "Create book" }).click();
     await page.evaluate(() => {
       const original = IDBObjectStore.prototype.put;
@@ -112,7 +113,7 @@ test(
 test("an unsupported stored document remains recoverable without replacement", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.evaluate(async () => {

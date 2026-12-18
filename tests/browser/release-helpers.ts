@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures";
@@ -47,7 +48,7 @@ export async function takeControlIfNeeded(page: Page) {
 }
 
 export async function startFromTemplate(page: Page, template: string) {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByLabel("Book title", { exact: true }).fill("Release book");
   await page.getByLabel("Author name (optional)").fill("Release Author");
   await page.getByLabel(template, { exact: true }).check();

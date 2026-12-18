@@ -63,7 +63,7 @@ origin, clearing site data, or starting another book.
 
 ## Offline, after an update, or the app does not load
 
-1. Online, open `/writing.html` and wait for **Ready to reopen offline on this
+1. Online, open `/` and wait for **Ready to reopen offline on this
    device** before relying on offline use.
 2. Updates wait until every app tab closes. Save, close all app tabs, reopen.
 3. If the page cannot load, reconnect and reload. If an essential file is

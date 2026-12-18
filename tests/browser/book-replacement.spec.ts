@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
@@ -8,7 +9,7 @@ const replacement = (page: Page) =>
   page.getByRole("complementary", { name: "Start another book" });
 
 async function createWrittenBook(page: Page, text: string) {
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(
     page.getByRole("heading", { name: "Start another book" }),
   ).toBeHidden();

@@ -30,7 +30,7 @@ export function mountWritingView(
   const session = workspace.session;
   const activeChapter = () =>
     session.hasActiveChapter ? session.activeChapter : undefined;
-  root.innerHTML = `<header><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/">Open experiments</a> <a href="/reader.html">Read book</a> <a href="/print.html">Print and PDF</a> <a href="/progress.html">Writing progress</a></nav></header>
+  root.innerHTML = `<header><nav><a class="bookshelf-link" href="/">Bookshelf</a></nav><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/reader.html">Read book</a> <a href="/print.html">Print and PDF</a> <a href="/progress.html">Writing progress</a></nav></header>
     <section aria-label="Writing controls"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button><button id="release">Release editing control</button><button id="refresh">Check for changes</button><button id="download">Download recovery copy</button><button id="download-saved" hidden>Download saved version</button></section>
     <section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><section id="idea-board" aria-label="Idea board"></section><section id="mind-maps" aria-label="Mind maps"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
     <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
@@ -445,13 +445,20 @@ export function mountWritingView(
       showError(error);
     }
   });
-  // Leaving for the reader or experiments keeps the unsaved-work guard.
+  // Leaving the workspace keeps the unsaved-work guard.
   for (const link of root.querySelectorAll<HTMLAnchorElement>("header nav a"))
-    link.addEventListener("click", (event) => {
+    link.addEventListener("click", async (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
         return;
       event.preventDefault();
       try {
+        if (
+          link.pathname === "/" &&
+          (session.status === "unsaved" || session.status === "saving")
+        ) {
+          await session.flush();
+          if (!link.isConnected) return;
+        }
         dialogs.navigate(link.href, link);
       } catch (error) {
         showError(error);

@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import {
   bookWith,
@@ -33,7 +34,7 @@ test("saved progress shows negative growth, labeled structural history, chapter 
   const saved = sample();
   await seedBook(page, saved);
   const beforeReading = await storedBook(page);
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await expect(page.locator("#progress-total")).toHaveText("3");
   await expect(page.locator("#progress-today")).toHaveText("-2");
   await expect(page.locator("#progress-goal")).toContainText("No writing goal");
@@ -76,7 +77,7 @@ test("refresh follows restored content at the same revision and resumes after a 
 }) => {
   const saved = sample();
   await seedBook(page, saved);
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await expect(page.locator("#progress-total")).toHaveText("3");
   const replacement = bookWith([
     chapter("new", "Replacement", [
@@ -102,9 +103,11 @@ test("empty history, absent book and unreadable data have useful non-destructive
   page,
 }) => {
   await page.goto("/progress.html");
-  await expect(page.locator("#progress-title")).toHaveText("No book yet");
+  await expect(
+    page.getByRole("link", { name: "Start New Novel" }),
+  ).toBeVisible();
   await seedBook(page, bookWith([chapter("c1", "Beginning", [])]));
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await expect(page.locator("#progress-no-history")).toBeVisible();
   await expect(page.locator("#progress-total")).toHaveText("0");
   await expect(page.locator("#progress-chart svg")).toHaveCount(0);
@@ -123,7 +126,7 @@ test("empty history, absent book and unreadable data have useful non-destructive
 test("a progress load failure explains retry without touching saved writing", async ({
   page,
 }) => {
-  await page.goto("/progress.html");
+  await page.goto("/");
   const result = await page.evaluate(async () => {
     const path = "/src/features/progress/index.ts";
     const { mountProgressView }: typeof import("../../src/features/progress") =
@@ -157,7 +160,7 @@ test("progress fits a phone and its tables remain keyboard reachable", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedBook(page, sample());
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await expect(page.locator("#progress-total")).toHaveText("3");
   expect(
     await page.evaluate(
@@ -173,7 +176,7 @@ test("progress fits a phone and its tables remain keyboard reachable", async ({
 test("a failed refresh labels last-known figures and recovers without replacing their history", async ({
   page,
 }) => {
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   const result = await page.evaluate(async (saved) => {
     const path = "/src/features/progress/index.ts";
     const { mountProgressView }: typeof import("../../src/features/progress") =
@@ -208,7 +211,7 @@ test("a failed refresh labels last-known figures and recovers without replacing 
 test("writing navigation opens progress through the existing saved-work boundary", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })
@@ -217,7 +220,7 @@ test("writing navigation opens progress through the existing saved-work boundary
   await page
     .getByRole("link", { name: "Writing progress", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/progress\.html$/);
+  await expect(page).toHaveURL(/\/progress\.html\?entry=[^#]+$/);
   await expect(page.locator("#progress-total")).toHaveText("4");
   await page.getByRole("link", { name: "Write", exact: true }).click();
   await expect(
@@ -232,7 +235,7 @@ test("an optional goal is displayed without invented streak or finish forecasts"
     book.goal = { target: 50000, start: "2026-12-01", end: "2026-12-31" };
   });
   await seedBook(page, saved);
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await expect(page.locator("#progress-goal")).toHaveText(
     "Writing goal: 50,000 words, 2026-12-01 to 2026-12-31.",
   );

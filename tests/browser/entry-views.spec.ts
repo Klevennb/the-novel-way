@@ -52,7 +52,7 @@ test("read-only routes follow one copy, including pending PDF work, without taki
   await page.getByRole("button", { name: "Reading settings" }).click();
   await page.getByLabel("Text size (px)").fill("25");
   await page.keyboard.press("Escape");
-  await other.goto("/reader.html");
+  await other.goto("/reader.html?entry=entry-a");
   await expect(other.locator(".reader-text p").first()).toHaveCSS(
     "font-size",
     "27px",

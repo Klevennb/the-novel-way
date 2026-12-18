@@ -1,3 +1,4 @@
+import { openBook } from "../book-navigation";
 import { test, expect } from "../fixtures";
 import { largeBook, seedLargeBook } from "../release-fixtures";
 
@@ -16,7 +17,7 @@ test(
     });
     const page = await context.newPage();
     await seedLargeBook(page, largeBook(20_000, 10, 2));
-    await page.goto("/reader.html");
+    await openBook(page, "reader");
     await expect(page.locator("#reader-chapter-title")).toHaveText("Chapter 1");
     const session = await page.context().newCDPSession(page);
     const heap = async () => {

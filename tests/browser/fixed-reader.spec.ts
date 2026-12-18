@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { defaultReadingPreferences } from "../../src/features/reader";
 import { readFile } from "node:fs/promises";
 import { inspectPdf } from "./print-fixtures";
@@ -23,7 +24,7 @@ test("fixed pages share downloads, navigate chapters and return to semantic scro
     chapter("c2", "Departure", []),
   ]);
   await seedBook(page, saved);
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await expect(page.locator("#reader-chapter-title")).toHaveText("Arrival");
   await page.getByRole("button", { name: "Fixed pages", exact: true }).click();
   await expect(page.locator(".fixed-pdf")).toHaveAttribute(
@@ -87,7 +88,7 @@ test("mobile fit width retains front matter, links, selectable text and exported
     });
     store.close();
   }, saved.book.id);
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await page.getByRole("button", { name: "Fixed pages", exact: true }).click();
   await expect(page.locator(".fixed-pdf")).toHaveAttribute(
     "data-artifact-key",
@@ -158,7 +159,7 @@ test("regeneration follows surviving passages and changed typography; failed pic
   const picture = await decodablePicture();
   const saved = bookWith([longChapter("c1", "Arrival", 12)]);
   await seedBook(page, saved, [picture]);
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await page.getByRole("button", { name: "Fixed pages", exact: true }).click();
   const surface = page.locator(".fixed-pdf");
   await expect(surface).toHaveAttribute("data-artifact-key", /.+/, {
@@ -268,7 +269,7 @@ test("mode round trip preserves a nonzero offset on a later page despite duplica
       offset: 90,
     },
   });
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await expect(page.locator("#reader-chapter-title")).toHaveText("Arrival");
   await expect(
     page.locator('.reader-text [data-block-id="c1-p11"]'),
@@ -308,7 +309,7 @@ test("viewer reads exact artifact bytes and releases cancelled and completed wor
     page,
     bookWith([chapter("c1", "Arrival", [paragraph("p1", "A short passage.")])]),
   );
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await page.getByRole("button", { name: "Fixed pages", exact: true }).click();
   await expect(page.locator(".fixed-pdf")).toHaveAttribute(
     "data-artifact-key",
@@ -389,7 +390,7 @@ test("removing the last chapter withdraws fixed pages and keeps the empty-state 
     chapter("c1", "Arrival", [paragraph("p1", "The tide returned.")]),
   ]);
   await seedBook(page, saved);
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await page.getByRole("button", { name: "Fixed pages", exact: true }).click();
   await expect(page.locator(".fixed-pdf")).toHaveAttribute(
     "data-artifact-key",

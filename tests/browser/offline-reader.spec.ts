@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { addPicture, pngFile, prose, upload } from "./transfer-helpers";
 
@@ -5,7 +6,7 @@ test("the prepared reader opens for the first time offline and keeps its place",
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(page.locator("#offline-message")).toContainText(
     "Ready to reopen offline",
   );
@@ -74,7 +75,7 @@ test("prepared fixed pages load their viewer and fonts offline", async ({
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(page.locator("#offline-message")).toContainText(
     "Ready to reopen offline",
   );

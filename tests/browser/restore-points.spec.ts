@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 /**
@@ -5,7 +6,7 @@ import { test, expect } from "./fixtures";
  * dev server and uses its own database name.
  */
 test.beforeEach(async ({ page }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
 });
 
 test("checkpoints only changed state, at most every five minutes, and expire by policy", async ({

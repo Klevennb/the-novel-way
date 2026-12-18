@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { offlineServer } from "./offline-server";
 
@@ -7,7 +8,7 @@ for (const missing of ["html", "javascript", "stalled javascript"]) {
   }) => {
     const server = await offlineServer();
     try {
-      await page.goto(server.url);
+      await openBook(page, "writing", server.url);
       await expect(page.locator("#offline-message")).toContainText(
         "Ready to reopen offline",
       );
@@ -48,6 +49,7 @@ for (const missing of ["html", "javascript", "stalled javascript"]) {
       await page
         .getByRole("link", { name: "Retry opening the writing app" })
         .click();
+      await page.locator("#shelf a").click();
       await expect(
         page.getByRole("textbox", { name: "Chapter text", exact: true }),
       ).toHaveText("Book preserved when application files disappear.");
@@ -69,7 +71,7 @@ test("stalled initial preparation reaches an actionable retry state", async ({
     server.state.stalled = true;
     await page.clock.install();
     await page.clock.pauseAt(new Date());
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     await expect(page.locator("#offline-message")).toContainText(
       "Preparing offline use",
     );

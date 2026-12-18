@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
@@ -119,14 +120,14 @@ test("progress page counts equal the actual PDF for every front-matter choice, w
   await seedBook(page, saved, [picture]);
   const before = await storedBook(page);
   const print = await context.newPage();
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await expect(pages(page)).toHaveAttribute("data-state", "calculating");
   await expect(pages(page).locator("h2")).toHaveText("Estimated print pages");
   await expect(pages(page).getByRole("status")).toContainText("Calculating");
   // Word counts are usable while pages are calculated.
   await expect(page.locator("#progress-total")).not.toBeEmpty();
 
-  await print.goto("/print.html");
+  await openBook(print, "print");
   for (const choice of [
     { titlePage: false, contents: false },
     { titlePage: true, contents: false },
@@ -174,13 +175,13 @@ test("layout and picture changes mark counts out of date until the new PDF's cou
   ]);
   await seedBook(page, saved, [picture]);
   const seeded = await storedBook(page);
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await awaitState(page, "current");
   const first = await pageRows(page);
 
   // A print-preference change made on the print page.
   const print = await context.newPage();
-  await print.goto("/print.html");
+  await openBook(print, "print");
   await printReady(print);
   await print.getByLabel("Text size (pt)").fill("14");
   await print.getByLabel("Font", { exact: true }).selectOption("sans");
@@ -225,7 +226,7 @@ test("print failures show actionable errors while words and writing stay usable,
   ]);
   await seedBook(page, saved);
   const seeded = await storedBook(page);
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await awaitState(page, "failed");
   await expect(pages(page).getByRole("alert")).toContainText(
     "Print page counts could not be calculated.",
@@ -264,7 +265,7 @@ test("print failures show actionable errors while words and writing stay usable,
   await pages(page)
     .getByRole("link", { name: "print layout settings" })
     .click();
-  await expect(page).toHaveURL(/\/print\.html$/);
+  await expect(page).toHaveURL(/\/print\.html\?entry=[^#]+$/);
   await page.goBack();
   await expect(page.locator("#progress-total")).toHaveText("3");
   await page.getByRole("link", { name: "Write", exact: true }).click();
@@ -293,7 +294,7 @@ test("a missing picture file explains how to fix it, without a retry that cannot
      await request(tx.objectStore("assets").delete(argument));`,
     picture.metadata.id,
   );
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await awaitState(page, "failed");
   await expect(pages(page).getByRole("alert")).toContainText(
     "Reattach it from the Pictures panel in the editor, or restore a full backup.",
@@ -314,7 +315,7 @@ test("last-known counts stay labeled out of date when the book can no longer be 
   ]);
   await seedBook(page, saved);
   const seeded = await storedBook(page);
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   await awaitState(page, "current");
   await replaceStoredBook(
     page,

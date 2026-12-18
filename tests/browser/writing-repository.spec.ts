@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("the writing boundary checks the same immutable snapshot that it persists", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const repositoryModule = "/src/platform/browser/writing-repository.ts";
     const bookModule = "/src/features/book/index.ts";
@@ -47,7 +48,7 @@ test("the writing boundary checks the same immutable snapshot that it persists",
 test("writing transactions roll back, retry idempotently, and reject stale revisions", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const repositoryModule = "/src/platform/browser/writing-repository.ts";
     const bookModule = "/src/features/book/index.ts";

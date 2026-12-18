@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
@@ -30,7 +31,7 @@ test("recover a chapter and a whole book from restore points, then remove a pinn
   page,
 }) => {
   await page.clock.setFixedTime(minutes(0));
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByLabel("Book title", { exact: true }).fill("Harbour story");
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await write(page, "The first draft");
@@ -100,7 +101,7 @@ test("a day after unsaved-to-backup changes, remind gently; expired trash is rem
   page,
 }) => {
   await page.clock.setFixedTime(minutes(0));
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByLabel("Book title", { exact: true }).fill("Reminder story");
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await write(page, "Words that change the book");
