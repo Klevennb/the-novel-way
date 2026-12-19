@@ -9,6 +9,7 @@ export default defineConfig({
         bookshelf: "index.html",
         experiments: "experiments.html",
         writing: "writing.html",
+        setup: "setup.html",
         reader: "reader.html",
         print: "print.html",
         progress: "progress.html",

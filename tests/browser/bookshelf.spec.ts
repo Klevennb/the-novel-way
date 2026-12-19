@@ -46,7 +46,7 @@ test("legacy migration preserves the head and recovery, and opening changes only
   await page.goto("/");
   const card = page.getByRole("link", { name: /Current book/ });
   await expect(card).toContainText("Last edited date unavailable");
-  await expect(page.locator("#shelf a")).toHaveCount(1);
+  await expect(page.locator("#shelf a:not(.new)")).toHaveCount(1);
   const migrated = await dump();
   for (const store of ["books", "control", "recovery", "stages"])
     expect(migrated.stores[store]).toEqual(before.stores[store]);
@@ -134,7 +134,7 @@ test("the shelf counts only manuscript words and caps the goal at 100%", async (
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.getByRole("link", { name: "Bookshelf" }).click();
   await page.setViewportSize({ width: 360, height: 740 });
-  await expect(page.locator("#shelf a")).toContainText(
+  await expect(page.locator("#shelf a:not(.new)")).toContainText(
     "3 words · 100% of goal",
   );
   expect(

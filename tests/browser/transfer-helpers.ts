@@ -15,7 +15,7 @@ export const upload = (page: Page) =>
 export const transfer = (page: Page) =>
   page.getByRole("complementary", { name: "Book transfer" });
 export const replacement = (page: Page) =>
-  page.getByRole("complementary", { name: "Start another book" });
+  page.getByRole("complementary", { name: "Transfer backup check" });
 
 export interface ChosenFile {
   name: string;

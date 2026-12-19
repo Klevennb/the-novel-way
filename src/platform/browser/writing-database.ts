@@ -51,7 +51,13 @@ export class WritingDatabase extends Dexie {
   >;
   /** Unvalidated local library entries by entry ID; see the library feature. */
   declare library: EntityTable<
-    { id: string; payload: unknown; summary?: unknown; lastOpenedAt?: unknown },
+    {
+      id: string;
+      payload: unknown;
+      summary?: unknown;
+      lastOpenedAt?: unknown;
+      lastEditedChapterId?: unknown;
+    },
     "id"
   >;
   /** Unvalidated entry or legacy ownership of retained records. */

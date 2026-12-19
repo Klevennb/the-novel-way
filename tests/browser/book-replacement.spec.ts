@@ -6,7 +6,7 @@ import type { Page } from "@playwright/test";
 const chapterText = (page: Page) =>
   page.getByRole("textbox", { name: "Chapter text" });
 const replacement = (page: Page) =>
-  page.getByRole("complementary", { name: "Start another book" });
+  page.getByRole("complementary", { name: "Transfer backup check" });
 
 async function createWrittenBook(page: Page, text: string) {
   await openBook(page);
@@ -42,7 +42,7 @@ async function chooseForCheck(
     .setInputFiles(file);
 }
 
-test("a verified backup starts a new template book and keeps the prior book recoverable", async ({
+test("transfer checks reject outdated and invalid backups without offering replacement setup", async ({
   page,
 }) => {
   await createWrittenBook(page, "The first book's only chapter.");
@@ -73,80 +73,7 @@ test("a verified backup starts a new template book and keeps the prior book reco
     "current book is unchanged",
   );
 
-  const current = await downloadForReplacement(page);
-  await chooseForCheck(page, current);
-  await expect(region.getByText(/Backup checked/)).toBeVisible();
-  await region
-    .getByRole("button", { name: "Cancel starting another book" })
-    .click();
-  await expect(region.getByText(/was canceled/)).toBeVisible();
-  await expect(region.getByText("New book setup")).toBeHidden();
-
-  await chooseForCheck(page, current);
-  // The current book stays usable while the new book is set up.
-  await expect(chapterText(page)).toBeEditable();
-  await region
-    .getByLabel("New book title", { exact: true })
-    .fill("Second book");
-  await region.getByLabel("Light chapter outline").check();
-  await region.getByRole("button", { name: "Review new book" }).click();
-  const dialog = page.getByRole("dialog", { name: "Start the new book?" });
-  await expect(dialog).toContainText("“My book” will be replaced");
-  await dialog.getByRole("button", { name: "Keep current book" }).click();
   await expect(chapterText(page)).toHaveText(
     "The first book's only chapter, revised.",
   );
-
-  await region.getByRole("button", { name: "Review new book" }).click();
-  await dialog.getByRole("button", { name: "Start new book" }).click();
-  await expect(region.getByText(/Started “Second book”/)).toBeVisible();
-  await expect(page.locator("#book-title")).toHaveValue("Second book");
-  await expect(
-    page.getByLabel("Current chapter").locator("option"),
-  ).toHaveCount(6);
-  await expect(chapterText(page)).toHaveText("");
-  await page
-    .getByText("Earlier books and legacy recovery", { exact: true })
-    .click();
-  await expect(
-    page
-      .getByRole("button", { name: /^Review legacy recovery: My book/ })
-      .first(),
-  ).toBeVisible();
-
-  await page.reload();
-  await expect(page.locator("#book-title")).toHaveValue("Second book");
-  await expect(
-    page.getByRole("heading", { name: "Start another book" }),
-  ).toBeVisible();
-  await expect(region.getByText("New book setup")).toBeHidden();
-});
-
-test("writing after the backup check requires a new backup before starting the new book", async ({
-  page,
-}) => {
-  await createWrittenBook(page, "Checked words.");
-  const region = replacement(page);
-  await chooseForCheck(page, await downloadForReplacement(page));
-  await region.getByLabel("New book title", { exact: true }).fill("Next book");
-  await chapterText(page).fill("Checked words. Then more words.");
-  await expect(page.getByRole("status")).toHaveText("Saved");
-  await region.getByRole("button", { name: "Review new book" }).click();
-  await page.getByRole("button", { name: "Start new book" }).click();
-  await expect(region.locator("#replacement-error")).toContainText(
-    "The book changed after its backup was checked",
-  );
-  await expect(region.getByText("New book setup")).toBeHidden();
-  await expect(chapterText(page)).toHaveText("Checked words. Then more words.");
-  await expect(page.locator("#book-title")).toHaveValue("My book");
-
-  // Renewed preservation restores the setup draft and completes the switch.
-  await chooseForCheck(page, await downloadForReplacement(page));
-  await expect(
-    region.getByLabel("New book title", { exact: true }),
-  ).toHaveValue("Next book");
-  await region.getByRole("button", { name: "Review new book" }).click();
-  await page.getByRole("button", { name: "Start new book" }).click();
-  await expect(page.locator("#book-title")).toHaveValue("Next book");
-  await expect(chapterText(page)).toHaveText("");
 });

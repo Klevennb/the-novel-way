@@ -44,7 +44,8 @@ export class WritingSession {
   /** A frozen copy of `current`, shared by readers until the next publish. */
   private snapshot?: WritingState;
   private revision: number;
-  private readonly queue: WritingBook[] = [];
+  private readonly queue: { book: WritingBook; editedChapterId?: string }[] =
+    [];
   private running?: Promise<void>;
   private readonly listeners = new Set<() => void>();
   private readonly recoveredDrafts: WritingBook[] = [];
@@ -110,7 +111,7 @@ export class WritingSession {
   changeChapters(command: ChapterCommand): void {
     if (this.current.access !== "editable" || this.current.conflict) return;
     const book = changeChapters(this.current.book, command, this.ports);
-    this.enqueue(book);
+    this.enqueue(book, command.kind === "update" ? command.id : undefined);
   }
   /**
    * Queue one idea board command. Returns the created card or connection, if
@@ -153,7 +154,7 @@ export class WritingSession {
       this.ports,
     );
     this.selectedChapterId = chapterId;
-    this.enqueue(book);
+    this.enqueue(book, chapterId);
   }
   /** Queue permanent removal of eligible trash; returns how many items. */
   purgeExpiredTrash(): number {
@@ -231,7 +232,7 @@ export class WritingSession {
       this.ports,
       this.activeChapter.id,
     );
-    this.enqueue(book);
+    this.enqueue(book, this.activeChapter.id);
   }
   /**
    * Queue a changed chapter document. `anchors` are the editor-mapped passage
@@ -254,6 +255,7 @@ export class WritingSession {
         this.activeChapter.id,
         anchors,
       ),
+      this.activeChapter.id,
     );
   }
   /** Passage attachments of the active chapter, for the editor to map. */
@@ -272,8 +274,8 @@ export class WritingSession {
       return;
     this.enqueue({ ...this.current.book, writingPreferences });
   }
-  private enqueue(book: WritingBook): void {
-    this.queue.push(book);
+  private enqueue(book: WritingBook, editedChapterId?: string): void {
+    this.queue.push({ book, editedChapterId });
     this.publish({
       ...this.current,
       book,
@@ -285,15 +287,15 @@ export class WritingSession {
             : "unsaved",
     });
   }
+  private saveNotes(chapterId: string, notes: BookNote[]) {
+    this.enqueue({ ...this.current.book, notes }, chapterId);
+  }
   addNote(): string | undefined {
     if (this.current.access !== "editable" || this.current.conflict) return;
     const note = createChapterNote(this.ports.id(), this.activeChapter.id);
     if (this.current.book.notes.some((item) => item.id === note.id))
       throw new Error("Note identity already exists.");
-    this.enqueue({
-      ...this.current.book,
-      notes: [...this.current.book.notes, note],
-    });
+    this.saveNotes(note.chapterId, [...this.current.book.notes, note]);
     return note.id;
   }
   addPassageNote(anchor: unknown): string | undefined {
@@ -307,10 +309,7 @@ export class WritingSession {
     );
     if (this.current.book.notes.some((item) => item.id === note.id))
       throw new Error("Note identity already exists.");
-    this.enqueue({
-      ...this.current.book,
-      notes: [...this.current.book.notes, note],
-    });
+    this.saveNotes(note.chapterId, [...this.current.book.notes, note]);
     return note.id;
   }
   /**
@@ -326,12 +325,10 @@ export class WritingSession {
     );
     if (!note) throw new Error("This note is no longer available.");
     const attached = reattachNote(note, chapter.document, anchor);
-    this.enqueue({
-      ...this.current.book,
-      notes: this.current.book.notes.map((item) =>
-        item.id === id ? attached : item,
-      ),
-    });
+    this.saveNotes(
+      chapter.id,
+      this.current.book.notes.map((item) => (item.id === id ? attached : item)),
+    );
     return true;
   }
   editNote(id: string, title: string, body: string): void {
@@ -339,22 +336,22 @@ export class WritingSession {
     const note = this.current.book.notes.find((item) => item.id === id);
     if (!note) throw new Error("This note is no longer available.");
     if (note.title === title && note.body === body) return;
-    this.enqueue({
-      ...this.current.book,
-      notes: this.current.book.notes.map((item) =>
+    this.saveNotes(
+      note.chapterId,
+      this.current.book.notes.map((item) =>
         item.id === id ? { ...item, title, body } : item,
       ),
-    });
+    );
   }
   removeNote(id: string): void {
     if (this.current.access !== "editable" || this.current.conflict) return;
     const note = this.current.book.notes.find((item) => item.id === id);
     if (!note) throw new Error("This note is no longer available.");
     this.removedNotes.push(structuredClone(note));
-    this.enqueue({
-      ...this.current.book,
-      notes: this.current.book.notes.filter((item) => item.id !== id),
-    });
+    this.saveNotes(
+      note.chapterId,
+      this.current.book.notes.filter((item) => item.id !== id),
+    );
   }
   get canUndoNoteRemoval(): boolean {
     if (!this.hasActiveChapter) return false;
@@ -376,10 +373,7 @@ export class WritingSession {
     if (!removed) return;
     // The passage may have changed since removal; never restore a stale range.
     const note = reconcileAnchor(removed, this.activeChapter.document);
-    this.enqueue({
-      ...this.current.book,
-      notes: [...this.current.book.notes, note],
-    });
+    this.saveNotes(note.chapterId, [...this.current.book.notes, note]);
     return note.id;
   }
   flush(): Promise<void> {
@@ -399,7 +393,11 @@ export class WritingSession {
         if (this.current.access !== "editable" || this.current.conflict) return;
         const next = this.queue[0];
         if (!next) break;
-        const saved = await this.repository.save(this.revision, next);
+        const saved = await this.repository.save(
+          this.revision,
+          next.book,
+          next.editedChapterId,
+        );
         this.revision = saved.revision;
         this.queue.shift();
       }

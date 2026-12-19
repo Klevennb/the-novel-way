@@ -248,7 +248,6 @@ export function mountBackupView(
     });
   });
   const refresh = () => refreshCandidates().catch(report);
-  void refresh();
   return {
     refresh,
     previewRetained(record, history) {

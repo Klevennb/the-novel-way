@@ -1,8 +1,6 @@
 import { z } from "zod";
 import type { OnboardingDraft } from "../../features/book";
 const ONBOARDING_KEY = "the-novel-way-onboarding-v1";
-/** Setup for a book that will replace the active one, kept separately. */
-export const REPLACEMENT_DRAFT_KEY = "the-novel-way-replacement-v1";
 const schema = z.strictObject({
   title: z.string(),
   author: z.string(),

@@ -51,7 +51,6 @@ import {
   loadOnboardingDraft,
   saveOnboardingDraft,
   clearOnboardingDraft,
-  REPLACEMENT_DRAFT_KEY,
 } from "../platform/browser/onboarding-draft";
 
 const offlineRoot = document.querySelector<HTMLElement>("#offline");
@@ -66,8 +65,6 @@ const repository = new BrowserWritingRepository(
 );
 const shelfLink = mountRequired(".bookshelf-link");
 let openedId: string | undefined;
-const replacementDraftKey = () =>
-  `${REPLACEMENT_DRAFT_KEY}:entry:${encodeURIComponent(repository.context.entryId ?? "unassigned")}`;
 const ports = {
   id: () => crypto.randomUUID(),
   now: () => new Date().toISOString(),
@@ -124,12 +121,14 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
 
 async function recordOpening(id: string | undefined) {
   if (!id || id === openedId) return;
-  if (entryId === undefined)
+  if (entryId === undefined) {
+    document.title = "The Novel Way \u00b7 Write";
     history.replaceState(
       null,
       "",
       "/writing.html?entry=" + encodeURIComponent(id) + location.hash,
     );
+  }
   const library = new BrowserBookLibrary();
   try {
     await library.opened(id);
@@ -145,23 +144,29 @@ async function recordOpening(id: string | undefined) {
 }
 
 async function start(root: HTMLElement): Promise<void> {
-  // Starting another book is offered only while a writable book is open.
+  const setup =
+    location.pathname === "/setup.html" && !repository.context.entryId;
   replacement.setAvailable(false);
   transfer.setBookOpen(false);
   try {
-    const raw = await repository.load();
+    const additional = setup && (await repository.hasLibraryEntries());
+    document.body.classList.toggle("setup", additional);
+    const raw = setup ? null : await repository.load();
     await recordOpening(repository.context.entryId);
     const opened = openWritingBook(raw);
 
     if (opened.kind === "empty") {
       mountOnboardingView(root, {
+        allowRestore: !additional,
         today: today(),
         draft: loadOnboardingDraft(),
         remember: saveOnboardingDraft,
         create: async (input) => {
-          await repository.create(createStartingBook(input, timeZone(), ports));
+          const book = createStartingBook(input, timeZone(), ports);
+          if (setup) await repository.addBook(book);
+          else await repository.create(book);
           clearOnboardingDraft();
-          await start(root);
+          await reopen();
         },
       });
     } else if (opened.kind === "recovery") {
@@ -305,24 +310,9 @@ const replacement = mountReplacementView(mountRequired("#replacement"), {
   download: downloadBackup,
   prepare: prepareBackup,
   replace: guardedReplacement(
-    "Save or download your unsaved draft before starting another book. Your draft remains available in the editor.",
+    "Save or download your unsaved draft before importing a transfer. Your draft remains available in the editor.",
   ),
   restored: reopen,
-  today,
-  draft: {
-    load: () =>
-      loadOnboardingDraft(replacementDraftKey()) ??
-      (repository.context.usesLegacySlot
-        ? loadOnboardingDraft(REPLACEMENT_DRAFT_KEY)
-        : undefined),
-    save: (draft) => saveOnboardingDraft(draft, replacementDraftKey()),
-    clear: () => {
-      clearOnboardingDraft(replacementDraftKey());
-      if (repository.context.usesLegacySlot)
-        clearOnboardingDraft(REPLACEMENT_DRAFT_KEY);
-    },
-  },
-  newBook: (input) => createStartingBook(input, timeZone(), ports),
   transferred: (summary) => transfer.showImported(summary),
 });
 const transfer = mountTransferView(mountRequired("#transfer"), {
@@ -362,6 +352,8 @@ const checkpoints = new CheckpointScheduler(
   },
 );
 void start(root).then(() => {
+  if (document.body.classList.contains("setup")) return;
+  void backup.refresh();
   void points.refresh();
   void storage.refresh();
 });

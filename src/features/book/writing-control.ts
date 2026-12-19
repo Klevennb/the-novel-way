@@ -6,6 +6,7 @@ export interface EditingControl {
 }
 export interface WritingObservation {
   raw: unknown;
+  lastEditedChapterId?: string;
   control: EditingControl;
 }
 export interface ControlExpectation {
