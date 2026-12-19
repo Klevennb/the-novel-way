@@ -452,14 +452,7 @@ export function mountWritingView(
         return;
       event.preventDefault();
       try {
-        if (
-          link.pathname === "/" &&
-          (session.status === "unsaved" || session.status === "saving")
-        ) {
-          await session.flush();
-          if (!link.isConnected) return;
-        }
-        dialogs.navigate(link.href, link);
+        await dialogs.navigate(link);
       } catch (error) {
         showError(error);
       }

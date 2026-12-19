@@ -225,6 +225,8 @@ test("choosing stay cancels an earlier save-and-continue navigation request", as
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Stay while saving");
   await expect(page.getByRole("status")).toHaveText("Saving…");
+  // An earlier automatic shelf flush must not override the later Stay choice.
+  await page.getByRole("link", { name: "Bookshelf" }).click();
   await page.getByRole("link", { name: "Read book" }).click();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await page.getByRole("button", { name: "Stay here" }).click();
