@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 type Scenario =
@@ -149,7 +150,7 @@ for (const point of failures)
   test(`a failure ${point} keeps the prior book active and a retry succeeds`, async ({
     page,
   }) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     const scenario: Scenario = { mode: "fail", point };
     const result = await page.evaluate(runHandoff, scenario);
     expect(result).toEqual({
@@ -173,7 +174,7 @@ for (const point of edits)
   test(`an edit arriving ${point} invalidates verification and is preserved`, async ({
     page,
   }) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     const scenario: Scenario = { mode: "edit", point };
     const result = await page.evaluate(runHandoff, scenario);
     expect(result.failure).toMatch(
@@ -195,7 +196,7 @@ for (const point of edits)
 test("insufficient space while staging keeps the prior book active", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const scenario: Scenario = { mode: "quota", point: "after-stage" };
   const result = await page.evaluate(runHandoff, scenario);
   // Dexie may wrap the browser error; its name is what reaches the author.

@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -23,7 +24,7 @@ test("the idea board and its trash survive a browser restart with the server sto
   const first = await engine.launchPersistentContext(profile);
   try {
     const page = await first.newPage();
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     await expect(page.locator("#offline-message")).toContainText(
       "Ready to reopen offline",
     );
@@ -50,7 +51,7 @@ test("the idea board and its trash survive a browser restart with the server sto
   });
   try {
     const page = await reopened.newPage();
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     await page.getByText("Idea board", { exact: true }).click();
     const board = page.locator("#idea-board");
     await board.getByRole("button", { name: "List view" }).click();

@@ -1,10 +1,11 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("a preserved older book can be upgraded offline with its original safety copy retained", async ({
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(page.locator("#offline-message")).toContainText(
     "Ready to reopen offline",
   );

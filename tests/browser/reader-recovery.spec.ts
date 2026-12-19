@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { bookWith, longChapter, seedBook } from "./reader-fixtures";
 
@@ -75,7 +76,7 @@ test("full backups and book transfers carry the reader's settings and place", as
 
   // The restored place and settings are what the reader opens with.
   await page.setViewportSize({ width: 390, height: 600 });
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   const remembered = page.locator('.reader-text [data-block-id="c1-p3"]');
   await expect(remembered).toHaveCSS("font-size", "22px");
   await expect

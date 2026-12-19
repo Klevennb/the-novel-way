@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
@@ -49,7 +50,7 @@ for (const width of [360, 390, 768]) {
   }) => {
     await page.setViewportSize({ width, height: 740 });
     await seedBook(page, longBook());
-    await page.goto("/reader.html");
+    await openBook(page, "reader");
     await expect(page.getByRole("heading", { level: 2 })).toContainText(
       "extraordinarily long",
     );
@@ -90,7 +91,7 @@ for (const width of [1024, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await seedBook(page, longBook());
-    await page.goto("/reader.html");
+    await openBook(page, "reader");
     const contents = page.getByRole("navigation", { name: "Contents" });
     await expect(contents).toBeVisible();
     await expect(page.getByRole("button", { name: "Contents" })).toBeHidden();
@@ -115,7 +116,7 @@ test("larger browser text scales the reader without horizontal overflow", async 
 }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await seedBook(page, longBook());
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   const size = () =>
     page
       .locator('.reader-text [data-block-id="p2"]')
@@ -134,7 +135,7 @@ test("reading settings change typography only, apart from writing and the book",
   const saved = bookWith([longChapter("c1", "Arrival", 6)]);
   await seedBook(page, saved);
   const before = await storedBook(page);
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   const prose = page.locator('.reader-text [data-block-id="c1-p1"]');
   const text = await prose.textContent();
   const style = () =>
@@ -178,13 +179,13 @@ test("reading settings change typography only, apart from writing and the book",
 
   await page.reload();
   await expect.poll(style).toMatchObject({ size: "26px" });
-  await page.goto("/writing.html");
+  await openBook(page);
   const writingSize = await page
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .evaluate((item) => getComputedStyle(item).fontSize);
   expect(writingSize).toBe("18px");
 
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await opener.click();
   await dialog.getByRole("button", { name: "Reset to defaults" }).click();
   await expect.poll(style).toMatchObject({ size: "20px" });
@@ -194,15 +195,15 @@ test("reading settings change typography only, apart from writing and the book",
 test("the writing page links to the reader through its unsaved-work guard", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Words to read.");
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.getByRole("link", { name: "Read book" }).click();
-  await expect(page).toHaveURL(/\/reader\.html$/);
+  await expect(page).toHaveURL(/\/reader\.html\?entry=[^#]+$/);
   await expect(page.getByRole("article")).toContainText("Words to read.");
   await page.getByRole("link", { name: "Write" }).click();
-  await expect(page).toHaveURL(/\/writing\.html$/);
+  await expect(page).toHaveURL(/\/writing\.html\?entry=[^#]+$/);
 });

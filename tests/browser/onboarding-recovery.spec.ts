@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 declare global {
@@ -16,7 +17,7 @@ for (const changeBookId of [true, false])
   test(`a rejected prose draft cannot be retargeted after replacing ${changeBookId ? "the book" : "its chapter"}`, async ({
     page,
   }) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     await expect(
       page.getByRole("heading", { name: "Begin your book" }),
     ).toBeVisible();

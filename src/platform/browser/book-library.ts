@@ -1,3 +1,7 @@
+import { z } from "zod";
+import { openWritingBook } from "../../features/book";
+import { BookContext } from "./book-context";
+import { writeCatalogSummary } from "./catalog-summary";
 import {
   readListing,
   type BookLibrary,
@@ -5,6 +9,10 @@ import {
   type LibraryLookup,
   catalogSummarySchema,
   type CatalogSummary,
+  type ShelfItem,
+  type LibraryEntry,
+  associationKey,
+  recordAssociationSchema,
 } from "../../features/library";
 import {
   WritingDatabase,
@@ -13,7 +21,7 @@ import {
 } from "./writing-database";
 
 /**
- * Read-only access to the local library catalog. Opening it runs the
+ * Opening the catalog runs the
  * additive library migration but never claims editing control.
  */
 export class BrowserBookLibrary implements BookLibrary {
@@ -43,6 +51,112 @@ export class BrowserBookLibrary implements BookLibrary {
     const row = await this.db.library.get(entryId);
     if (!row?.summary) return null;
     return catalogSummarySchema.parse(row.summary);
+  }
+  async opened(entryId: string) {
+    await this.db.transaction("rw", this.db.library, async () => {
+      const entry = await new BookContext(this.db, entryId).entry();
+      if (!entry) throw new Error("Missing library entry");
+      await this.db.library.update(entry.id, {
+        lastOpenedAt: new Date().toISOString(),
+      });
+    });
+  }
+  async shelf(): Promise<ShelfItem[]> {
+    const db = this.db;
+    // Some historical installations have a head but no catalog row.
+    if (!(await db.library.count()) && (await db.heads.get("active")))
+      await new BookContext(db).prepare();
+    const items = await db.transaction(
+      "r",
+      [db.library, db.heads, db.associations, db.books],
+      async () => {
+        const rows = await db.library.toArray();
+        const listing = readListing(rows);
+        const byId = new Map(rows.map((row) => [row.id, row]));
+        const keys = new Map<string, number>();
+        for (const { storageKey } of listing.entries)
+          keys.set(storageKey, (keys.get(storageKey) ?? 0) + 1);
+        const result: (ShelfItem & { rebuild?: boolean })[] =
+          listing.unreadable.map((id) => ({
+            id,
+            summary: null,
+            lastOpenedAt: null,
+          }));
+        for (const entry of listing.entries) {
+          const row = byId.get(entry.id);
+          const opened = z.iso.datetime().safeParse(row?.lastOpenedAt);
+          const cached = catalogSummarySchema.safeParse(row?.summary);
+          const valid =
+            keys.get(entry.storageKey) === 1 && (await this.hasHead(entry));
+          result.push({
+            id: entry.id,
+            lastOpenedAt: opened.success ? opened.data : null,
+            summary:
+              valid && cached.success && cached.data.bookId === entry.bookId
+                ? cached.data
+                : null,
+            rebuild: valid && !cached.success,
+          });
+        }
+        return result;
+      },
+    );
+    for (const item of items)
+      if (item.rebuild) item.summary = await this.rebuild(item.id);
+    return items.sort((a, b) =>
+      (b.lastOpenedAt ?? "").localeCompare(a.lastOpenedAt ?? ""),
+    );
+  }
+  private async hasHead(entry: LibraryEntry) {
+    if (
+      !entry.bookId ||
+      (entry.storageKey !== "active" && entry.storageKey !== entry.id)
+    )
+      return false;
+    const head = await this.db.heads.get(entry.storageKey);
+    if (typeof head?.datasetId !== "string" || !head.datasetId) return false;
+    if (!(await this.db.books.where("id").equals(head.datasetId).count()))
+      return false;
+    const association = recordAssociationSchema.safeParse(
+      (await this.db.associations.get(associationKey("books", head.datasetId)))
+        ?.payload,
+    );
+    return (
+      association.success &&
+      association.data.store === "books" &&
+      association.data.recordId === head.datasetId &&
+      association.data.owner.kind === "entry" &&
+      association.data.owner.entryId === entry.id
+    );
+  }
+  private async rebuild(id: string) {
+    const db = this.db;
+    try {
+      return await db.transaction(
+        "rw",
+        [db.library, db.heads, db.books, db.associations],
+        async () => {
+          const context = new BookContext(db, id);
+          const entry = await context.entry();
+          if (!entry) return null;
+          const cached = catalogSummarySchema.safeParse(
+            (await db.library.get(id))?.summary,
+          );
+          if (cached.success)
+            return cached.data.bookId === entry.bookId ? cached.data : null;
+          const opened = openWritingBook(await context.load());
+          if (opened.kind !== "editable") return null;
+          await writeCatalogSummary(db, entry, opened.saved, undefined);
+          return this.summary(id);
+        },
+      );
+    } catch (error) {
+      console.warn(
+        "Library summary unavailable",
+        error instanceof Error ? error.name : "Storage error",
+      );
+      return null;
+    }
   }
   close(): void {
     this.db.close();

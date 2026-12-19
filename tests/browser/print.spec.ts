@@ -5,7 +5,7 @@ test(
   "one local PDF supplies chapter destinations, page totals, text, and viewer bytes",
   { tag: "@smoke" },
   async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/experiments.html");
     const result = await page.evaluate(async () => {
       const artifact = await window.experiments.generateFixture(1200);
       return {
@@ -38,7 +38,7 @@ test(
 test("the PDF viewer exposes selectable text, contents links, and keyboard page controls", async ({
   page,
 }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   await page
     .getByRole("button", { name: "Generate sample PDF", exact: true })
     .click();

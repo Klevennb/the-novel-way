@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { writeFile } from "node:fs/promises";
 import { test, expect } from "./fixtures";
 import {
@@ -129,7 +130,7 @@ test("downloads the current book as a PDF whose page ranges come from its own by
   test.setTimeout(180_000);
   const { saved, picture } = await illustratedBook();
   await seedBook(page, saved, [picture]);
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await expect(printStatus(page)).toContainText("PDF ready", {
     timeout: 90_000,
   });
@@ -248,14 +249,11 @@ test("an empty installation or manuscript explains why there is no PDF", async (
   page,
 }) => {
   await page.goto("/print.html");
-  await expect(printStatus(page)).toContainText(
-    "There is no book in this browser yet",
-  );
   await expect(
-    page.getByRole("button", { name: "Download PDF" }),
-  ).toBeDisabled();
+    page.getByRole("link", { name: "Start New Novel" }),
+  ).toBeVisible();
   await seedBook(page, bookWith([]));
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await expect(printStatus(page)).toContainText("no chapters to print");
   await expect(
     page.getByRole("button", { name: "Download PDF" }),
@@ -265,16 +263,16 @@ test("an empty installation or manuscript explains why there is no PDF", async (
 test("the writing page links to print and print links back", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page.getByRole("link", { name: "Print and PDF" }).click();
-  await expect(page).toHaveURL(/print\.html$/);
+  await expect(page).toHaveURL(/print\.html\?entry=[^#]+$/);
   await expect(printStatus(page)).toContainText("PDF ready", {
     timeout: 60_000,
   });
   await page.getByRole("link", { name: "Read book" }).click();
-  await expect(page).toHaveURL(/reader\.html$/);
+  await expect(page).toHaveURL(/reader\.html\?entry=[^#]+$/);
   await page.goBack();
   await page.getByRole("link", { name: "Write" }).click();
-  await expect(page).toHaveURL(/writing\.html$/);
+  await expect(page).toHaveURL(/writing\.html\?entry=[^#]+$/);
 });

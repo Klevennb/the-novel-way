@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { LEGACY_IDS, installLibraryHelpers } from "./library-fixtures";
 
 test.beforeEach(async ({ page }) => {
   await installLibraryHelpers(page);
-  await page.goto("/writing.html");
+  await openBook(page);
 });
 
 test("migrates a database 6 book into one library entry without rewriting data", async ({

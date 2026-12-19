@@ -1,10 +1,11 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
 
 test("normal adapters refuse a future database even when its book looks compatible", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const paths = {
       writing: "/src/platform/browser/writing-repository.ts",
@@ -69,7 +70,7 @@ test("normal adapters refuse a future database even when its book looks compatib
 test("diagnostic recovery reads a future database without upgrading or changing its records", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const modulePath = "/src/platform/browser/storage-diagnostic.ts";
     const {
@@ -131,7 +132,7 @@ test("diagnostic recovery reads a future database without upgrading or changing 
 test("a newer database opens only recovery controls and downloads its original stored content", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   const editor = page.getByRole("textbox", {
     name: "Chapter text",

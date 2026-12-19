@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { createHash } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import type { Page } from "@playwright/test";
@@ -119,7 +120,7 @@ export function largeBook(
 
 /** Restore a large fixture into this browser's empty storage. */
 export async function seedLargeBook(page: Page, fixture: LargeFixture) {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).waitFor();
   await page.evaluate(
     async ({ saved, pictures }) => {

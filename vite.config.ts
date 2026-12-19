@@ -6,7 +6,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        experiments: "index.html",
+        bookshelf: "index.html",
+        experiments: "experiments.html",
         writing: "writing.html",
         reader: "reader.html",
         print: "print.html",

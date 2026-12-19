@@ -1,0 +1,102 @@
+@import "../shared/ui/tokens.css";
+header,
+main,
+#offline {
+  width: min(72rem, 90%);
+  margin: auto;
+}
+header {
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.4rem;
+  font-weight: bold;
+  color: var(--accent);
+}
+header span {
+  margin-right: 0.5rem;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: normal;
+  margin: clamp(2rem, 6vw, 4rem) 0 2rem;
+}
+#shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 2rem;
+  font: 1rem/1.5 var(--control-font);
+}
+#shelf a {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  overflow-wrap: anywhere;
+  gap: 0.45rem;
+}
+#shelf strong,
+.new,
+.unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  aspect-ratio: 3/4;
+  padding: 1.25rem;
+  background: #e2ebe3;
+  border-radius: var(--radius);
+  color: #294633;
+  font:
+    normal 1.55rem/1.3 Georgia,
+    serif;
+  margin-bottom: 0.5rem;
+  position: relative;
+}
+#shelf strong:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 12%;
+  width: 1rem;
+  height: 2rem;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+#shelf a:nth-child(even) strong {
+  background: #f3e4d8;
+  --accent: #9a5836;
+}
+#shelf a:hover strong,
+.new:hover,
+.unavailable:hover {
+  outline: 2px solid var(--accent);
+}
+#shelf .new,
+#shelf .unavailable {
+  border: 2px dashed var(--border);
+  background: var(--surface);
+  font: 600 1rem var(--control-font);
+  color: var(--accent);
+  align-self: start;
+  width: 100%;
+}
+.new span {
+  font:
+    normal 3rem Georgia,
+    serif;
+}
+small,
+#offline {
+  color: var(--muted);
+  font: 0.9rem/1.5 var(--control-font);
+}
+#offline {
+  margin-top: 3rem;
+}
+section {
+  grid-column: 1/-1;
+}
+button {
+  min-height: var(--touch-target);
+  font: inherit;
+}

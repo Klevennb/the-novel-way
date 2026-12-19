@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("concurrent restore previews cannot poison recovery history with conflicting identities", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const writingPath = "/src/platform/browser/writing-repository.ts";
     const backupPath = "/src/platform/browser/backup-repository.ts";
@@ -62,7 +63,7 @@ test("concurrent restore previews cannot poison recovery history with conflictin
 test("interrupted restore stages and quota failures preserve both the current book and recoverable candidates", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const writingPath = "/src/platform/browser/writing-repository.ts";
     const backupPath = "/src/platform/browser/backup-repository.ts";

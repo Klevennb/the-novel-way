@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import {
   activate,
@@ -51,7 +52,7 @@ test("a JSON transfer carries a book to the other browser without picture files"
   const fresh = await other.newContext();
   try {
     const target = await fresh.newPage();
-    await target.goto("http://127.0.0.1:4173/writing.html");
+    await openBook(target);
     await expect(transfer(target)).toContainText("Pictures not included");
     await expect(
       transfer(target).getByRole("button", { name: /Export JSON/ }),

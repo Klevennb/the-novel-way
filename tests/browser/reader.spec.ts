@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import {
   bookWith,
@@ -109,7 +110,7 @@ test("renders formatted manuscript content and pictures without any private mate
     },
   );
   await seedBook(page, saved, [picture]);
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
 
   const article = page.getByRole("article");
   await expect(
@@ -200,7 +201,7 @@ test("shows omitted pictures as captions and explains missing or damaged picture
      await request(store.put(row));`,
     { missing: missing.metadata.id, damaged: damaged.metadata.id },
   );
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   const article = page.getByRole("article");
   const captionOnly = article.locator(".reader-picture--caption-only");
   await expect(captionOnly).toHaveCount(1);

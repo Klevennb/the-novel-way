@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 test("reopening an interrupted staged restore keeps the original book and incoming candidate", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(async () => {
     const name = `restore-${crypto.randomUUID()}`;
     const repository = window.experiments.createRepository(name);
@@ -42,7 +42,7 @@ for (const point of ["before-handoff", "after-handoff"] as const) {
   test(`failure ${point} leaves the original active and candidate recoverable`, async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/experiments.html");
     const result = await page.evaluate(async (point) => {
       const name = `handoff-${crypto.randomUUID()}`;
       const initial = window.experiments.createRepository(name);
@@ -84,7 +84,7 @@ for (const point of ["before-handoff", "after-handoff"] as const) {
 test("edits committed during staging prevent an outdated restore from activating", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(async () => {
     const repository = window.experiments.createRepository(
       `stale-restore-${crypto.randomUUID()}`,
@@ -119,7 +119,7 @@ test("edits committed during staging prevent an outdated restore from activating
 test("insufficient admitted capacity leaves the incoming snapshot and active book untouched", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(async () => {
     const name = `capacity-${crypto.randomUUID()}`;
     const initial = window.experiments.createRepository(name);

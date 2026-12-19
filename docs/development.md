@@ -24,9 +24,9 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. The root page (`/`) contains sample
-demonstrations; `/writing.html` opens the writing app. Other app pages are
-`/reader.html`, `/print.html`, and `/progress.html`. Use sample text while
+Open the localhost URL printed by Vite. The bookshelf at `/` links to first setup
+or to a specific novel. Writing, reader, print and progress URLs carry an
+`entry` query parameter. Without a selection they return home. Use sample text while
 exploring. Press **Ctrl+C** to stop the server.
 
 To build and serve the production bundle locally:
@@ -266,8 +266,8 @@ separate responsibilities; updates must preserve writing.
 
 ## Sample demonstrations
 
-The root page (`/`) retains the original demonstrations with disposable sample
-data. They are separate from the production writing app at `/writing.html`.
+The development page (`/experiments.html`) retains the original demonstrations with disposable sample
+data. They are separate from the production bookshelf at `/`.
 
 | Demonstration            | What it shows                                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |

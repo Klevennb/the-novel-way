@@ -1,10 +1,11 @@
+import { openBook } from "../book-navigation";
 import { test, expect } from "../fixtures";
 
 test("native origin quota rejects staging without losing the original or incoming book", async ({
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const client = await context.newCDPSession(page);
   await client.send("Storage.overrideQuotaForOrigin", {
     origin: "http://127.0.0.1:4173",

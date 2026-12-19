@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { writeFile } from "node:fs/promises";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures";
@@ -173,7 +174,7 @@ test("each front-matter combination prints consistent pages without changing the
   const ids = ["c1", "c2", "c3", "c4", "c5"];
   await seedBook(page, saved);
   const before = await storedBook(page);
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await ready(page);
   await expect(page.getByRole("group", { name: "Front matter" })).toBeVisible();
 
@@ -238,7 +239,7 @@ test("long contents wrap their titles and continue across numbered pages", async
   chapters[10] = longChapter("c11", "A Longer Middle", 300);
   const ids = chapters.map((item) => item.id);
   await seedBook(page, bookWith(chapters));
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await ready(page);
   await choose(page, { titlePage: true, contents: true });
   const { bytes } = await downloadCurrentPdf(page);
@@ -271,7 +272,7 @@ test("contents that never settle stop with an actionable message, and settled on
   page,
 }) => {
   test.setTimeout(180_000);
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(async () => {
     const fixture = await window.experiments.printFixture(0);
     // One pass can only print placeholders, so its numbers never agree.

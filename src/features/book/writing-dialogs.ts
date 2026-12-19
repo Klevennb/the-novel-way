@@ -112,18 +112,29 @@ export function mountWritingDialogs(
     });
   return {
     navigationOpen: () => navigation.open || takeover.open,
-    navigate(href: string, trigger: HTMLElement) {
+    async navigate(trigger: HTMLAnchorElement) {
+      const request = ++navigationRequest;
+      const { href, pathname } = trigger;
+      const { session } = workspace;
+      if (
+        pathname === "/" &&
+        (session.status === "unsaved" || session.status === "saving")
+      ) {
+        await session.flush();
+        // A later navigation or Stay choice supersedes this request.
+        if (request !== navigationRequest || !trigger.isConnected) return;
+      }
       if (!actions.hasUnsafeWork()) {
         actions.navigate(href);
         return;
       }
       destination = href;
-      ++navigationRequest;
       returnFocus = trigger;
       navigation.showModal();
       navigation.querySelector<HTMLButtonElement>("[data-stay]")?.focus();
     },
     takeover(trigger: HTMLElement) {
+      ++navigationRequest;
       returnFocus = trigger;
       takeover.showModal();
       takeover.querySelector<HTMLButtonElement>("[data-cancel]")?.focus();

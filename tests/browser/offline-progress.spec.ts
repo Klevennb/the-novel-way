@@ -1,10 +1,11 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("prepared progress opens for the first time offline and reflects saved edits after returning", async ({
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(page.locator("#offline-message")).toContainText(
     "Ready to reopen offline",
   );

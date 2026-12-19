@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { offlineServer } from "./offline-server";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -21,7 +22,7 @@ test("prepared production app reopens and saves across offline navigation", asyn
   context.on("request", (request) => {
     if (/^https?:/.test(request.url())) requests.push(request.url());
   });
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(page.locator("#offline-message")).toContainText(
     "Ready to reopen offline",
   );
@@ -53,7 +54,9 @@ test("prepared production app reopens and saves across offline navigation", asyn
     .getByRole("textbox", { name: "Note text", exact: true })
     .fill("A private note written without a connection.");
   await expect(page.getByRole("status")).toHaveText("Saved");
-  await page.getByRole("link", { name: "Open experiments" }).click();
+  await page.getByRole("link", { name: "Bookshelf" }).click();
+  await expect(page.locator("#shelf a")).toBeVisible();
+  await page.goto("/experiments.html");
   await expect(
     page.getByRole("button", { name: "Generate sample PDF", exact: true }),
   ).toBeVisible();
@@ -62,6 +65,7 @@ test("prepared production app reopens and saves across offline navigation", asyn
     .click();
   await expect(page.locator("#pdf-status")).toContainText("Page 1 of");
   await page.getByRole("link", { name: "Open the writing app" }).click();
+  await page.locator("#shelf a").click();
   await expect(editor).toHaveText("An offline chapter survives reopening.");
   await expect(
     page.getByRole("textbox", { name: "Note text", exact: true }),
@@ -83,7 +87,7 @@ test("partial preparation and evicted assets are repairable without changing the
   const server = await offlineServer();
   try {
     server.state.missing = true;
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     await expect(page.locator("#offline-message")).toContainText(
       "Offline preparation is incomplete",
     );
@@ -133,7 +137,7 @@ test("an available update waits while unsaved writing and navigation protection 
 }) => {
   const server = await offlineServer();
   try {
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     await expect(page.locator("#offline-message")).toContainText(
       "Ready to reopen offline",
     );
@@ -159,7 +163,7 @@ test("an available update waits while unsaved writing and navigation protection 
     await expect(editor).toHaveText(
       "An unsaved draft during an application update.",
     );
-    await page.getByRole("link", { name: "Open experiments" }).click();
+    await page.getByRole("link", { name: "Read book" }).click();
     await expect(
       page.getByRole("dialog", { name: "Keep your writing before leaving" }),
     ).toBeVisible();
@@ -188,7 +192,7 @@ test("an available update waits while unsaved writing and navigation protection 
           );
         })
         .toBe(true);
-    await next.goto(server.url);
+    await openBook(next, "writing", server.url);
     await expect(
       next.getByRole("textbox", { name: "Chapter text", exact: true }),
     ).toHaveText("An unsaved draft during an application update.");
@@ -221,7 +225,7 @@ test("a prepared book survives a complete browser restart with the HTTP server s
   const first = await engine.launchPersistentContext(profile);
   try {
     const page = await first.newPage();
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     await expect(page.locator("#offline-message")).toContainText(
       "Ready to reopen offline",
     );
@@ -246,7 +250,7 @@ test("a prepared book survives a complete browser restart with the HTTP server s
   });
   try {
     const page = await reopened.newPage();
-    await page.goto(server.url);
+    await openBook(page, "writing", server.url);
     await expect(
       page.getByLabel("Current chapter").locator("option"),
     ).toHaveCount(9);

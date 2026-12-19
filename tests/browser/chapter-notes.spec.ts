@@ -1,10 +1,11 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
 
 test("keyboard notes editing saves beside prose and survives reopening, removal and undo", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })
@@ -59,7 +60,7 @@ test("keyboard notes editing saves beside prose and survives reopening, removal 
 test("multiple optional-title notes keep separate text and display author input as plain text", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   const add = page.getByRole("button", { name: "Add chapter note" });
   const title = page.getByRole("textbox", {
@@ -88,7 +89,7 @@ test("multiple optional-title notes keep separate text and display author input 
 test("failed notes retain new edits for recovery, retry and guarded navigation", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page.getByRole("button", { name: "Add chapter note" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
@@ -118,7 +119,7 @@ test("failed notes retain new edits for recovery, retry and guarded navigation",
   expect(JSON.parse(await readFile(path, "utf8")).book.notes[0].body).toBe(
     "The newest private text after failure",
   );
-  await page.getByRole("link", { name: "Open experiments" }).click();
+  await page.getByRole("link", { name: "Bookshelf" }).click();
   await expect(
     page.getByRole("dialog", { name: "Keep your writing before leaving" }),
   ).toBeVisible();
@@ -133,14 +134,14 @@ test("a secondary tab reads notes and takeover preserves a losing private draft"
   page,
   context,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await page.getByRole("button", { name: "Add chapter note" }).click();
   const body = page.getByRole("textbox", { name: "Note text", exact: true });
   await body.fill("Committed note");
   await expect(page.getByRole("status")).toHaveText("Saved");
   const second = await context.newPage();
-  await second.goto("/writing.html");
+  await openBook(second);
   await expect(
     second.getByRole("textbox", { name: "Note text", exact: true }),
   ).toHaveValue("Committed note");

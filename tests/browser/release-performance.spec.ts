@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { printStatus } from "./print-fixtures";
@@ -40,7 +41,7 @@ async function timeOpen(page: Page, open: () => Promise<unknown>) {
 
 /** Type while the print tab lays out pages; latency from key to next frame. */
 async function typingDuringPagination(page: Page, print: Page) {
-  await print.goto("/print.html");
+  await openBook(print, "print");
   await expect(printStatus(print)).toContainText("Making the PDF", GENERATION);
   await page.bringToFront();
   await page.evaluate(() => {
@@ -105,7 +106,7 @@ async function heap(page: Page, browserName: string) {
 }
 
 async function fixedPagesMemory(page: Page, browserName: string) {
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await expect(page.locator("#reader-chapter-title")).toHaveText("Chapter 1");
   const before = await heap(page, browserName);
   await page.getByRole("button", { name: "Fixed pages", exact: true }).click();
@@ -132,16 +133,16 @@ for (const [name, build] of Object.entries(FIXTURES)) {
       test.setTimeout(900_000);
       const fixture = build();
       await seedLargeBook(page, fixture);
-      const startupMs = await timeOpen(page, () => page.goto("/writing.html"));
+      const startupMs = await timeOpen(page, () => openBook(page));
       const reopenMs = await timeOpen(page, () => page.reload());
       const readerStarted = Date.now();
-      await page.goto("/reader.html");
+      await openBook(page, "reader");
       await expect(page.locator("#reader-chapter-title")).toHaveText(
         "Chapter 1",
       );
       const readerOpenMs = Date.now() - readerStarted;
 
-      await page.goto("/writing.html");
+      await openBook(page);
       await takeControlIfNeeded(page);
       await expect(prose(page)).toBeEditable();
       const print = await page.context().newPage();

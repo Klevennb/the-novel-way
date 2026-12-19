@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
@@ -8,7 +9,7 @@ const card = (page: Page, title: string) =>
   surface(page).locator(".idea-card", { hasText: title });
 
 async function createBook(page: Page, text = "Three chapter words") {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await page.getByLabel("Chapter text", { exact: true }).fill(text);
   await expect(page.getByRole("status")).toHaveText("Saved");
@@ -139,7 +140,7 @@ test("keyboard-only card lifecycle, connections and chapter links survive reopen
   await expect(board(page)).toContainText("No removed cards.");
   await saved(page);
   // Board text never reaches the reader.
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await expect(page.locator("main")).toContainText("Three chapter words");
   await expect(page.locator("body")).not.toContainText("Keeps the light");
 });
@@ -280,7 +281,7 @@ test("read-only tabs show the board without changing it and keep typed text", as
   await addCard(page, "Scene", "Opening");
   await saved(page);
   const second = await context.newPage();
-  await second.goto("/writing.html");
+  await openBook(second);
   await openBoard(second);
   await expect(board(second)).toContainText(
     "Read-only. Take editing control to change the idea board.",

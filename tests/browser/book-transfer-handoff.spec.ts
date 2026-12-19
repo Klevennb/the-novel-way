@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 type Scenario =
@@ -141,7 +142,7 @@ for (const scenario of scenarios)
   test(`a ${JSON.stringify(scenario)} import keeps the stored book and retries cleanly`, async ({
     page,
   }) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     const result = await page.evaluate(runImport, scenario);
     expect(result.failure).not.toBe("");
     if (scenario.mode === "quota")

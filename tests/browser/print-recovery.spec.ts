@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import {
   bookWith,
@@ -100,7 +101,7 @@ test("full backups and book transfers carry the print layout", async ({
   expect(result.layouts).toEqual([layout, layout]);
 
   // The print page opens with the carried layout.
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await expect(page.getByLabel("Page size")).toHaveValue("5x8");
   await expect(page.getByLabel("Font", { exact: true })).toHaveValue("sans");
   await expect(
@@ -145,7 +146,7 @@ test("a missing picture file stops printing with an actionable message", async (
      await request(tx.objectStore("assets").delete(argument));`,
     picture.metadata.id,
   );
-  await page.goto("/print.html");
+  await openBook(page, "print");
   await expect(printStatus(page)).toHaveText(
     "A picture in “Arrival” is missing or damaged, so no PDF was made. Reattach it from the Pictures panel in the editor, or restore a full backup.",
   );
@@ -163,7 +164,7 @@ for (const width of [360, 1024]) {
       page,
       bookWith([chapter("c1", "A".repeat(90), [paragraph("p1", "Words.")])]),
     );
-    await page.goto("/print.html");
+    await openBook(page, "print");
     await expect(printStatus(page)).toContainText("PDF ready", {
       timeout: 60_000,
     });

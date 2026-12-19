@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 declare global {
@@ -19,7 +20,7 @@ declare global {
 test("rejected note commands preserve raw input across refresh and expose it to recovery", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.evaluate(async () => {
     const path = "/src/features/notes/index.ts";
     const { mountChapterNotesView }: typeof import("../../src/features/notes") =
@@ -97,7 +98,7 @@ test("rejected note commands preserve raw input across refresh and expose it to 
 test("writing navigation and recovery include rejected raw notes even after the save queue settles", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.evaluate(async () => {
     const bookPath = "/src/features/book/index.ts";
     const repositoryPath = "/src/platform/browser/writing-repository.ts";
@@ -162,7 +163,7 @@ test("writing navigation and recovery include rejected raw notes even after the 
   expect(await page.evaluate(() => window.noteWritingHarness.unsafe())).toBe(
     true,
   );
-  await page.getByRole("link", { name: "Open experiments" }).click();
+  await page.getByRole("link", { name: "Bookshelf" }).click();
   await expect(
     page.getByRole("dialog", { name: "Keep your writing before leaving" }),
   ).toBeVisible();

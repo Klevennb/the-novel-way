@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 test("reopens a coherent revision after committing content, notes, activity, and assets", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(async () => {
     const name = `storage-${crypto.randomUUID()}`;
     const repository = window.experiments.createRepository(name);

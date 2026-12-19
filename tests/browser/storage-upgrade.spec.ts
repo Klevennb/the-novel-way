@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 for (const failure of [
@@ -10,7 +11,7 @@ for (const failure of [
   test(`explicit schema upgrade preserves original bytes and rolls back at ${failure}`, async ({
     page,
   }) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     const result = await page.evaluate(async (failure) => {
       const databasePath = "/src/platform/browser/writing-database.ts";
       const backupPath = "/src/platform/browser/backup-repository.ts";
@@ -133,7 +134,7 @@ for (const failure of [
 test("an older stored book opens read-only and upgrades only on an explicit action", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.evaluate(async () => {
     const databasePath = "/src/platform/browser/writing-database.ts";
     const bookPath = "/src/features/book/index.ts";
@@ -158,7 +159,7 @@ test("an older stored book opens read-only and upgrades only on an explicit acti
     });
     db.close();
   });
-  await page.reload();
+  await openBook(page);
   await expect(
     page.getByRole("heading", { name: "Upgrade your stored book" }),
   ).toBeVisible();

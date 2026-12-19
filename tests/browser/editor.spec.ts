@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 test("a real editor preserves fixture content and notes through typing, splitting, and undo", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const editor = page.locator(".ProseMirror");
   await expect(editor).toBeVisible();
   await editor.locator("p").first().click();
@@ -38,7 +38,7 @@ test("a real editor preserves fixture content and notes through typing, splittin
 test("all supported elements and anchor transformations round-trip in the real browser", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(() => {
     const { openEditor, manuscriptFixture, noteFixture } = window.experiments;
     const opened = openEditor(manuscriptFixture, noteFixture);
@@ -103,7 +103,7 @@ test("all supported elements and anchor transformations round-trip in the real b
 test("unknown and malformed input is preserved instead of stripped", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(() => {
     const unknown = {
       version: 99,
@@ -122,7 +122,7 @@ test("unknown and malformed input is preserved instead of stripped", async ({
 test("keyboard history and remounting preserve canonical writing and release the view", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const editor = page.locator(".ProseMirror");
   await editor.locator("p").first().click();
   await page.keyboard.press("End");

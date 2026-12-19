@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
@@ -21,13 +22,13 @@ import { takeControlIfNeeded } from "./release-helpers";
 /** Each release page, brought into the state the audit inspects. */
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   onboarding: async (page) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     await expect(
       page.getByRole("button", { name: "Create book" }),
     ).toBeVisible();
   },
   writing: async (page) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     await takeControlIfNeeded(page);
     // Every disclosure open: organization, board, maps, details, preferences.
     await page.evaluate(() => {
@@ -35,26 +36,26 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     });
   },
   reader: async (page) => {
-    await page.goto("/reader.html");
+    await openBook(page, "reader");
     await expect(page.locator("#reader-chapter-title")).toHaveText("Arrival");
     await page.evaluate(() => {
       for (const item of document.querySelectorAll("details")) item.open = true;
     });
   },
   "reader contents": async (page) => {
-    await page.goto("/reader.html");
+    await openBook(page, "reader");
     await expect(page.locator("#reader-chapter-title")).toHaveText("Arrival");
     const opener = page.getByRole("button", { name: "Contents" });
     if (await opener.isVisible()) await opener.click();
   },
   print: async (page) => {
-    await page.goto("/print.html");
+    await openBook(page, "print");
     await expect(
       page.getByRole("group", { name: "Front matter" }),
     ).toBeVisible();
   },
   progress: async (page) => {
-    await page.goto("/progress.html");
+    await openBook(page, "progress");
     await expect(page.locator("#progress-total")).not.toBeEmpty();
   },
 };
@@ -92,7 +93,7 @@ for (const [name, open] of Object.entries(SCREENS)) {
     { tag: "@release" },
     async ({ page }) => {
       test.setTimeout(180_000);
-      if (name === "onboarding") await page.goto("/writing.html");
+      if (name === "onboarding") await openBook(page);
       else await seedIllustratedBook(page);
       for (const width of RELEASE_WIDTHS) {
         await page.setViewportSize({ width, height: 800 });
@@ -128,7 +129,7 @@ for (const name of ["onboarding", "writing", "reader", "print", "progress"]) {
     `${name}: every keyboard focus stop shows a visible indicator`,
     { tag: "@release" },
     async ({ page }) => {
-      if (name === "onboarding") await page.goto("/writing.html");
+      if (name === "onboarding") await openBook(page);
       else await seedIllustratedBook(page);
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 800 });
@@ -147,7 +148,7 @@ test(
     await seedIllustratedBook(page);
     for (const width of [360, 1440]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/reader.html");
+      await openBook(page, "reader");
       await page
         .getByRole("button", { name: "Fixed pages", exact: true })
         .click();

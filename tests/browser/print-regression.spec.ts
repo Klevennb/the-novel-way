@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 test("wrapped title lines do not overlap in the generated PDF", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const spacing = await page.evaluate(async () => {
     const fixture = await window.experiments.printFixture(0);
     fixture.manuscript.title =
@@ -33,7 +33,7 @@ test("wrapped title lines do not overlap in the generated PDF", async ({
 test("fixed page numbers remain finite through a long chapter", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(async () => {
     const fixture = await window.experiments.printFixture(40_000);
     const chapter = fixture.manuscript.chapters[0];

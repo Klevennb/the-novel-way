@@ -19,7 +19,7 @@ import {
 import { WritingDatabase, WRITING_DATABASE_NAME } from "./writing-database";
 import { stageSchema } from "./backup-repository";
 import { associate, dissociate } from "./library-records";
-import { BookContext } from "./book-context";
+import { BookContext, type BookSelection } from "./book-context";
 
 /**
  * Enough of a stored point to apply retention without validating its whole
@@ -39,7 +39,7 @@ const pointInfoSchema = z.looseObject({
 
 export type CheckpointFault = "before-prune";
 export interface RestorePointOptions {
-  entryId?: string;
+  entryId?: BookSelection;
   /** Test hook inside the checkpoint transaction; a throw aborts it. */
   fault?(point: CheckpointFault): void;
 }

@@ -20,7 +20,7 @@ export function mountOnboardingView(root: HTMLElement, ports: OnboardingPorts) {
       authorLabel: "Author name (optional)",
       submit: "Create book",
       failure:
-        "Could not create the book. Your setup is retained here. Check browser storage and try again. If another tab created a book, reload to reopen it; existing writing will be preserved.",
+        "Could not create the book. Your setup is retained here. Check browser storage and try again. If another tab created a book, return to the Bookshelf to open it. Existing writing will be preserved.",
     },
     ports,
   );

@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
@@ -10,7 +11,7 @@ const item = (page: Page, title: string) =>
   outline(page).getByRole("treeitem", { name: title });
 
 async function createBook(page: Page, text = "Three chapter words") {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await page.getByLabel("Chapter text", { exact: true }).fill(text);
   await expect(page.getByRole("status")).toHaveText("Saved");
@@ -209,7 +210,7 @@ test("keyboard-only maps: branches, outline moves, collapse, links, trash and re
   ).toHaveText(["Plot outline", "Characters"]);
   await saved(page);
   // Map text never reaches the reader.
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await expect(page.locator("main")).toContainText("Three chapter words");
   await expect(page.locator("body")).not.toContainText("Rain — 雨");
 });
@@ -335,7 +336,7 @@ test("read-only tabs show maps without changing them and keep typed text", async
   await createMap(page, "Plot");
   await saved(page);
   const second = await context.newPage();
-  await second.goto("/writing.html");
+  await openBook(second);
   await openMaps(second);
   await expect(maps(second)).toContainText(
     "Read-only. Take editing control to change mind maps.",

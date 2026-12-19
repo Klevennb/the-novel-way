@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { readFile } from "node:fs/promises";
 import { test, expect } from "./fixtures";
 import { prose } from "./transfer-helpers";
@@ -7,7 +8,7 @@ test("the prepared print page makes and downloads PDFs offline with bundled font
   context,
 }) => {
   test.setTimeout(180_000);
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(page.locator("#offline-message")).toContainText(
     "Ready to reopen offline",
   );

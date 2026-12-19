@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("formatted writing survives undo, redo, preferences and reopening", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   const editor = page.getByRole("textbox", {
     name: "Chapter text",
@@ -33,7 +34,7 @@ test("formatted writing survives undo, redo, preferences and reopening", async (
 test("paste validates all rich content before insertion and offers explicit plain text", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   const editor = page.getByRole("textbox", {
     name: "Chapter text",
@@ -83,7 +84,7 @@ test("paste validates all rich content before insertion and offers explicit plai
 test("all prose formats preserve exact text and identities and scene breaks preserve selections", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   const editor = page.getByRole("textbox", {
     name: "Chapter text",
@@ -125,7 +126,7 @@ test("all prose formats preserve exact text and identities and scene breaks pres
 test("paste admission preserves canonical semantics and refuses unsupported structures as a whole", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const path = "/src/features/manuscript/index.ts";
     const {
@@ -208,7 +209,7 @@ test("paste admission preserves canonical semantics and refuses unsupported stru
 test("failed rich saves preserve the latest formatted draft and dated undo/redo activity", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   const editor = page.getByLabel("Chapter text", { exact: true });
   await editor.fill("Keep this draft");
@@ -266,7 +267,7 @@ test("failed rich saves preserve the latest formatted draft and dated undo/redo 
 test("empty clipboard formats never erase selected manuscript text", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   const editor = page.getByLabel("Chapter text", { exact: true });
   await editor.fill("Preserve this selection");

@@ -199,7 +199,7 @@ self.addEventListener("fetch", (event) => {
           } catch (error) {
             console.error("Offline startup assets unavailable", error);
             return new Response(
-              `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Novel Way — Offline recovery</title><main><h1>Reconnect to reopen your book</h1><p>Required application files are missing. Your book storage has not been changed. Connect to the internet, then reopen this page to repair offline use. If an update is waiting, save any writing in other tabs, close all app tabs, and reopen.</p><a href="/writing.html">Retry opening the writing app</a></main></html>`,
+              `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Novel Way — Offline recovery</title><main><h1>Reconnect to reopen your book</h1><p>Required application files are missing. Your book storage has not been changed. Connect to the internet, then reopen this page to repair offline use. If an update is waiting, save any writing in other tabs, close all app tabs, and reopen.</p><a href="/">Retry opening the writing app</a></main></html>`,
               {
                 status: 503,
                 headers: { "Content-Type": "text/html; charset=utf-8" },

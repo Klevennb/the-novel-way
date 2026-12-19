@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import type { Page, PlaywrightWorkerArgs } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { inspectPdf } from "./print-fixtures";
@@ -50,7 +51,7 @@ function withoutPictureFiles(value: unknown): unknown {
 }
 
 async function expectReaderPrivate(page: Page) {
-  await page.goto("/reader.html");
+  await openBook(page, "reader");
   await expect(page.locator("#reader-chapter-title")).not.toBeEmpty({
     timeout: 30_000,
   });
@@ -100,7 +101,7 @@ async function expectFixedPagesConsistent(page: Page, saved: SavedWritingBook) {
 
 /** Progress page counts add up to the PDF's page total. */
 async function expectProgressPages(page: Page, total: number) {
-  await page.goto("/progress.html");
+  await openBook(page, "progress");
   const pages = page.locator("#progress-pages");
   await expect(pages).toHaveAttribute("data-state", "current", GENERATION);
   const rows = await pages
@@ -141,7 +142,7 @@ async function inOtherBrowser(
 }
 
 async function restoreBackup(target: Page, file: ChosenFile) {
-  await target.goto("http://127.0.0.1:4173/writing.html");
+  await openBook(target);
   await target.getByLabel("Choose full backup").setInputFiles(file);
   await expect(target.getByRole("dialog")).toContainText("Release book");
   await target
@@ -151,7 +152,7 @@ async function restoreBackup(target: Page, file: ChosenFile) {
 }
 
 async function importTransfer(target: Page, file: ChosenFile) {
-  await target.goto("http://127.0.0.1:4173/writing.html");
+  await openBook(target);
   await chooseTransfer(target, file);
   const dialog = target.getByRole("dialog", { name: "Import book transfer" });
   await expect(dialog).toContainText("1 picture not included");
@@ -240,7 +241,7 @@ for (const template of TEMPLATES) {
       });
 
       // Verified replacement keeps the release book recoverable.
-      await page.goto("/writing.html");
+      await openBook(page);
       await takeControlIfNeeded(page);
       await checkFullBackup(page);
       const region = replacement(page);

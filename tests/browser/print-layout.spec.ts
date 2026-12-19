@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 test("a paragraph crossing a page boundary retains every word and avoids single-line fragments and clipping", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const result = await page.evaluate(async () => {
     const fixture = await window.experiments.printFixture(0);
     const artifact = await window.experiments.generatePdf({
@@ -70,7 +70,7 @@ test("a paragraph crossing a page boundary retains every word and avoids single-
 test("print input rejects author-only data instead of silently accepting it", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/experiments.html");
   const error = await page.evaluate(async () => {
     try {
       await window.experiments.generatePdf({

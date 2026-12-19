@@ -1,9 +1,10 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 test("checkpoints and backup history stay with one local copy", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const fixturePath = "/tests/browser/entry-fixtures.ts";
     const pointsPath = "/src/platform/browser/restore-point-store.ts";
@@ -62,7 +63,7 @@ test("checkpoints and backup history stay with one local copy", async ({
 test("restoring shared recovery IDs creates independent removable histories", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const fixturePath = "/tests/browser/entry-fixtures.ts",
       pointsPath = "/src/platform/browser/restore-point-store.ts",
@@ -119,7 +120,7 @@ test("restoring shared recovery IDs creates independent removable histories", as
 test("restoration cannot activate another entry's stage or revoke its writer", async ({
   page,
 }) => {
-  await page.goto("/writing.html");
+  await openBook(page);
   const result = await page.evaluate(async () => {
     const fixturePath = "/tests/browser/entry-fixtures.ts",
       backupPath = "/src/platform/browser/backup-repository.ts",

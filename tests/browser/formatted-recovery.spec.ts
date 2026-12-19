@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
@@ -26,7 +27,7 @@ async function downloadRecoveryCopy(page: Page) {
 
 /** Mounts a writing view whose next "Rejected draft" edit fails once. */
 async function openFailingEditor(page: Page, failure: Failure) {
-  await page.goto("/writing.html");
+  await openBook(page);
   await expect(
     page.getByRole("heading", { name: "Begin your book" }),
   ).toBeVisible();

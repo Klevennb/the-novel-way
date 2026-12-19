@@ -1,10 +1,11 @@
+import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
 for (const interrupted of [false, true]) {
   test(`an untouched legacy book supports ${interrupted ? "resuming an older staged restore" : "a new restore before any writing save"}`, async ({
     page,
   }) => {
-    await page.goto("/writing.html");
+    await openBook(page);
     const result = await page.evaluate(async (interrupted) => {
       const databasePath = "/src/platform/browser/writing-database.ts";
       const backupPath = "/src/platform/browser/backup-repository.ts";

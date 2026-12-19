@@ -1,3 +1,4 @@
+import { openBook } from "./book-navigation";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures";
@@ -52,7 +53,7 @@ export async function expectPicturesLoaded(page: Page, count: number) {
 }
 
 export async function startBook(page: Page) {
-  await page.goto("/writing.html");
+  await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
   await prose(page).focus();
   await page.keyboard.type("First paragraph.");
