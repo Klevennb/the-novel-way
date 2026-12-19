@@ -197,6 +197,12 @@ async function start(root: HTMLElement): Promise<void> {
       replacement.setAvailable(true);
       transfer.setBookOpen(true);
     }
+    if (!additional)
+      await Promise.all([
+        backup.refresh(),
+        points.refresh(),
+        storage.refresh(),
+      ]);
   } catch (cause) {
     console.error(
       "Could not open stored book",
@@ -259,9 +265,6 @@ async function reopen(): Promise<void> {
   currentWorkspace = undefined;
   currentView = undefined;
   await start(root);
-  await backup.refresh();
-  await points.refresh();
-  await storage.refresh();
 }
 
 function mountRequired(selector: string): HTMLElement {
@@ -351,9 +354,4 @@ const checkpoints = new CheckpointScheduler(
     if (state.kind === "failed" && state.quota) storage.showPressure();
   },
 );
-void start(root).then(() => {
-  if (document.body.classList.contains("setup")) return;
-  void backup.refresh();
-  void points.refresh();
-  void storage.refresh();
-});
+void start(root);

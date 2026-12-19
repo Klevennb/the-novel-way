@@ -176,3 +176,53 @@ test("concurrent setup and edits are independent and a delayed stale save cannot
   await next.reload();
   await expect(prose(next)).toHaveText("Winner");
 });
+
+test("removing the last edited chapter resumes the first surviving chapter", async ({
+  page,
+}) => {
+  await setup(page, "Survivors");
+  await page.getByLabel("Light chapter outline").check();
+  await create(page);
+  await prose(page).fill("Beginning");
+  await saved(page);
+  await page.getByLabel("Current chapter").selectOption({ label: "Chapter 3" });
+  await prose(page).fill("Removed text");
+  await saved(page);
+  await page.getByText("Organize chapters", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Remove chapter", exact: true })
+    .click();
+  await saved(page);
+  await page.reload();
+  await expect(prose(page)).toHaveText("Beginning");
+  await expect(
+    page.getByLabel("Current chapter").locator("option"),
+  ).toHaveCount(5);
+});
+
+test("equal opening times sort by stable library identity after the creation tile", async ({
+  page,
+}) => {
+  await page.goto("/experiments.html");
+  await page.evaluate(async () => {
+    const fixtures = "/tests/browser/entry-fixtures.ts";
+    const { seedPageEntries }: typeof import("./entry-fixtures") = await import(
+      fixtures
+    );
+    await seedPageEntries();
+    const path = "/src/platform/browser/writing-database.ts";
+    const {
+      WritingDatabase,
+      WRITING_DATABASE_NAME,
+    }: typeof import("../../src/platform/browser/writing-database") =
+      await import(path);
+    const db = new WritingDatabase(WRITING_DATABASE_NAME);
+    await db.library
+      .toCollection()
+      .modify({ lastOpenedAt: "2026-12-19T10:00:00.000Z" });
+    db.close();
+  });
+  await page.goto("/");
+  await expect(page.locator("#shelf a").first()).toHaveText(/Start New Novel/);
+  await expect(page.locator("#shelf strong")).toHaveText(["First", "Second"]);
+});

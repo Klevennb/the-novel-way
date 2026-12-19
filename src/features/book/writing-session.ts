@@ -225,14 +225,15 @@ export class WritingSession {
   }
   edit(text: string): void {
     if (this.current.access !== "editable" || this.current.conflict) return;
-    if (text === chapterText(this.current.book, this.activeChapter.id)) return;
+    const chapter = this.activeChapter;
+    if (text === chapterText(this.current.book, chapter.id)) return;
     const book = editWritingBook(
       this.current.book,
       text,
       this.ports,
-      this.activeChapter.id,
+      chapter.id,
     );
-    this.enqueue(book, this.activeChapter.id);
+    this.enqueue(book, chapter.id);
   }
   /**
    * Queue a changed chapter document. `anchors` are the editor-mapped passage
@@ -243,19 +244,17 @@ export class WritingSession {
     anchors?: readonly { id: string; anchor: unknown }[],
   ): void {
     if (this.current.access !== "editable" || this.current.conflict) return;
-    if (
-      JSON.stringify(document) === JSON.stringify(this.activeChapter.document)
-    )
-      return;
+    const chapter = this.activeChapter;
+    if (JSON.stringify(document) === JSON.stringify(chapter.document)) return;
     this.enqueue(
       editWritingDocument(
         this.current.book,
         document,
         this.ports,
-        this.activeChapter.id,
+        chapter.id,
         anchors,
       ),
-      this.activeChapter.id,
+      chapter.id,
     );
   }
   /** Passage attachments of the active chapter, for the editor to map. */
