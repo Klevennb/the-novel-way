@@ -9,6 +9,11 @@ test("keyboard setup and safe return to the shelf preserve pending prose", async
   await expect(
     page.getByRole("link", { name: "Start New Novel" }),
   ).toBeVisible();
+  // The header search comes first, then the creation tile.
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("searchbox", { name: "Search novels by title or author" }),
+  ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Start New Novel" }),

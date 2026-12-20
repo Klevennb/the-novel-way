@@ -1,27 +1,33 @@
 import { mountBookshelf } from "../features/library";
 import { BrowserBookLibrary } from "../platform/browser/book-library";
 import { downloadStorageDiagnostic } from "../platform/browser/storage-diagnostic";
+import { WRITING_DATABASE_NAME } from "../platform/browser/writing-database";
+import { watchWritingChanges } from "../platform/browser/writing-signals";
 import { mountOffline } from "./offline";
 import "./bookshelf.css";
 
-const root = document.querySelector<HTMLElement>("#shelf");
-if (!root) throw new Error("Missing bookshelf");
+const shelf = document.querySelector<HTMLElement>("#shelf");
+const search = document.querySelector<HTMLInputElement>("#shelf-search");
+const status = document.querySelector<HTMLElement>("#shelf-status");
+if (!shelf || !search || !status) throw new Error("Missing bookshelf");
 const offline = document.querySelector<HTMLElement>("#offline");
 if (offline && import.meta.env.PROD) mountOffline(offline);
-const refresh = mountBookshelf(root, {
-  async list() {
-    const library = new BrowserBookLibrary();
-    try {
-      return await library.shelf();
-    } finally {
-      library.close();
-    }
+const refresh = mountBookshelf(
+  { shelf, search, status },
+  {
+    async list() {
+      const library = new BrowserBookLibrary();
+      try {
+        return await library.shelf();
+      } finally {
+        library.close();
+      }
+    },
+    diagnostic: downloadStorageDiagnostic,
   },
-  diagnostic: downloadStorageDiagnostic,
-});
+);
+// Committed saves and creations in other tabs, with polling as a fallback.
+watchWritingChanges(WRITING_DATABASE_NAME, () => void refresh());
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) void refresh();
-});
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") void refresh();
 });

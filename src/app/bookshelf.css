@@ -12,8 +12,42 @@ header {
   font-weight: bold;
   color: var(--accent);
 }
-header span {
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.brand > span {
   margin-right: 0.5rem;
+}
+[role="search"] {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+#shelf-search {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: 1rem var(--control-font);
+}
+#shelf-search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 h1 {
   font-size: clamp(2rem, 5vw, 3rem);
@@ -62,7 +96,7 @@ h1 {
   background: var(--accent);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }
-#shelf a:nth-child(even) strong {
+#shelf a[data-tone="warm"] strong {
   background: #f3e4d8;
   --accent: #9a5836;
 }
@@ -99,4 +133,10 @@ section {
 button {
   min-height: var(--touch-target);
   font: inherit;
+}
+#shelf-search::placeholder {
+  color: var(--muted);
+}
+.no-matches p {
+  margin: 0 0 0.75rem;
 }
