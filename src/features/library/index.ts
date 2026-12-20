@@ -38,3 +38,9 @@ export {
   shelfTitle,
   type ShelfItem,
 } from "./shelf-search";
+export {
+  importedTitle,
+  matchingNovels,
+  type ImportPorts,
+} from "./novel-import";
+export { mountNovelImport } from "./import-view";

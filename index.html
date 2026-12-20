@@ -20,7 +20,19 @@
       </div>
     </header>
     <main>
-      <h1>My Novels</h1>
+      <div class="shelf-actions">
+        <h1>My Novels</h1>
+        <button id="import-novel">Import novel</button>
+      </div>
+      <dialog id="import-dialog" aria-labelledby="import-title">
+        <h2 id="import-title">Import novel</h2>
+        <label
+          >Choose a full backup (.novelway)
+          <input type="file" accept=".novelway" />
+        </label>
+        <div aria-live="polite"></div>
+        <button type="button">Cancel</button>
+      </dialog>
       <p id="shelf-status" class="visually-hidden" role="status"></p>
       <div id="shelf">Loading novels…</div>
     </main>

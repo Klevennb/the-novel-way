@@ -202,7 +202,9 @@ export class WritingDatabase extends Dexie {
         const stored = assetMetadataSchema.parse(existing.metadata);
         if (
           stored.sha256 !== asset.metadata.sha256 ||
-          stored.display.sha256 !== asset.metadata.display.sha256
+          stored.display.sha256 !== asset.metadata.display.sha256 ||
+          !sameBytes(existing.original, asset.original) ||
+          !sameBytes(existing.display, asset.display)
         )
           throw new Error(
             "A different picture already uses this identity. The current book and incoming pictures are preserved.",
@@ -249,4 +251,11 @@ export class WritingDatabase extends Dexie {
       ? controlSchema.parse(row.payload)
       : { owner: null, generation: 0 };
   }
+}
+function sameBytes(stored: ArrayBuffer, incoming: Uint8Array) {
+  const bytes = new Uint8Array(stored);
+  return (
+    bytes.length === incoming.length &&
+    bytes.every((value, index) => value === incoming[index])
+  );
 }
