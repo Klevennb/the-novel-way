@@ -81,7 +81,7 @@ export function mountNovelImport(
         error instanceof Error ? error.name : "Invalid file",
       );
       preview.textContent =
-        "Could not preview this file. Choose a complete, supported backup. Existing novels are unchanged.";
+        "Could not preview this file. Choose a complete, supported backup or JSON transfer. Existing novels are unchanged.";
       file.value = "";
     }
   };

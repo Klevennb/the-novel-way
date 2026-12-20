@@ -6,6 +6,11 @@ starts at zero. Each recovery row has a fresh storage key and retains its
 portable record ID. Reading and print keys pair the new entry with the
 portable book. No database or archive version changes.
 
+JSON imports retain activity and textual recovery records as supplied. The
+transfer decoder rejects asset references throughout the snapshot, including
+trash and history. Omitted pictures keep their block IDs and never look up
+local files by name or hash.
+
 Bookshelf ticket 05 adds optional lastEditedChapterId to the library row.
 Only a string identifying a current chapter is used, and a missing or invalid
 value falls back to the first available chapter. This local field is separate

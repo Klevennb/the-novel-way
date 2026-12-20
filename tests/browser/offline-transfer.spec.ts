@@ -13,6 +13,22 @@ import {
   upload,
 } from "./transfer-helpers";
 
+test("the prepared bookshelf imports a separate JSON copy offline", async ({
+  page,
+  context,
+}) => {
+  await startBook(page);
+  const file = await exportTransfer(page);
+  await page.goto("/");
+  await expect(page.locator('script[src="/@vite/client"]')).toHaveCount(0);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Import novel" }).click();
+  await page.locator("#import-dialog input").setInputFiles(file);
+  await page.getByText("Import as a separate copy").click();
+  await expect(page.locator("#shelf strong")).toHaveCount(2);
+  await expect(page.getByText(/imported copy/)).toBeVisible();
+});
+
 test("a JSON transfer is exported, imported over the book and reattached without a network", async ({
   page,
   context,
