@@ -34,7 +34,7 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. **My Novels** lists books by most recent opening. Select **Start New Novel** to add a book without replacing any existing work. Only a title is required. Opening a card resumes its last edited chapter. Use **Bookshelf** to return from
+Open the localhost URL printed by Vite. **My Novels** lists books by most recent opening; search filters them by title or author as you type. Select **Start New Novel** to add a book without replacing any existing work. Only a title is required. Opening a card resumes its last edited chapter. Use **Bookshelf** to return from
 writing, reading, print, or progress. The editor saves pending changes first.
 
 The editor, PDF, and storage demonstrations use disposable sample data at

@@ -26,4 +26,15 @@ export type {
 } from "./library-entry";
 export { catalogSummarySchema } from "./catalog-summary";
 export type { CatalogSummary } from "./catalog-summary";
-export { mountBookshelf, type ShelfItem } from "./bookshelf";
+export {
+  mountBookshelf,
+  type BookshelfElements,
+  type BookshelfPorts,
+} from "./bookshelf";
+export {
+  filterShelf,
+  foldSearchText,
+  searchAnnouncement,
+  shelfTitle,
+  type ShelfItem,
+} from "./shelf-search";

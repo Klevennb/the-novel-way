@@ -1,5 +1,10 @@
 # The Novel Way architecture
 
+Bookshelf ticket 06 adds a header search. `filterShelf` in the library
+feature filters loaded catalog summaries by title or author without storage
+access. The shelf refreshes through the writing change channel and skips
+unchanged results. See [ADR 0032](docs/adr/0032-bookshelf-search.md).
+
 Bookshelf ticket 05 adds a dedicated setup page that shares the writing
 shell and starting form. Creation binds the workspace after commit. Chapter
 edits carry their original chapter ID through the save queue. See

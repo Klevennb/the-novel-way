@@ -1,82 +1,202 @@
-import type { CatalogSummary } from "./catalog-summary";
-export interface ShelfItem {
-  id: string;
-  summary: CatalogSummary | null;
-  lastOpenedAt: string | null;
+import { shelfCard } from "./shelf-card";
+import {
+  filterShelf,
+  foldSearchText,
+  searchAnnouncement,
+  type ShelfItem,
+} from "./shelf-search";
+
+export type { ShelfItem } from "./shelf-search";
+
+export interface BookshelfPorts {
+  list(): Promise<ShelfItem[]>;
+  diagnostic(): Promise<void>;
+}
+export interface BookshelfElements {
+  shelf: HTMLElement;
+  search: HTMLInputElement;
+  /** A polite status region outside the grid, so cards are not re-read. */
+  status: HTMLElement;
 }
 
-function card(item: ShelfItem) {
-  const link = document.createElement("a");
-  link.href = "/writing.html?entry=" + encodeURIComponent(item.id);
-  const { summary } = item;
-  if (!summary) {
-    link.className = "unavailable";
-    link.textContent = "Novel unavailable · Open recovery";
-    return link;
-  }
-  const title = document.createElement("strong");
-  title.textContent = summary.title.trim() || "Untitled novel";
-  const count = document.createElement("span");
-  count.textContent =
-    summary.words.toLocaleString() +
-    " " +
-    (summary.words === 1 ? "word" : "words");
-  if (summary.target)
-    count.textContent +=
-      " · " +
-      Math.min(100, Math.round((100 * summary.words) / summary.target)) +
-      "% of goal";
-  const date = document.createElement("small");
-  date.textContent = summary.editedAt
-    ? "Last edited " +
-      new Date(summary.editedAt).toLocaleDateString(undefined, {
-        dateStyle: "medium",
-      })
-    : "Last edited date unavailable";
-  link.append(title, count, date);
-  return link;
+/** Let typing settle before announcing, so each keystroke is not read out. */
+const ANNOUNCEMENT_DELAY_MS = 400;
+
+const LOAD_ERROR =
+  "Could not open your library. Keep your browser data intact. Check storage permissions or use a compatible version.";
+const REFRESH_ERROR =
+  "Could not refresh your library. These novels may be out of date and will update when storage is available again.";
+
+function newTile() {
+  const tile = document.createElement("a");
+  tile.className = "new";
+  tile.href = "/setup.html";
+  tile.innerHTML = '<span aria-hidden="true">+</span>Start New Novel';
+  return tile;
+}
+
+function message(text: string, role?: "alert") {
+  const section = document.createElement("section");
+  const paragraph = document.createElement("p");
+  if (role) paragraph.setAttribute("role", role);
+  paragraph.textContent = text;
+  section.append(paragraph);
+  return section;
+}
+
+function button(label: string, action: string) {
+  const control = document.createElement("button");
+  control.type = "button";
+  control.textContent = label;
+  control.dataset.action = action;
+  return control;
+}
+
+function logFailure(context: string, error: unknown) {
+  console.error(context, error instanceof Error ? error.name : "Storage error");
 }
 
 export function mountBookshelf(
-  root: HTMLElement,
-  ports: { list(): Promise<ShelfItem[]>; diagnostic(): Promise<void> },
+  { shelf, search, status }: BookshelfElements,
+  ports: BookshelfPorts,
 ) {
-  let request = 0;
-  async function refresh() {
-    const current = ++request;
-    root.textContent = "Loading novels…";
+  let items: ShelfItem[] | null = null;
+  let loaded = "";
+  let stale = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function announce() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!items) return;
+      const count = filterShelf(items, search.value).length;
+      const text = searchAnnouncement(search.value, count, items.length);
+      if (status.textContent !== text) status.textContent = text;
+    }, ANNOUNCEMENT_DELAY_MS);
+  }
+
+  /** Identify the focused grid control so a re-render can restore it. */
+  function focusedKey() {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !shelf.contains(active))
+      return null;
+    return active.getAttribute("href") ?? active.dataset.action ?? null;
+  }
+  function restoreFocus(key: string | null) {
+    if (key === null) return;
+    const controls = [...shelf.querySelectorAll<HTMLElement>("a, button")];
+    const same = controls.find(
+      (control) =>
+        control.getAttribute("href") === key || control.dataset.action === key,
+    );
+    // A card removed by another tab leaves focus in the grid, not the page.
+    (same ?? controls[0])?.focus();
+  }
+
+  function render() {
+    if (!items) return;
+    const key = focusedKey();
+    const tones = new Map(
+      items.map(
+        (item, index) => [item.id, index % 2 ? "cool" : "warm"] as const,
+      ),
+    );
+    const matches = filterShelf(items, search.value);
+    const nodes: Node[] = [
+      newTile(),
+      ...matches.map((item) => shelfCard(item, tones.get(item.id) ?? "cool")),
+    ];
+    if (!matches.length && foldSearchText(search.value)) {
+      const none = message(`No novels match “${search.value.trim()}”.`);
+      none.className = "no-matches";
+      none.append(button("Clear search", "clear"));
+      nodes.push(none);
+    }
+    if (stale) nodes.push(message(REFRESH_ERROR, "alert"));
+    shelf.replaceChildren(...nodes);
+    restoreFocus(key);
+  }
+
+  function showLoadError() {
+    const section = message(LOAD_ERROR, "alert");
+    section.append(
+      button("Retry", "retry"),
+      " ",
+      button("Download storage diagnostic", "diagnostic"),
+    );
+    shelf.replaceChildren(section);
+  }
+
+  async function load() {
+    if (!items) shelf.textContent = "Loading novels…";
     try {
-      const items = await ports.list();
-      if (current !== request) return;
-      root.innerHTML =
-        '<a class="new" href="/setup.html"><span aria-hidden="true">+</span>Start New Novel</a>';
-      root.append(...items.map(card));
+      const next = await ports.list();
+      const serial = JSON.stringify(next);
+      // Polling usually finds nothing new; leave focus and the DOM alone.
+      if (items && serial === loaded && !stale) return;
+      const refreshed = items !== null;
+      items = next;
+      loaded = serial;
+      stale = false;
+      render();
+      if (refreshed && foldSearchText(search.value)) announce();
     } catch (error) {
-      if (current !== request) return;
-      console.error(
-        "Library unavailable",
-        error instanceof Error ? error.name : "Storage error",
-      );
-      root.innerHTML =
-        '<section><p role="alert">Could not open your library. Keep your browser data intact. Check storage permissions or use a compatible version.</p><button>Retry</button> <button>Download storage diagnostic</button></section>';
-      const [retry, download] = root.querySelectorAll("button");
-      retry?.addEventListener("click", refresh);
-      download?.addEventListener("click", async () => {
-        try {
-          await ports.diagnostic();
-        } catch (error) {
-          console.error(
-            "Diagnostic failed",
-            error instanceof Error ? error.name : "Storage error",
-          );
-          const message = root.querySelector("p");
-          if (message)
-            message.textContent =
-              "Diagnostic failed. Check storage permissions and retry.";
-        }
-      });
+      logFailure("Library unavailable", error);
+      if (!items) return showLoadError();
+      if (!stale) {
+        stale = true;
+        render();
+      }
     }
   }
+
+  // One load at a time; requests made meanwhile coalesce into one more.
+  let running: Promise<void> | null = null;
+  let again = false;
+  function refresh(): Promise<void> {
+    if (running) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      do {
+        again = false;
+        await load();
+      } while (again);
+    })().finally(() => {
+      running = null;
+    });
+    return running;
+  }
+
+  async function diagnostic() {
+    try {
+      await ports.diagnostic();
+    } catch (error) {
+      logFailure("Diagnostic failed", error);
+      const paragraph = shelf.querySelector("p");
+      if (paragraph)
+        paragraph.textContent =
+          "Diagnostic failed. Check storage permissions and retry.";
+    }
+  }
+
+  search.addEventListener("input", () => {
+    render();
+    announce();
+  });
+  shelf.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement)) return;
+    const action = target.dataset.action;
+    if (action === "retry") void refresh();
+    if (action === "diagnostic") void diagnostic();
+    if (action !== "clear") return;
+    search.value = "";
+    render();
+    announce();
+    search.focus();
+  });
   void refresh();
   return refresh;
 }

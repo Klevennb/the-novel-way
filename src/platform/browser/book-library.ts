@@ -2,6 +2,7 @@ import { z } from "zod";
 import { openWritingBook } from "../../features/book";
 import { BookContext } from "./book-context";
 import { writeCatalogSummary } from "./catalog-summary";
+import { publishWritingChange } from "./writing-signals";
 import {
   readListing,
   type BookLibrary,
@@ -60,6 +61,8 @@ export class BrowserBookLibrary implements BookLibrary {
         lastOpenedAt: new Date().toISOString(),
       });
     });
+    // Recency is shelf order, so open bookshelves should reorder promptly.
+    publishWritingChange(this.db.name, entryId);
   }
   async shelf(): Promise<ShelfItem[]> {
     const db = this.db;

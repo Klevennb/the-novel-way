@@ -37,6 +37,12 @@ Open **My Novels** at `/`. Select an existing card to resume, or choose
 **Start New Novel** to add a book. **Bookshelf** returns you here from
 any book view. If saving fails, stay in the editor and retry or download your
 draft before continuing.
+
+Type in **Search by title or author** to narrow the shelf as you type. Matching
+ignores letter case and extra spaces but not accents, and never searches
+manuscript text. **Start New Novel** stays first. If nothing matches, choose
+**Clear search** to see every novel again. Edits made in other tabs update the
+shelf without reloading.
 Choose a starting template:
 
 | Template                 | Starting structure                |

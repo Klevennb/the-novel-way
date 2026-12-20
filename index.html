@@ -6,10 +6,23 @@
     <title>The Novel Way · My Novels</title>
   </head>
   <body>
-    <header><span aria-hidden="true">✦</span> The Novel Way</header>
+    <header>
+      <span class="brand"><span aria-hidden="true">✦</span> The Novel Way</span>
+      <div role="search">
+        <input
+          id="shelf-search"
+          type="search"
+          aria-label="Search novels by title or author"
+          placeholder="Search by title or author"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+    </header>
     <main>
       <h1>My Novels</h1>
-      <div id="shelf" aria-live="polite">Loading novels…</div>
+      <p id="shelf-status" class="visually-hidden" role="status"></p>
+      <div id="shelf">Loading novels…</div>
     </main>
     <aside id="offline" aria-label="Offline availability"></aside>
     <script type="module" src="/src/app/bookshelf.ts"></script>
