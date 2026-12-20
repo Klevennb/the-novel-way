@@ -149,7 +149,8 @@ test("a secondary tab reads notes and takeover preserves a losing private draft"
     second.getByRole("button", { name: "Add chapter note" }),
   ).toBeDisabled();
   await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  // The clock keeps ticking until Firefox receives the pause command.
+  await page.clock.pauseAt(Date.now() + 5_000);
   await body.fill("A losing private draft");
   await second
     .getByRole("button", { name: "Take editing control", exact: true })
