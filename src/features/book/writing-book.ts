@@ -78,7 +78,11 @@ export interface SavedWritingBook {
 export interface WritingRepository {
   load(): Promise<unknown>;
   create(book: WritingBook): Promise<SavedWritingBook>;
-  save(expectedRevision: number, book: WritingBook): Promise<SavedWritingBook>;
+  save(
+    expectedRevision: number,
+    book: WritingBook,
+    editedChapterId?: string,
+  ): Promise<SavedWritingBook>;
 }
 
 /**

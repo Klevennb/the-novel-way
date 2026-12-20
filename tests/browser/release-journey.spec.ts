@@ -15,16 +15,13 @@ import {
   reviseGoal,
   setWritingPreferences,
   startFromTemplate,
-  takeControlIfNeeded,
   writeFormattedProse,
 } from "./release-helpers";
 import {
-  checkFullBackup,
   chooseTransfer,
   exportTransfer,
   expectPicturesLoaded,
   prose,
-  replacement,
   storedAssets,
   type ChosenFile,
 } from "./transfer-helpers";
@@ -162,7 +159,7 @@ async function importTransfer(target: Page, file: ChosenFile) {
 
 for (const template of TEMPLATES) {
   test(
-    `release journey from the ${template.label} survives backup, transfer and replacement across browsers`,
+    `release journey from the ${template.label} survives backup, transfer and additional creation across browsers`,
     { tag: "@release" },
     async ({ page, playwright, browserName }) => {
       test.setTimeout(600_000);
@@ -240,26 +237,16 @@ for (const template of TEMPLATES) {
         );
       });
 
-      // Verified replacement keeps the release book recoverable.
-      await openBook(page);
-      await takeControlIfNeeded(page);
-      await checkFullBackup(page);
-      const region = replacement(page);
-      await expect(region.getByText(/Backup checked/)).toBeVisible();
-      await region
-        .getByLabel("New book title", { exact: true })
-        .fill("Next book");
-      await region.getByRole("button", { name: "Review new book" }).click();
-      await page
-        .getByRole("dialog", { name: "Start the new book?" })
-        .getByRole("button", { name: "Start new book" })
-        .click();
-      await expect(page.locator("#book-title")).toHaveValue("Next book");
-      await expect(
-        page
-          .getByRole("button", { name: /^Restore whole book: Release book/ })
-          .first(),
-      ).toBeVisible();
+      await page.goto("/");
+      await page.getByRole("link", { name: "Start New Novel" }).click();
+      await page.getByLabel("Book title", { exact: true }).fill("Next book");
+      await page.getByRole("button", { name: "Create book" }).click();
+      await expect(prose(page)).toHaveText("");
+      await page.getByRole("link", { name: "Bookshelf" }).click();
+      await page.getByRole("link", { name: /Release book/ }).click();
+      await expect(page.locator("#book-title")).toHaveValue("Release book");
+      expect(await storedBook(page)).toEqual(source);
+      expect(await storedAssets(page)).toEqual(sourceAssets);
     },
   );
 }

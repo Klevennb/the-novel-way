@@ -1,6 +1,6 @@
 # The Novel Way
 
-The Novel Way is a writing and reading workspace dedicated to a single book, from early ideas through a finished manuscript.
+The Novel Way is a writing and reading workspace for local books, from early ideas through a finished manuscript.
 
 ## Language
 
@@ -17,10 +17,10 @@ An earlier state of the book kept in this browser for recovery. Automatic restor
 _Avoid_: Backup (which is a file kept outside the browser), version (which suggests named milestones)
 
 **Active book**:
-The single book currently available for writing and reading in the app. Starting another book currently replaces it after a full backup. This is being superseded by library entries (ADR 0027), which add books instead of replacing them.
+The book currently open in a tab. Each tab can open a different library entry, with editing control assigned independently per entry.
 
 **Library entry**:
-A book kept in this browser's local library, with its own stable local identity, editing control, history and settings. Two entries can hold copies of the same portable book independently. The bookshelf will present library entries as "novels".
+A book kept in this browser's local library, with its own stable local identity, editing control, history and settings. Two entries can hold copies of the same portable book independently. The bookshelf presents library entries as "novels".
 _Avoid_: Slot, dataset (which are storage details)
 
 **Portable book identity**:

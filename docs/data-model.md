@@ -1,5 +1,11 @@
 # The Novel Way data model and recovery
 
+Bookshelf ticket 05 adds optional lastEditedChapterId to the library row.
+Only a string identifying a current chapter is used, and a missing or invalid
+value falls back to the first available chapter. This local field is separate
+from reading position and portable book data. Setup uses the existing
+the-novel-way-onboarding-v1 session key. Database and book versions are unchanged.
+
 Bookshelf ticket 04 adds an optional ISO UTC `lastOpenedAt` to library
 rows, separate from `summary.editedAt`. Rebuilding a missing summary
 leaves unknown edit times null. The shelf never uses recency to select a
@@ -153,14 +159,8 @@ copy apart from picture sources is not re-imported. `BackupRepository` adds
 backup format 2 are unchanged; backup manifests declare schema 8 and accept
 1–8. See [ADR 0014](adr/0014-json-book-transfer.md).
 
-Ticket 14 adds no persisted versions. Starting another book stages the new
-template book as an ordinary staged snapshot `{ active: { revision: 0, book },
-recovery: [] }`. Staging takes an optional verified `expected` saved book,
-compared in the same transaction that pins the safety copy. Activation uses
-the existing atomic pointer switch, so the prior book is retained as a pinned
-recovery copy and is never merged. The new-book setup draft uses the
-session-storage key `the-novel-way-replacement-v1`, separate from onboarding.
-See [ADR 0013](adr/0013-verified-book-replacement.md).
+The former ticket 14 replacement setup draft is no longer written. Existing
+session values are left untouched. See [ADR 0031](adr/0031-additive-creation.md).
 
 Ticket 13 adds book schema 7, database version 4 and backup format 2.
 Production chapters may contain `picture` blocks `{ id, kind, assetId, caption,

@@ -1,6 +1,6 @@
 # The Novel Way
 
-A local-first writing app for one book, from the first idea to a finished manuscript.
+A local-first writing app for your novels, from the first idea to a finished manuscript.
 
 Write chapters, keep private notes beside your prose, organize ideas, and read
 your work as a book. Your writing stays in your browser, and PDF generation runs
@@ -34,9 +34,7 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. **My Novels** shows your existing
-book automatically. In an empty library, select **Start New Novel**, choose
-a template, and enter your book details. Use **Bookshelf** to return from
+Open the localhost URL printed by Vite. **My Novels** lists books by most recent opening. Select **Start New Novel** to add a book without replacing any existing work. Only a title is required. Opening a card resumes its last edited chapter. Use **Bookshelf** to return from
 writing, reading, print, or progress. The editor saves pending changes first.
 
 The editor, PDF, and storage demonstrations use disposable sample data at

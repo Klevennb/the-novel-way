@@ -309,3 +309,7 @@ summary {
   background: inherit;
   border: 1px solid var(--border);
 }
+
+.setup > aside:not(#offline) {
+  display: none;
+}

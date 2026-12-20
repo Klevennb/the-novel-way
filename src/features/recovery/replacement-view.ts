@@ -1,10 +1,4 @@
 import { isQuotaFailure } from "../../shared/primitives/storage-errors";
-import {
-  mountStartingBookForm,
-  type OnboardingDraft,
-  type StartingBookInput,
-  type WritingBook,
-} from "../book";
 import { decodeBackup, encodeBackup } from "./backup-codec";
 import {
   MAX_BACKUP_BYTES,
@@ -14,7 +8,6 @@ import {
 import {
   OutdatedBackupError,
   sameSavedBook,
-  startAnotherBook,
   verifyReplacementBackup,
   type VerifiedReplacement,
 } from "./book-replacement";
@@ -34,13 +27,6 @@ export interface ReplacementViewPorts {
   /** Run the handoff with writing input blocked. */
   replace(action: () => Promise<void>): Promise<void>;
   restored(): Promise<void>;
-  today(): string;
-  draft: {
-    load(): OnboardingDraft | undefined;
-    save(draft: OnboardingDraft): void;
-    clear(): void;
-  };
-  newBook(input: StartingBookInput): WritingBook;
   /** A transferred book replaced the current one. */
   transferred(summary: TransferSummary): void;
 }
@@ -57,14 +43,12 @@ export function mountReplacementView(
   root: HTMLElement,
   ports: ReplacementViewPorts,
 ): ReplacementView {
-  root.innerHTML = `<section aria-labelledby="replacement-heading"><h2 id="replacement-heading">Start another book</h2>
-    <p>The app keeps one active book. Starting another book replaces it, so first download a full backup of this book, then choose that downloaded file so it can be checked. A download request alone does not prove the file was saved.</p>
+  root.innerHTML = `<section aria-labelledby="replacement-heading"><h2 id="replacement-heading">Transfer backup check</h2>
+    <p>Before replacing this novel with a JSON transfer, download and verify its full backup.</p>
     <button id="replacement-download">Download backup of current book</button>
     <label for="replacement-file">Choose the downloaded backup to check</label><input id="replacement-file" type="file" accept=".novelway,application/zip">
     <p id="replacement-message" aria-live="polite"></p><p id="replacement-error" role="alert"></p>
-    <div id="replacement-setup" hidden><h3>New book setup</h3>
-    <p>You can keep writing in the current book meanwhile. Any change you make now needs a new backup before the new book can start.</p>
-    <div data-form></div><button id="replacement-cancel" type="button">Cancel starting another book</button></div></section>
+    </section>
     <dialog aria-labelledby="replacement-confirm-title"><h2 id="replacement-confirm-title"></h2><p id="replacement-summary"></p>
     <button id="replacement-keep" autofocus>Keep current book</button><button id="replacement-confirm">Start new book</button></dialog>`;
   function element<T extends HTMLElement>(selector: string): T {
@@ -75,14 +59,11 @@ export function mountReplacementView(
   const section = element<HTMLElement>("section");
   const download = element<HTMLButtonElement>("#replacement-download");
   const input = element<HTMLInputElement>("#replacement-file");
-  const setup = element<HTMLElement>("#replacement-setup");
-  const formHost = element<HTMLElement>("[data-form]");
   const dialog = element<HTMLDialogElement>("dialog");
   const message = element<HTMLElement>("#replacement-message");
   const error = element<HTMLElement>("#replacement-error");
   let busy = false;
   let verified: VerifiedReplacement | undefined;
-  let pending: StartingBookInput | undefined;
   /** A transfer waiting for a checked backup before it may replace the book. */
   let transfer: BookTransfer | undefined;
   const confirm = (title: string, summary: string, action: string) => {
@@ -94,14 +75,11 @@ export function mountReplacementView(
 
   const discardVerification = () => {
     verified = undefined;
-    pending = undefined;
-    formHost.replaceChildren();
-    setup.hidden = true;
     input.value = "";
   };
   const report = (cause: unknown) => {
     console.error(
-      "Starting another book failed",
+      "Transfer backup check failed",
       cause instanceof Error ? cause.name : "Unknown error",
     );
     if (cause instanceof OutdatedBackupError) {
@@ -140,37 +118,6 @@ export function mountReplacementView(
     }
   };
 
-  const showSetup = (check: VerifiedReplacement) => {
-    verified = check;
-    formHost.replaceChildren();
-    mountStartingBookForm(
-      formHost,
-      {
-        idPrefix: "replacement",
-        titleLabel: "New book title",
-        authorLabel: "New book author (optional)",
-        submit: "Review new book",
-        failure:
-          "The new book could not be prepared. The current book is unchanged.",
-      },
-      {
-        today: ports.today(),
-        draft: ports.draft.load(),
-        remember: ports.draft.save,
-        create: async (values) => {
-          pending = values;
-          confirm(
-            "Start the new book?",
-            `“${check.saved.book.title}” will be replaced by the new book “${values.title}”. Its latest saved state stays in your checked backup and is pinned here as a retained recovery copy. Books are never merged.`,
-            "Start new book",
-          );
-        },
-      },
-    );
-    setup.hidden = false;
-    element<HTMLInputElement>("#replacement-title").focus();
-  };
-
   download.addEventListener("click", () => {
     void run(async () => {
       await ports.prepare();
@@ -202,8 +149,8 @@ export function mountReplacementView(
         error.textContent = check.reason;
         return;
       }
-      message.textContent = `Backup checked: it preserves the latest saved “${check.saved.book.title}” and its pictures.${transfer ? "" : " Choose how the new book starts."}`;
-      if (!transfer) return showSetup(check);
+      message.textContent = `Backup checked: it preserves the latest saved “${check.saved.book.title}” and its pictures.`;
+      if (!transfer) return;
       verified = check;
       confirm(
         "Replace with the transferred book?",
@@ -211,14 +158,6 @@ export function mountReplacementView(
         "Import transferred book",
       );
     });
-  });
-  element("#replacement-cancel").addEventListener("click", () => {
-    discardVerification();
-    transfer = undefined;
-    ports.draft.clear();
-    message.textContent =
-      "Starting another book was canceled. The current book is unchanged.";
-    download.focus();
   });
   element("#replacement-keep").addEventListener("click", () => {
     dialog.close();
@@ -228,9 +167,7 @@ export function mountReplacementView(
     message.textContent =
       "Importing the transfer was canceled. The current book is unchanged.";
   });
-  dialog.addEventListener("close", () => {
-    pending = undefined;
-  });
+
   /** Run the handoff; a failure keeps verification only if still valid. */
   const handoff = async (
     check: VerifiedReplacement,
@@ -250,27 +187,17 @@ export function mountReplacementView(
   };
   element("#replacement-confirm").addEventListener("click", () => {
     const check = verified;
-    const values = pending;
     const incoming = transfer;
     dialog.close();
-    if (!check || (!values && !incoming)) return;
+    if (!check || !incoming) return;
     void run(async () => {
-      if (incoming) {
-        await handoff(check, () =>
-          importTransfer(ports.repository, incoming, check),
-        );
-        transfer = undefined;
-        const summary = summarizeTransfer(incoming);
-        message.textContent = `Imported “${summary.title}”. The previous book is in your checked backup and in this browser's retained recovery copies.`;
-        ports.transferred(summary);
-        return;
-      }
-      if (!values) return;
       await handoff(check, () =>
-        startAnotherBook(ports.repository, check, ports.newBook(values)),
+        importTransfer(ports.repository, incoming, check),
       );
-      ports.draft.clear();
-      message.textContent = `Started “${values.title}”. The previous book is in your checked backup and in this browser's retained recovery copies.`;
+      transfer = undefined;
+      const summary = summarizeTransfer(incoming);
+      message.textContent = `Imported “${summary.title}”. The previous book is in your checked backup and in this browser's retained recovery copies.`;
+      ports.transferred(summary);
     });
   });
 

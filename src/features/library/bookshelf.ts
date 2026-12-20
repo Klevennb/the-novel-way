@@ -48,12 +48,9 @@ export function mountBookshelf(
     try {
       const items = await ports.list();
       if (current !== request) return;
-      if (!items.length) {
-        root.innerHTML =
-          '<a class="new" href="/writing.html?setup=first"><span aria-hidden="true">+</span>Start New Novel</a>';
-        return;
-      }
-      root.replaceChildren(...items.map(card));
+      root.innerHTML =
+        '<a class="new" href="/setup.html"><span aria-hidden="true">+</span>Start New Novel</a>';
+      root.append(...items.map(card));
     } catch (error) {
       if (current !== request) return;
       console.error(

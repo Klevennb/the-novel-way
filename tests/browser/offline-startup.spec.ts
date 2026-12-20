@@ -55,7 +55,13 @@ test("prepared production app reopens and saves across offline navigation", asyn
     .fill("A private note written without a connection.");
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.getByRole("link", { name: "Bookshelf" }).click();
-  await expect(page.locator("#shelf a")).toBeVisible();
+  await expect(page.locator("#shelf a:not(.new)")).toBeVisible();
+  await page.getByRole("link", { name: "Start New Novel" }).click();
+  await page.getByLabel("Book title", { exact: true }).fill("Offline novel");
+  await page.getByRole("button", { name: "Create book" }).click();
+  await expect(editor).toHaveText("");
+  await page.getByRole("link", { name: "Bookshelf" }).click();
+  await expect(page.getByRole("link", { name: /Offline novel/ })).toBeVisible();
   await page.goto("/experiments.html");
   await expect(
     page.getByRole("button", { name: "Generate sample PDF", exact: true }),
@@ -65,7 +71,7 @@ test("prepared production app reopens and saves across offline navigation", asyn
     .click();
   await expect(page.locator("#pdf-status")).toContainText("Page 1 of");
   await page.getByRole("link", { name: "Open the writing app" }).click();
-  await page.locator("#shelf a").click();
+  await page.getByRole("link", { name: /My book/ }).click();
   await expect(editor).toHaveText("An offline chapter survives reopening.");
   await expect(
     page.getByRole("textbox", { name: "Note text", exact: true }),

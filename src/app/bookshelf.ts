@@ -22,3 +22,6 @@ const refresh = mountBookshelf(root, {
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) void refresh();
 });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") void refresh();
+});

@@ -139,7 +139,7 @@ export function mountTransferView(
         summarizeTransfer(candidate),
       );
       element("#transfer-consequence").textContent = bookOpen
-        ? "Importing replaces the current book. Next, download a full backup of the current book and choose it in “Start another book” so it can be checked. Books are never merged."
+        ? "Importing replaces the current book. Next, download a full backup of the current book and choose it in “Transfer backup check” so it can be checked. Books are never merged."
         : "This browser has no book yet, so the transferred book becomes the active book. Its writing history is kept and not counted as new writing.";
       confirm.textContent = bookOpen ? "Continue to replace" : "Import book";
       dialog.showModal();
@@ -156,7 +156,7 @@ export function mountTransferView(
     if (!transfer) return;
     if (bookOpen) {
       ports.replaceBook(transfer);
-      message.textContent = `Download and check a full backup in “Start another book” to finish importing “${transfer.active.book.title}”.`;
+      message.textContent = `Download and check a full backup in “Transfer backup check” to finish importing “${transfer.active.book.title}”.`;
       return;
     }
     void run(async () => {

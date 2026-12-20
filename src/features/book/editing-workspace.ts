@@ -1,4 +1,4 @@
-import type { WritingPorts } from "./writing-book";
+import { orderedChapters, type WritingPorts } from "./writing-book";
 import type {
   ControlledWritingRepository,
   WritingObservation,
@@ -24,6 +24,12 @@ export class EditingWorkspace {
       ports,
       observation.control.owner === repository.ownerId,
     );
+    const id = observation.lastEditedChapterId;
+    if (
+      id &&
+      orderedChapters(opened.saved.book).some((chapter) => chapter.id === id)
+    )
+      this.session.selectChapter(id);
   }
   static async open(
     repository: ControlledWritingRepository,

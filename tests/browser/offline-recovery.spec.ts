@@ -49,7 +49,7 @@ for (const missing of ["html", "javascript", "stalled javascript"]) {
       await page
         .getByRole("link", { name: "Retry opening the writing app" })
         .click();
-      await page.locator("#shelf a").click();
+      await page.locator("#shelf a:not(.new)").click();
       await expect(
         page.getByRole("textbox", { name: "Chapter text", exact: true }),
       ).toHaveText("Book preserved when application files disappear.");

@@ -11,7 +11,7 @@ is not an importable full backup.
 [Back to the README](../README.md) · [Development guide](development.md) ·
 [Recovery checklist](recovery-checklist.md)
 
-The Novel Way keeps one active book in your browser. It supports Chrome and
+The Novel Way keeps a library of novels in your browser. It supports Chrome and
 Firefox, with writing, reading, planning, and PDF generation performed locally.
 There are no accounts or cloud synchronization. Exports are full backups
 (`.novelway`), JSON book transfers, and PDFs.
@@ -34,7 +34,7 @@ There are no accounts or cloud synchronization. Exports are full backups
 ## Start a book
 
 Open **My Novels** at `/`. Select an existing card to resume, or choose
-**Start New Novel** in an empty library. **Bookshelf** returns you here from
+**Start New Novel** to add a book. **Bookshelf** returns you here from
 any book view. If saving fails, stay in the editor and retry or download your
 draft before continuing.
 Choose a starting template:
@@ -46,7 +46,7 @@ Choose a starting template:
 | Guided three-act outline | Nine chapters in three act groups |
 
 All starter manuscript text is empty. Optional guidance lives in editable,
-private chapter notes. Enter the book's title and author, choose a chapter, and
+private chapter notes. Enter the book's title and optional author, choose a chapter, and
 write. An optional writing goal suggests 50,000 words over 30 days; you can
 change its target and dates.
 
@@ -55,7 +55,7 @@ not a saved book or backup. Existing books reopen directly. A fresh installation
 can also restore a full backup or import a JSON transfer without first creating
 a template book.
 
-To replace the active book later, follow [Start another book](#start-another-book).
+To add a book later, follow [Start another book](#start-another-book).
 
 ## Organize chapters
 
@@ -387,21 +387,20 @@ and retained recovery copies. Picture positions, captions, descriptions, and
 notes remain, but picture files are excluded.
 
 On a fresh installation, choose **Import JSON** to preview and import it. Over
-an existing book, import continues through **Start another book** and requires a
+an existing book, import continues through **Transfer backup check** and requires a
 checked full backup first. Imported history is not counted as new writing.
 Reattach picture files in the Pictures panel when needed. Keep full backups to
 preserve the files themselves.
 
 ### Start another book
 
-Choose **Start another book**. Download a full backup of the current book, then
-select that downloaded file so the app can check it. Only a full backup with
-the latest saved writing and every picture is accepted.
-
-You can keep writing while choosing the new template and details, but any change
-after the backup check requires a new backup. Confirming pins the current book
-as a retained restore point and switches to the new book. Nothing is merged,
-and a failure leaves the current book active.
+Return to **Bookshelf** and choose **Start New Novel**. Each novel keeps
+its own chapters, notes, pictures, settings, history and editing control.
+You can edit different novels in separate tabs. Only one tab can edit a
+particular novel at a time. Opening a novel moves it to the front of the
+shelf and resumes its last edited chapter, independently of reader position.
+If that chapter is gone, the first remaining chapter opens. With no chapters,
+create or restore one.
 
 ### Recover a draft or manage storage
 

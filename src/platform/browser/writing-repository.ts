@@ -16,7 +16,8 @@ import {
   expectationSchema,
 } from "./writing-database";
 import { publishWritingChange } from "./writing-signals";
-import { registerSlot } from "./library-records";
+import { LIBRARY_ENTRY_VERSION } from "../../features/library";
+import { associate, registerSlot } from "./library-records";
 import { BookContext, type BookSelection } from "./book-context";
 import { writeCatalogSummary } from "./catalog-summary";
 export {
@@ -39,6 +40,9 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
     this.db = new WritingDatabase(name);
     this.context = new BookContext(this.db, entryId);
   }
+  async hasLibraryEntries() {
+    return (await this.db.library.count()) > 0;
+  }
   async load(): Promise<unknown> {
     await this.context.prepare();
     return this.db.transaction("r", this.db.tables, async () =>
@@ -46,31 +50,47 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
     );
   }
   async create(book: WritingBook): Promise<SavedWritingBook> {
+    return this.createBook(book, false);
+  }
+  /** A fresh bookshelf setup may add a book even if another tab just created one. */
+  async addBook(book: WritingBook): Promise<SavedWritingBook> {
+    return this.createBook(book, true);
+  }
+  private async createBook(
+    book: WritingBook,
+    additive: boolean,
+  ): Promise<SavedWritingBook> {
     const saved = this.validate({ revision: 0, book });
     if (!isNewWritingBook(saved.book))
       throw new Error("A new book must start with an empty chapter.");
     const result = await this.db.transaction("rw", this.db.tables, async () => {
-      if (await this.context.entry())
+      const additional =
+        additive &&
+        this.context.entryId === undefined &&
+        (await this.hasLibraryEntries());
+      if (
+        !additional &&
+        ((await this.context.entry()) || (await this.db.activeId()))
+      )
         throw new Error(
           "A book already exists. Reopen it to continue writing.",
         );
-      if (await this.db.activeId())
-        throw new Error(
-          "A book already exists. Reopen it to continue writing.",
-        );
-      await this.db.books.add({ id: "active", payload: saved });
-      await this.db.heads.add({ id: "active", datasetId: "active" });
-      await this.db.control.put({
-        id: "active",
+      const key = additional ? crypto.randomUUID() : "active";
+      await this.db.books.add({ id: key, payload: saved });
+      await this.db.heads.add({ id: key, datasetId: key });
+      const control = {
+        id: key,
         payload: { owner: this.ownerId, generation: 1 },
-      });
-      // The new book becomes the library entry for the legacy slot in the
-      // same transaction, so no book exists without its entry.
-      const entry = await registerSlot(this.db.libraryTables, {
-        origin: "created",
-        now: new Date().toISOString(),
-        newId: () => crypto.randomUUID(),
-      });
+      };
+      if (additional) await this.db.control.add(control);
+      else await this.db.control.put(control);
+      const entry = additional
+        ? await this.registerAdditional(key, saved.book.id)
+        : await registerSlot(this.db.libraryTables, {
+            origin: "created",
+            now: new Date().toISOString(),
+            newId: () => crypto.randomUUID(),
+          });
       if (!entry)
         throw new Error(
           "The new book could not be registered. Nothing was saved.",
@@ -84,9 +104,26 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
     publishWritingChange(this.db.name, this.context.entryId);
     return saved;
   }
+  private async registerAdditional(id: string, bookId: string) {
+    const entry = {
+      version: LIBRARY_ENTRY_VERSION,
+      id,
+      storageKey: id,
+      bookId,
+      registeredAt: new Date().toISOString(),
+      origin: "created",
+    } as const;
+    await this.db.library.add({ id, payload: entry });
+    await associate(this.db.libraryTables, "books", id, {
+      kind: "entry",
+      entryId: id,
+    });
+    return entry;
+  }
   async save(
     expectedRevision: number,
     book: WritingBook,
+    editedChapterId?: string,
   ): Promise<SavedWritingBook> {
     const incoming = this.validate({ revision: expectedRevision + 1, book });
     const candidate = incoming.book;
@@ -131,16 +168,28 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         incoming,
         new Date().toISOString(),
       );
+      if (editedChapterId)
+        await this.db.library.update(entry.id, {
+          lastEditedChapterId: editedChapterId,
+        });
       this.afterWrite?.();
       return incoming;
     });
     publishWritingChange(this.db.name, this.context.entryId);
     return result;
   }
+  private async resumeChapter() {
+    const id = this.context.entryId;
+    const value = id
+      ? (await this.db.library.get(id))?.lastEditedChapterId
+      : undefined;
+    return typeof value === "string" ? { lastEditedChapterId: value } : {};
+  }
   async inspect(): Promise<WritingObservation> {
     await this.context.prepare();
     return this.db.transaction("r", this.db.tables, async () => ({
       raw: await this.context.load(),
+      ...(await this.resumeChapter()),
       control: await this.context.control(),
     }));
   }
@@ -168,7 +217,7 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
         id: await this.context.storageKey(),
         payload: control,
       });
-      return { raw: saved, control };
+      return { raw: saved, control, ...(await this.resumeChapter()) };
     });
     this.generation = result.control.generation;
     publishWritingChange(this.db.name, this.context.entryId);

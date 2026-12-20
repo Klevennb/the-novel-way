@@ -1,5 +1,10 @@
 # The Novel Way architecture
 
+Bookshelf ticket 05 adds a dedicated setup page that shares the writing
+shell and starting form. Creation binds the workspace after commit. Chapter
+edits carry their original chapter ID through the save queue. See
+[ADR 0031](docs/adr/0031-additive-creation.md).
+
 Bookshelf ticket 04 makes the library the root page. The app route guard
 requires explicit entry selection except for first setup. The browser adapter
 validates catalog metadata without fetching manuscripts for summarized cards.
@@ -60,14 +65,8 @@ commands and the picture node view; the book feature owns the Pictures panel
 and upload dialog; notes add picture anchors keyed by block ID. Full backups
 (format 2) carry and verify picture bytes. See [the picture decision](docs/adr/0012-manuscript-pictures.md).
 
-Ticket 14 starts another book only after the author selects a downloaded full
-backup back for verification. The recovery feature owns the pure check (exact
-saved revision and picture hashes), the `startAnotherBook` workflow and the
-"Start another book" panel. The book feature exposes the shared
-`mountStartingBookForm` and `isNewWritingBook`. Staging accepts the verified
-saved book and compares it in the safety-copy transaction; the existing
-stage/activate baselines and atomic pointer switch do the rest. No storage
-versions change. See [the replacement decision](docs/adr/0013-verified-book-replacement.md).
+Ticket 14's verified replacement workflow remains available for transfer
+safety checks. The bookshelf supersedes replacement for new novels.
 
 Ticket 15 adds the JSON book transfer in book schema 8. Picture blocks carry
 either a stored `assetId` or explicit `omitted` source details. The recovery
@@ -75,7 +74,7 @@ feature owns the pure transfer codec (`transfer-codec`), picture omission,
 summary, history reconciliation and `importTransfer` (`book-transfer`), plus
 the "Book transfer" panel. Export reads the same validated snapshot as full
 backups. Import stages through the existing repository: with `expected: null`
-into an empty installation, or through the verified "Start another book"
+into an empty installation, or through the verified "Transfer backup check"
 handoff over an existing book. The manuscript adapter renders omitted
 pictures distinctly, and the Pictures panel reattaches files without changing
 block identity. See [the JSON transfer decision](docs/adr/0014-json-book-transfer.md).

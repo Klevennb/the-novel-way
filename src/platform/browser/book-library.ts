@@ -103,8 +103,10 @@ export class BrowserBookLibrary implements BookLibrary {
     );
     for (const item of items)
       if (item.rebuild) item.summary = await this.rebuild(item.id);
-    return items.sort((a, b) =>
-      (b.lastOpenedAt ?? "").localeCompare(a.lastOpenedAt ?? ""),
+    return items.sort(
+      (a, b) =>
+        (b.lastOpenedAt ?? "").localeCompare(a.lastOpenedAt ?? "") ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
   }
   private async hasHead(entry: LibraryEntry) {

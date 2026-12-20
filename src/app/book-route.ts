@@ -1,9 +1,11 @@
 const query = new URLSearchParams(location.search);
 const setup =
-  location.pathname === "/writing.html" && query.get("setup") === "first";
+  (location.pathname === "/setup.html" && !query.has("entry")) ||
+  (location.pathname === "/writing.html" && query.get("setup") === "first");
 if (!query.has("entry") && !setup) location.replace("/");
 else {
   switch (location.pathname) {
+    case "/setup.html":
     case "/writing.html":
       void import("./writing");
       break;

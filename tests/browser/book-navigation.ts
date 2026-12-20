@@ -13,10 +13,12 @@ export async function openBook(
     url.searchParams.set("entry", entry);
   else {
     await page.goto(new URL("/", base).href);
-    const card = page.locator("#shelf a");
+    const card = page.locator("#shelf a").last();
     await card.waitFor();
     const destination = await card.getAttribute("href");
     if (!destination) throw new Error("Missing fixture destination");
+    if (destination === "/setup.html")
+      return page.goto(new URL(destination, base).href);
     url.search = new URL(destination, base).search;
   }
   return page.goto(url.href);
