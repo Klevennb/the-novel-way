@@ -6,6 +6,7 @@ import { unzipSync, zipSync } from "fflate";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
+  assetBytes,
   startBook,
   addPicture,
   pngFile,
@@ -147,8 +148,15 @@ test("damaged archive, hash mismatch, aborted activation and conflicting bytes c
     try {
       const snapshot = await repo.snapshot();
       if (!snapshot) throw new Error("Missing snapshot");
-      const counts = () => Promise.all(db.tables.map((t) => t.count()));
-      const before = await counts();
+      const contents = async () =>
+        JSON.stringify(
+          await Promise.all(db.tables.map((t) => t.toArray())),
+          (_key, value: unknown) =>
+            value instanceof ArrayBuffer
+              ? Array.from(new Uint8Array(value))
+              : value,
+        );
+      const before = await contents();
       const importer = new BrowserNovelImport(undefined, () => {
         throw new DOMException("Interrupted", "QuotaExceededError");
       });
@@ -161,8 +169,7 @@ test("damaged archive, hash mismatch, aborted activation and conflicting bytes c
             throw error;
         },
       );
-      if (JSON.stringify(await counts()) !== JSON.stringify(before))
-        throw new Error("Partial import");
+      if ((await contents()) !== before) throw new Error("Partial import");
       const [asset] = await db.assets.toArray();
       if (!asset) throw new Error("Missing picture");
       new Uint8Array(asset.original).fill(0);
@@ -172,9 +179,11 @@ test("damaged archive, hash mismatch, aborted activation and conflicting bytes c
       db.close();
     }
   });
+  const beforeCollision = await assetBytes(page);
   await choose(page, file);
   await page.getByText("Import as a separate copy").click();
   await expect(page.getByRole("dialog")).toContainText("Could not add");
+  expect(await assetBytes(page)).toEqual(beforeCollision);
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
 });

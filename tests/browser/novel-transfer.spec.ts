@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures";
 import type { Page } from "@playwright/test";
 import {
+  assetBytes,
   startBook,
   activate,
   addPicture,
@@ -17,26 +18,6 @@ async function preview(page: Page, file: ChosenFile) {
   await page.getByRole("button", { name: "Import novel" }).click();
   await page.locator("#import-dialog input").setInputFiles(file);
   return page.getByRole("dialog");
-}
-
-async function assetBytes(page: Page) {
-  return page.evaluate(async () => {
-    const path = "/src/platform/browser/writing-database.ts";
-    const {
-      WritingDatabase,
-      WRITING_DATABASE_NAME,
-    }: typeof import("../../src/platform/browser/writing-database") =
-      await import(path);
-    const db = new WritingDatabase(WRITING_DATABASE_NAME);
-    try {
-      return (await db.assets.toArray()).map((row) => [
-        Array.from(new Uint8Array(row.original)),
-        Array.from(new Uint8Array(row.display)),
-      ]);
-    } finally {
-      db.close();
-    }
-  });
 }
 
 test("JSON copies preserve formatted Unicode and picture notes without borrowing local files", async ({

@@ -58,8 +58,14 @@ test("a JSON transfer is exported, imported over the book and reattached without
   await expect(figure.locator(".picture-omitted")).toContainText("harbour.png");
   await expect(figure.locator("figcaption")).toHaveText("Low tide");
   await expect(prose(page)).not.toContainText("Later words.");
+  await expect(
+    page.getByRole("complementary", { name: "Book transfer" }),
+  ).toContainText("Imported");
 
   await activate(page, "Reattach picture file…");
+  await expect(upload(page).getByLabel(/^Alt text/)).toHaveValue(
+    "Boats at anchor",
+  );
   await page
     .getByLabel("Picture file (JPEG, PNG or WebP)")
     .setInputFiles(pngFile("harbour.png"));

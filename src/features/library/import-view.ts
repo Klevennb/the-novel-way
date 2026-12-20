@@ -31,37 +31,11 @@ export function mountNovelImport(
     try {
       const novel = await previewNovel(selected, ports);
       if (token !== attempt || !dialog.open) return;
-      const heading = document.createElement("h3");
-      heading.textContent = novel.title;
-      preview.replaceChildren(heading);
-      for (const line of ["Book ID: " + novel.bookId, ...novel.details]) {
-        const p = document.createElement("p");
-        p.textContent = line;
-        preview.append(p);
-      }
-      for (const match of novel.matches) {
-        const p = document.createElement("p");
-        p.textContent = match.title + " ";
-        if (match.availability === "available") {
-          const link = document.createElement("a");
-          link.href = "/writing.html?entry=" + encodeURIComponent(match.id);
-          link.textContent = "Open existing novel";
-          p.append(link);
-        }
-        preview.append(p);
-      }
-      const add = document.createElement("button");
-      add.textContent = novel.matches.length
-        ? "Import as a separate copy"
-        : "Add novel";
-      preview.append(add);
-      add.onclick = async () => {
+      renderPreview(preview, novel, async () => {
         saving = file.disabled = cancel.disabled = true;
         preview.textContent = "Adding novel…";
         try {
           await novel.add();
-          dialog.close();
-          added();
         } catch (error) {
           console.error(
             "Import failed",
@@ -70,10 +44,14 @@ export function mountNovelImport(
           preview.textContent =
             "Could not add the novel. Check available space, library changes or conflicting pictures, then choose the file again. Existing novels are unchanged.";
           file.value = "";
+          return;
         } finally {
           saving = file.disabled = cancel.disabled = false;
         }
-      };
+
+        dialog.close();
+        added();
+      });
     } catch (error) {
       if (token !== attempt) return;
       console.warn(
@@ -85,4 +63,38 @@ export function mountNovelImport(
       file.value = "";
     }
   };
+}
+
+function renderPreview(
+  preview: HTMLElement,
+  novel: Awaited<ReturnType<typeof previewNovel>>,
+  save: () => Promise<void>,
+) {
+  const heading = document.createElement("h3");
+  heading.textContent = novel.title;
+  preview.replaceChildren(heading);
+  for (const line of ["Book ID: " + novel.bookId, ...novel.details]) {
+    const p = document.createElement("p");
+    p.textContent = line;
+    preview.append(p);
+  }
+  for (const match of novel.matches) {
+    const p = document.createElement("p");
+    p.textContent = match.title + " ";
+    if (match.availability === "available") {
+      const link = document.createElement("a");
+      link.href = "/writing.html?entry=" + encodeURIComponent(match.id);
+      link.textContent = "Open existing novel";
+      link.setAttribute("aria-label", "Open existing novel — " + match.title);
+      p.append(link);
+    }
+    preview.append(p);
+  }
+  const add = document.createElement("button");
+  add.textContent = novel.matches.length
+    ? "Import as a separate copy"
+    : "Add novel";
+  preview.append(add);
+
+  add.onclick = save;
 }

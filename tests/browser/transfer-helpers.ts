@@ -167,3 +167,23 @@ export function storedAssets(page: Page) {
     }
   });
 }
+
+export async function assetBytes(page: Page) {
+  return page.evaluate(async () => {
+    const path = "/src/platform/browser/writing-database.ts";
+    const {
+      WritingDatabase,
+      WRITING_DATABASE_NAME,
+    }: typeof import("../../src/platform/browser/writing-database") =
+      await import(path);
+    const db = new WritingDatabase(WRITING_DATABASE_NAME);
+    try {
+      return (await db.assets.toArray()).map((row) => [
+        Array.from(new Uint8Array(row.original)),
+        Array.from(new Uint8Array(row.display)),
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+}
