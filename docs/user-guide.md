@@ -20,6 +20,7 @@ There are no accounts or cloud synchronization. Exports are full backups
 
 - [Start a book](#start-a-book)
 - [Organize chapters](#organize-chapters)
+- [Keep citations and references](#keep-citations-and-references)
 - [Write and format](#write-and-format)
 - [Add pictures](#add-pictures)
 - [Keep private notes](#keep-private-notes)
@@ -105,6 +106,18 @@ reader and PDF untouched.
 A full backup includes available cover files. After a JSON transfer,
 Book details shows the omitted file name. Use **Change cover** to choose
 the image again. The shelf shows the title until an image is available.
+
+## Keep citations and references
+
+Choose **Citations and references** in the editor header. Pick a source
+type, enter a title and any authors, publisher, date, web address or other
+details, then choose **Add citation**. Web addresses must start with
+`https://` or `http://`; other addresses are refused with the draft kept.
+Use **Edit** and **Save citation** to change a source. **Delete** removes it
+and offers **Undo delete**. **Back to writing** returns to the editor with
+your writing as you left it. Citations save with the book, need editing
+control, never change word counts, and are kept in restore points, backups
+and transfers.
 
 ## Organize chapters
 

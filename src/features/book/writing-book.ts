@@ -17,6 +17,7 @@ import {
   type IdeaBoard,
   type MindMaps,
 } from "../brainstorming/content";
+import type { Citation } from "../citations/content";
 
 export interface WritingPorts {
   id(): string;
@@ -34,15 +35,19 @@ export interface WritingActivity {
     "writing" | "chapter-removed" | "chapter-restored" | "chapter-recovered";
   chapterTitle?: string;
 }
+export type BookCover = { assetId: string } | { omitted: OmittedPictureSource };
+/**
+ * Each book uses the oldest schema that can hold it, so books without newer
+ * settings stay readable by earlier versions: schema 13 requires a cover and
+ * schema 14 requires at least one citation, with an optional cover.
+ */
 export type WritingBook = BookFields &
   (
-    | { schemaVersion: 12; cover?: never }
-    | {
-        schemaVersion: 13;
-        cover: { assetId: string } | { omitted: OmittedPictureSource };
-      }
+    | { schemaVersion: 12; cover?: never; citations?: never }
+    | { schemaVersion: 13; cover: BookCover; citations?: never }
+    | { schemaVersion: 14; cover?: BookCover; citations: Citation[] }
   );
-interface BookFields {
+export interface BookFields {
   countVersion: 1;
   writingPreferences: WritingPreferences;
   id: string;
@@ -63,14 +68,50 @@ interface BookFields {
   /** Author-only named mind maps; never part of counts or projections. */
   mindMaps: MindMaps;
 }
+
+/** Rebuild a book from its settings with the oldest schema that holds them. */
+function settleSchema(
+  book: WritingBook,
+  cover: BookCover | undefined,
+  citations: readonly Citation[],
+): WritingBook {
+  // Keep every existing key in place: serialized comparisons, such as
+  // matching retained copies on import, depend on a stable key order.
+  const fields: BookFields = { ...book };
+  for (const key of ["cover", "citations"]) Reflect.deleteProperty(fields, key);
+  if (citations.length)
+    return {
+      ...fields,
+      schemaVersion: 14,
+      ...(cover ? { cover } : {}),
+      citations: [...citations],
+    };
+  if (cover) return { ...fields, schemaVersion: 13, cover };
+  return { ...fields, schemaVersion: 12 };
+}
+
 export function withCover(
   book: WritingBook,
   assetId: string | null,
 ): WritingBook {
-  if (assetId !== null)
-    return { ...book, schemaVersion: 13, cover: { assetId } };
-  const { cover, ...fields } = book;
-  return cover ? { ...fields, schemaVersion: 12 } : book;
+  return settleSchema(
+    book,
+    assetId === null ? undefined : { assetId },
+    bookCitations(book),
+  );
+}
+
+/** Replace the citation collection; an empty one needs no newer schema. */
+export function withCitations(
+  book: WritingBook,
+  citations: readonly Citation[],
+): WritingBook {
+  return settleSchema(book, book.cover, citations);
+}
+
+/** The book's citations; books before schema 14 have none. */
+export function bookCitations(book: WritingBook): readonly Citation[] {
+  return book.citations ?? [];
 }
 
 export interface WritingChapter {

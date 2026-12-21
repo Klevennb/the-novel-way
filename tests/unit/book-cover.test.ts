@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import { unzipSync } from "fflate";
-import { bookAssetIds, savedWritingBookSchema } from "../../src/features/book";
+import {
+  bookAssetIds,
+  savedWritingBookSchema,
+  withCover,
+} from "../../src/features/book";
 import {
   createTransfer,
   decodeBackup,
@@ -22,11 +26,7 @@ it("keeps older cover-free contracts and carries the cover of a recovery copy in
   snapshot.assets?.push(asset);
   const retained = snapshot.recovery[0];
   if (!retained) throw new Error("Missing history");
-  retained.saved.book = {
-    ...retained.saved.book,
-    schemaVersion: 13,
-    cover: { assetId: asset.metadata.id },
-  };
+  retained.saved.book = withCover(retained.saved.book, asset.metadata.id);
   expect(bookAssetIds(snapshot.active.book).has(asset.metadata.id)).toBe(false);
   expect(snapshotAssetIds(snapshot).has(asset.metadata.id)).toBe(true);
   const bytes = await encodeBackup(snapshot);
@@ -73,11 +73,7 @@ it("rejects missing, corrupted, or inconsistent cover references", async () => {
       book: { ...book, schemaVersion: 13 },
     }).success,
   ).toBe(false);
-  snapshot.active.book = {
-    ...book,
-    schemaVersion: 13,
-    cover: { assetId: cover.metadata.id },
-  };
+  snapshot.active.book = withCover(book, cover.metadata.id);
   await expect(encodeBackup(snapshot)).rejects.toThrow(/picture files/);
   snapshot.assets?.push(cover);
   const transfer = createTransfer(snapshot, NOW);
