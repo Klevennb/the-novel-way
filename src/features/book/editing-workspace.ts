@@ -3,7 +3,7 @@ import type {
   ControlledWritingRepository,
   WritingObservation,
 } from "./writing-control";
-import { WritingConflictError } from "./writing-control";
+import { BookInTrashError, WritingConflictError } from "./writing-control";
 import { WritingSession } from "./writing-session";
 import { openWritingBook } from "./writing-validation";
 
@@ -63,10 +63,12 @@ export class EditingWorkspace {
     try {
       const observation = await this.repository.inspect();
       if (sequence === this.sequence) this.apply(observation);
-    } catch {
+    } catch (error) {
       if (sequence === this.sequence)
         this.session.pause(
-          "Could not check editing control. Your draft is preserved. Retry checking before continuing.",
+          error instanceof BookInTrashError
+            ? "This novel was moved to Trash in another tab. Your draft is preserved; download it, or restore the novel from Trash and reopen it."
+            : "Could not check editing control. Your draft is preserved. Retry checking before continuing.",
         );
     }
   }

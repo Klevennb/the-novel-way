@@ -5,9 +5,11 @@ import {
   recordAssociationSchema,
   associationKey,
   portableBookId,
+  trashedAt,
   type AssociatedStore,
   type LibraryEntry,
 } from "../../features/library";
+import { BookInTrashError } from "../../features/book";
 import type { WritingDatabase } from "./writing-database";
 import { ensureSlot } from "./library-records";
 
@@ -17,6 +19,13 @@ export class FirstBook {
 }
 export type BookSelection = string | FirstBook;
 
+/**
+ * Whether a context may resolve a trashed entry. Only Trash commands and
+ * catalog maintenance include them; every authoring, reading and recovery
+ * command is refused, so nothing can modify a trashed book.
+ */
+export type TrashedEntries = "refuse" | "include";
+
 /** A repository's selection is fixed; catalog recency never retargets it. */
 export class BookContext {
   private selected?: string;
@@ -24,6 +33,7 @@ export class BookContext {
   constructor(
     private readonly db: WritingDatabase,
     private readonly selection?: BookSelection,
+    private readonly trashed: TrashedEntries = "refuse",
   ) {
     if (typeof selection === "string") this.selected = selection;
   }
@@ -97,6 +107,8 @@ export class BookContext {
         throw new Error(
           "The library contains conflicting book storage identities. Stored data is preserved; download a diagnostic.",
         );
+      if (this.trashed === "refuse" && trashedAt(entry) !== null)
+        throw new BookInTrashError();
     }
     return entry;
   }

@@ -12,8 +12,11 @@ import {
   type CatalogSummary,
   type ShelfItem,
   type LibraryEntry,
+  type TrashedNovel,
   associationKey,
   recordAssociationSchema,
+  trashOrder,
+  trashedAt,
 } from "../../features/library";
 import {
   WritingDatabase,
@@ -64,7 +67,20 @@ export class BrowserBookLibrary implements BookLibrary {
     // Recency is shelf order, so open bookshelves should reorder promptly.
     publishWritingChange(this.db.name, entryId);
   }
+  /** Novels on the bookshelf, most recently opened first. */
   async shelf(): Promise<ShelfItem[]> {
+    return (await this.catalog()).shelf;
+  }
+  /** Novels in book Trash, most recently trashed first. */
+  async trashed(): Promise<TrashedNovel[]> {
+    return (await this.catalog()).trash;
+  }
+  /**
+   * Both listings from one read. Unreadable entries stay on the bookshelf as
+   * unavailable cards: their Trash state cannot be known, and their data is
+   * preserved for recovery.
+   */
+  async catalog(): Promise<{ shelf: ShelfItem[]; trash: TrashedNovel[] }> {
     const db = this.db;
     // Some historical installations have a head but no catalog row.
     if (!(await db.library.count()) && (await db.heads.get("active")))
@@ -79,12 +95,15 @@ export class BrowserBookLibrary implements BookLibrary {
         const keys = new Map<string, number>();
         for (const { storageKey } of listing.entries)
           keys.set(storageKey, (keys.get(storageKey) ?? 0) + 1);
-        const result: (ShelfItem & { rebuild?: boolean })[] =
-          listing.unreadable.map((id) => ({
-            id,
-            summary: null,
-            lastOpenedAt: null,
-          }));
+        const result: (ShelfItem & {
+          rebuild?: boolean;
+          trashedAt: string | null;
+        })[] = listing.unreadable.map((id) => ({
+          id,
+          summary: null,
+          lastOpenedAt: null,
+          trashedAt: null,
+        }));
         for (const entry of listing.entries) {
           const row = byId.get(entry.id);
           const opened = z.iso.datetime().safeParse(row?.lastOpenedAt);
@@ -99,6 +118,7 @@ export class BrowserBookLibrary implements BookLibrary {
                 ? cached.data
                 : null,
             rebuild: valid && !cached.success,
+            trashedAt: trashedAt(entry),
           });
         }
         return result;
@@ -106,11 +126,18 @@ export class BrowserBookLibrary implements BookLibrary {
     );
     for (const item of items)
       if (item.rebuild) item.summary = await this.rebuild(item.id);
-    return items.sort(
+    const shelf: ShelfItem[] = [];
+    const trash: TrashedNovel[] = [];
+    for (const { id, summary, lastOpenedAt, trashedAt } of items) {
+      if (trashedAt === null) shelf.push({ id, summary, lastOpenedAt });
+      else trash.push({ id, summary, trashedAt });
+    }
+    shelf.sort(
       (a, b) =>
         (b.lastOpenedAt ?? "").localeCompare(a.lastOpenedAt ?? "") ||
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
+    return { shelf, trash: trashOrder(trash) };
   }
   private async hasHead(entry: LibraryEntry) {
     if (
@@ -141,7 +168,9 @@ export class BrowserBookLibrary implements BookLibrary {
         "rw",
         [db.library, db.heads, db.books, db.associations],
         async () => {
-          const context = new BookContext(db, id);
+          // A rebuilt summary is derived metadata, not an edit, so trashed
+          // entries can show their title in book Trash.
+          const context = new BookContext(db, id, "include");
           const entry = await context.entry();
           if (!entry) return null;
           const cached = catalogSummarySchema.safeParse(

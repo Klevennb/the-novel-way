@@ -9,7 +9,9 @@ import {
   EditingWorkspace,
   mountWritingView,
   trashItems,
+  BookInTrashError,
 } from "../features/book";
+import { showTrashedBook } from "./trashed-book";
 import {
   BrowserWritingRepository,
   WRITING_DATABASE_NAME,
@@ -204,6 +206,16 @@ async function start(root: HTMLElement): Promise<void> {
         storage.refresh(),
       ]);
   } catch (cause) {
+    if (cause instanceof BookInTrashError) {
+      // Every command for this novel is refused; offer Trash, not another book.
+      for (const panel of document.querySelectorAll<HTMLElement>(
+        "body > aside:not(#offline)",
+      ))
+        panel.hidden = true;
+      root.replaceChildren();
+      showTrashedBook(root);
+      return;
+    }
     console.error(
       "Could not open stored book",
       cause instanceof Error ? cause.name : "Unknown error",

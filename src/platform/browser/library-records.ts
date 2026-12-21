@@ -144,6 +144,7 @@ export async function registerSlot(
       bookId,
       registeredAt: now,
       origin,
+      trashedAt: null,
     };
     await t.library.add({ id: entry.id, payload: entry });
   } else if (entry.bookId !== bookId) {

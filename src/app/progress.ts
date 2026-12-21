@@ -6,7 +6,7 @@ const root = document.querySelector<HTMLElement>("#progress");
 if (!root) throw new Error("Progress mount is missing");
 const offline = document.querySelector<HTMLElement>("#offline");
 if (offline && import.meta.env.PROD) mountOffline(offline);
-const repository = openBookPage();
+const repository = openBookPage(root);
 const view = mountProgressView(root, {
   load: () => repository.load(),
   now: () => new Date().toISOString(),

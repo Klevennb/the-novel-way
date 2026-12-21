@@ -53,10 +53,14 @@ test("search filters titles and authors in recency order without reading manuscr
   await expect(titles(page)).toHaveText(["River Song"]);
   await expect(shelfStatus(page)).toHaveText("1 novel matches “ada   LANE”.");
 
-  // Import and creation remain reachable while filtering.
+  // Import, Trash and creation remain reachable while filtering.
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Import novel" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Trash", exact: true }),
   ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(

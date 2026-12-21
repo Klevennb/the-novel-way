@@ -18,7 +18,7 @@ if (offlineRoot && import.meta.env.PROD) mountOffline(offlineRoot);
 const root = document.querySelector<HTMLElement>("#reader");
 if (!root) throw new Error("Mount is missing: #reader");
 // Reading only loads the book: it never claims editing control or saves it.
-const books = openBookPage();
+const books = openBookPage(root);
 const service = new PrintService(
   generatePdf,
   {

@@ -9,7 +9,7 @@ test("keyboard setup and safe return to the shelf preserve pending prose", async
   await expect(
     page.getByRole("link", { name: "Start New Novel" }),
   ).toBeVisible();
-  // Search, import and creation are reachable in visual order.
+  // Search, import, Trash and creation are reachable in visual order.
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("searchbox", { name: "Search novels by title or author" }),
@@ -17,6 +17,10 @@ test("keyboard setup and safe return to the shelf preserve pending prose", async
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Import novel" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Trash", exact: true }),
   ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(

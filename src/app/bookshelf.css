@@ -211,3 +211,104 @@ button {
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.83) 1.5rem);
   font-size: 1.2rem;
 }
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.card-menu {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+}
+.card-menu > button {
+  min-width: var(--touch-target);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.card-menu > div {
+  margin-top: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 15%);
+}
+.card-menu > div button,
+#shelf-notice button,
+#trash button {
+  padding: 0.25rem 0.85rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent);
+  font: 600 1rem var(--control-font);
+  cursor: pointer;
+}
+.card-menu button:focus-visible,
+#shelf-notice :focus-visible,
+#trash-notice :focus-visible,
+#trash :focus-visible,
+#open-trash:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.shelf-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+#open-trash,
+#shelf-notice a,
+#trash-notice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--accent);
+  font: 600 1rem var(--control-font);
+}
+#shelf-notice,
+#trash-notice,
+#trash,
+main > p {
+  font: 1rem/1.5 var(--control-font);
+}
+#shelf-notice:not(:empty),
+#trash-notice:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+#shelf-notice p,
+#trash-notice p {
+  margin: 0;
+}
+#trash ul {
+  padding: 0;
+  list-style: none;
+}
+#trash li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+#trash li strong {
+  flex: 1 1 12rem;
+  font:
+    normal 1.3rem/1.3 Georgia,
+    serif;
+}
+#trash li small {
+  flex: 1 1 12rem;
+}

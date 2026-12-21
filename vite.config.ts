@@ -10,6 +10,7 @@ export default defineConfig({
         experiments: "experiments.html",
         writing: "writing.html",
         setup: "setup.html",
+        trash: "trash.html",
         reader: "reader.html",
         print: "print.html",
         progress: "progress.html",

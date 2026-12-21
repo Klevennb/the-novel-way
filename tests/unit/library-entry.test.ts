@@ -10,7 +10,9 @@ import {
   type LibraryEntry,
 } from "../../src/features/library";
 
-const entry = (overrides: Partial<LibraryEntry> = {}): LibraryEntry => ({
+const entry = (
+  overrides: Partial<Pick<LibraryEntry, "id" | "storageKey" | "bookId">> = {},
+): LibraryEntry => ({
   version: 1,
   id: "entry-1",
   storageKey: LEGACY_SLOT_KEY,
