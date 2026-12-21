@@ -1,4 +1,5 @@
 import { openBook } from "./book-navigation";
+import { defaultReadingPreferences } from "../../src/features/reader";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
@@ -206,6 +207,53 @@ test("restores the nearest surviving place after content changes", async ({
   await expect
     .poll(async () => (await storedReading(page, saved.book.id))?.position)
     .toMatchObject({ chapterId: "c2", chapterIndex: 0, blockId: "c2-p1" });
+});
+
+test("Bookshelf stays at the reading bar and saves the latest scroll before leaving", async ({
+  page,
+}) => {
+  const saved = bookWith([longChapter("c1", "Arrival", 40)]);
+  await seedBook(page, saved);
+  await openBook(page, "reader");
+  const shelf = page.getByRole("link", { name: "Bookshelf" });
+  await expect(shelf).toBeInViewport();
+  await scrollToBlock(page, "c1-p20");
+  await expect(shelf).toBeInViewport();
+  await shelf.click();
+  await expect(page).toHaveURL(/\/$/);
+  expect((await storedReading(page, saved.book.id))?.position).toMatchObject({
+    blockId: "c1-p20",
+    blockIndex: 19,
+  });
+});
+
+test("leaving after reflow retains the exact character within the first visible line", async ({
+  page,
+}) => {
+  const saved = bookWith([longChapter("c1", "Arrival", 40)]);
+  const position = {
+    chapterId: "c1",
+    chapterIndex: 0,
+    blockId: "c1-p20",
+    blockIndex: 19,
+    offset: 70,
+  };
+  await seedBook(page, saved, [], {
+    preferences: { ...defaultReadingPreferences },
+    position,
+  });
+  await page.setViewportSize({ width: 390, height: 700 });
+  await openBook(page, "reader");
+  const distance = () =>
+    characterFromBar(page, position.blockId, position.offset);
+  await expect.poll(async () => Math.abs(await distance())).toBeLessThan(2);
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect.poll(async () => Math.abs(await distance())).toBeLessThan(2);
+  await page.getByRole("link", { name: "Bookshelf" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect((await storedReading(page, saved.book.id))?.position).toEqual(
+    position,
+  );
 });
 
 test("an empty manuscript and an empty browser explain where to go", async ({

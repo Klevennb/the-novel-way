@@ -2,6 +2,10 @@ import { defineConfig } from "vitest/config";
 import { offlineBuild } from "./scripts/offline-build.js";
 
 export default defineConfig({
+  // A live reload can interrupt a test transaction or give a test's dynamic
+  // import a different module instance from the one the page is using.
+  server:
+    process.env.BROWSER_TEST_SERVER === "1" ? { hmr: false, watch: null } : {},
   plugins: [offlineBuild()],
   build: {
     rollupOptions: {

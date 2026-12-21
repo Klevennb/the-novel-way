@@ -27,51 +27,6 @@ and technical debt.
 
 <!-- Known issues that need to be resolved. -->
 
-- [ ] **Chromium browser tests failing on `main`**
-      (found 2026-12-21 at `587ae9d`; they fail the same way when run alone)
-  - [ ] `chapter-note-command-recovery.spec.ts:98`: "writing navigation and
-        recovery include rejected raw notes even after the save queue
-        settles". `getByRole("link", { name: "Bookshelf" })` matches two
-        links (strict mode violation) at line 166.
-  - [ ] `fixed-reader.spec.ts:253`: "mode round trip preserves a nonzero
-        offset on a later page despite duplicate block IDs". The expected
-        nonzero offset is 0 at line 293.
-  - [ ] `print-recovery.spec.ts:159`: "the print page fits a 360px / 1024px
-        screen with usable controls" (both widths). The expected control is
-        not focused at line 200.
-  - [ ] `reader-position.spec.ts:96`: "reopens at the remembered block and
-        offset in the same chapter". The reopened place does not match
-        `{ chapterId: "c2", blockId: "c2-p30", blockIndex: 29 }` at line 110.
-  - [ ] `reader-position.spec.ts:154`: "restores the nearest surviving place
-        after content changes". The place does not match
-        `{ blockId: "c1-p20" }` at line 166.
-  - [ ] `reader-recovery.spec.ts:22`: "full backups and book transfers carry
-        the reader's settings and place". The restored position differs by
-        more than 1 at line 92.
-- [ ] **Chromium browser tests that fail only in the full suite**
-      (found 2026-12-21; each passes when run on its own or in a smaller set)
-  - [ ] `book-replacement-handoff.spec.ts:174`: "an edit arriving
-        before-activation invalidates verification and is preserved".
-        `page.evaluate` loses its execution context to a navigation at
-        line 179.
-  - [ ] `multiple-books.spec.ts:128`: "concurrent setup and edits are
-        independent and a delayed stale save cannot follow takeover". Status
-        never shows "Saving" at line 164.
-  - [ ] `passage-notes.spec.ts:114`: "a failed save keeps prose and
-        attachments together until retry". The recovered note anchor does not
-        match at line 146.
-  - [ ] `writing-navigation.spec.ts:203`: "choosing stay cancels an earlier
-        save-and-continue navigation request". Clicking "Read book" fails at
-        line 230.
-  - [ ] `writing-tabs.spec.ts:89`: "navigation during a save waits for its
-        commit before leaving". `getByRole("status")` matches two elements at
-        line 115.
-- [ ] **Offline browser test failing on `main` in Chromium and Firefox**
-      (found 2026-12-21 at `7eb0bb4`; reproduced on unmodified `main`)
-  - [ ] `offline-reader.spec.ts:5`: "the prepared reader opens for the first
-        time offline and keeps its place". The restored scroll offset is
-        about 106px, not under 30px, at line 70.
-
 ## Technical Debt
 
 <!-- Refactoring, dependency updates, and maintenance. -->
@@ -87,3 +42,21 @@ and technical debt.
 ## Completed
 
 <!-- Move completed tasks here for historical reference. -->
+
+### Browser regressions resolved on 2026-12-21
+
+- [x] Keep Bookshelf in the sticky reader bar so the reading line stays
+      fixed during scrolling and restoration. Verify chapter and character
+      offsets, edits to nearby content, fixed pages, backup and transfer
+      recovery, and offline reopening in Chromium and Firefox.
+- [x] Exercise the guarded Bookshelf link in the note recovery workspace
+      and verify the print keyboard order through Download PDF at 360px
+      and 1024px.
+- [x] Stabilize replacement, multi-book takeover, passage-note recovery
+      and writing navigation tests. Disable live reload on the Playwright
+      server, wait for delayed saves at the repository, and inject the
+      failed passage edit as one input.
+- [x] Preserve the full selected passage when focus moves to a note
+      command before the browser sends its final selection change.
+- [x] Wait for the editable chapter before testing backup takeover and
+      for visible chapter text before measuring the reader sidebar.

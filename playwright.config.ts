@@ -67,6 +67,7 @@ export default defineConfig({
         ]),
   ],
   webServer: {
+    env: { BROWSER_TEST_SERVER: "1" },
     command: offline
       ? "npm run preview -- --port 4173 --strictPort"
       : "npm run dev -- --port 4173 --strictPort",

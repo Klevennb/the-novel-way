@@ -192,8 +192,10 @@ for (const width of [360, 1024]) {
       page.locator(".print-check label:has(> input[type=checkbox])"),
     ).toHaveCount(2);
     // Keyboard users reach the download before the layout form.
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    for (const name of ["Bookshelf", "Write", "Read book"]) {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name })).toBeFocused();
+    }
     await page.keyboard.press("Tab");
     await expect(
       page.getByRole("button", { name: "Download PDF", exact: true }),

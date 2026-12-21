@@ -186,6 +186,11 @@ collection even for the coverage profile. Stress and offline profiles always
 disable collection, and `@stress` tests never collect fixture coverage even in
 a release run with inherited coverage enabled.
 
+The Vite server started by Playwright disables file watching and hot reload
+so a source edit cannot reload a page during a save or replacement. Restart
+the test run after editing source. If you reuse an existing development
+server, its normal live reload behavior still applies.
+
 Vitest runs at most two test workers, and coverage processing is separately
 limited to two concurrent tasks to bound memory use on laptops. Test files
 retain their normal isolation. If memory is tight, use one worker. In Windows

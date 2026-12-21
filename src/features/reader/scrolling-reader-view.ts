@@ -68,6 +68,19 @@ export function mountScrollingReader(
   let loading: Promise<void> | undefined;
   let scrollTimer: ReturnType<typeof setTimeout> | undefined;
   const line = () => bar.getBoundingClientRect().bottom;
+  // Reflow can put an exact offset in the middle of a line. Measuring the
+  // restored line again would replace that offset with its first character.
+  let restoredY: number | undefined;
+  let layoutWidth = window.innerWidth;
+  function alignPlace(place: { blockId: string | null; offset: number }) {
+    layoutWidth = window.innerWidth;
+    restoredY = undefined;
+    if (
+      place.blockId &&
+      showPlace(text, { blockId: place.blockId, offset: place.offset }, line())
+    )
+      restoredY = window.scrollY;
+  }
 
   const report = () => {
     const status = find<HTMLElement>("#reader-save-status");
@@ -83,10 +96,10 @@ export function mountScrollingReader(
     current: () => session?.preferences ?? { ...defaultReadingPreferences },
     change: (preferences) => {
       if (!session) return;
-      const place = book && chapterId ? shownPlace(text, line()) : undefined;
+      recordPlace();
       session.setPreferences(preferences);
       applyReadingPreferences(root, preferences);
-      if (place) showPlace(text, place, line());
+      if (session.position && !fixed?.active) alignPlace(session.position);
     },
   });
   const showState = (kind: "loading" | "book" | "message") => {
@@ -162,11 +175,12 @@ export function mountScrollingReader(
     window.scrollTo({ top: 0, behavior: "instant" });
     await loaded.catch(() => undefined);
     if (request !== showRequest) return;
-    if (place.blockId)
-      showPlace(text, { blockId: place.blockId, offset: place.offset }, line());
+    alignPlace(place);
     // Let the restoring scroll settle before scrolling records a place again.
     requestAnimationFrame(() => {
-      if (request === showRequest) restoring = false;
+      if (request !== showRequest) return;
+      restoring = false;
+      if (layoutWidth !== window.innerWidth) alignPlace(place);
     });
   }
 
@@ -183,6 +197,9 @@ export function mountScrollingReader(
 
   const recordPlace = () => {
     if (!book || !session || !chapterId || restoring || fixed?.active) return;
+    if (window.innerWidth !== layoutWidth || window.scrollY === restoredY)
+      return;
+    restoredY = undefined;
     const place = shownPlace(text, line());
     const position = positionIn(
       book,
@@ -215,6 +232,11 @@ export function mountScrollingReader(
     scrollTimer = setTimeout(recordPlace, 150);
   };
   window.addEventListener("scroll", onScroll, { passive: true });
+  const onResize = () => {
+    if (restoring || fixed?.active || layoutWidth === window.innerWidth) return;
+    if (session?.position) alignPlace(session.position);
+  };
+  window.addEventListener("resize", onResize);
 
   async function load() {
     const opened = openWritingBook(await ports.load());
@@ -293,13 +315,13 @@ export function mountScrollingReader(
       loading = undefined;
     }));
   // Leaving through the app finishes remembering the place first.
-  const write = find<HTMLAnchorElement>(".reader-write-link");
-  write.addEventListener("click", (event) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-      return;
-    event.preventDefault();
-    void flush().finally(() => ports.navigate(write.href));
-  });
+  for (const link of bar.querySelectorAll<HTMLAnchorElement>("a[href]"))
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+        return;
+      event.preventDefault();
+      void flush().finally(() => ports.navigate(link.href));
+    });
   find<HTMLButtonElement>("#reader-retry").addEventListener("click", () => {
     void refresh();
   });
@@ -317,6 +339,7 @@ export function mountScrollingReader(
     dispose: () => {
       clearTimeout(scrollTimer);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
       fixed?.dispose();
       session?.dispose();
     },

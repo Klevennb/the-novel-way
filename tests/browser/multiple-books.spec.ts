@@ -1,3 +1,4 @@
+import { pauseNextSave } from "./pause-save";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
@@ -141,31 +142,13 @@ test("concurrent setup and edits are independent and a delayed stale save cannot
   await next.goto(page.url());
   await expect(prose(next)).toHaveText("Alpha text");
   await expect(prose(next)).not.toBeEditable();
-  await page.evaluate(async () => {
-    const path = "/src/platform/browser/writing-repository.ts";
-    const {
-      BrowserWritingRepository,
-    }: typeof import("../../src/platform/browser/writing-repository") =
-      await import(path);
-    const save = BrowserWritingRepository.prototype.save;
-    BrowserWritingRepository.prototype.save = async function (...args) {
-      await new Promise<void>((resolve) =>
-        window.addEventListener("resume-save", () => resolve(), { once: true }),
-      );
-      try {
-        return await save.apply(this, args);
-      } catch (error) {
-        document.body.dataset.rejected = "yes";
-        throw error;
-      }
-    };
-  });
+  const save = await pauseNextSave(page);
   await prose(page).fill("Late draft");
-  await expect(page.getByRole("status")).toHaveText(/Saving/);
+  await save.expectPaused();
   await takeControlIfNeeded(next);
   await prose(next).fill("Winner");
   await saved(next);
-  await page.evaluate(() => window.dispatchEvent(new Event("resume-save")));
+  await save.resume();
   await expect(page.locator("body")).toHaveAttribute("data-rejected", "yes");
   await expect(
     page.getByLabel("Your unsaved draft", { exact: true }),

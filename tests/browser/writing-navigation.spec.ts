@@ -1,3 +1,4 @@
+import { pauseNextSave } from "./pause-save";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 
@@ -205,32 +206,17 @@ test("choosing stay cancels an earlier save-and-continue navigation request", as
 }) => {
   await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
-  await page.evaluate(async () => {
-    const path = "/src/platform/browser/writing-repository.ts";
-    const {
-      BrowserWritingRepository,
-    }: typeof import("../../src/platform/browser/writing-repository") =
-      await import(path);
-    const original = BrowserWritingRepository.prototype.save;
-    BrowserWritingRepository.prototype.save = async function (...args) {
-      await new Promise<void>((resolve) =>
-        window.addEventListener("release-save", () => resolve(), {
-          once: true,
-        }),
-      );
-      return original.apply(this, args);
-    };
-  });
+  const save = await pauseNextSave(page);
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Stay while saving");
-  await expect(page.getByRole("status")).toHaveText("Saving…");
+  await save.expectPaused();
   // An earlier automatic shelf flush must not override the later Stay choice.
   await page.getByRole("link", { name: "Bookshelf" }).click();
   await page.getByRole("link", { name: "Read book" }).click();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await page.getByRole("button", { name: "Stay here" }).click();
-  await page.evaluate(() => window.dispatchEvent(new Event("release-save")));
+  await save.resume();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page).toHaveURL(/writing\.html\?entry=[^#]+$/);
 });

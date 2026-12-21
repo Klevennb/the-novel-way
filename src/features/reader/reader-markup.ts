@@ -20,6 +20,7 @@ export const readerMessages = {
 
 /** The reader's static structure; all book content is added as text. */
 export const readerMarkup = `<header class="reader-bar">
+  <a class="bookshelf-link" href="/">Bookshelf</a>
   <button type="button" id="reader-contents-toggle" hidden>Contents</button>
   <p id="reader-book-title" class="reader-book-title"></p>
   <button type="button" id="reader-settings-toggle" aria-haspopup="dialog">Reading settings</button>
