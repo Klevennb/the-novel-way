@@ -94,6 +94,8 @@ for (const width of [1024, 1440]) {
     await openBook(page, "reader");
     const contents = page.getByRole("navigation", { name: "Contents" });
     await expect(contents).toBeVisible();
+    // The sidebar shell appears before the stored chapter has loaded.
+    await expect(page.locator(".reader-text")).toBeVisible();
     await expect(page.getByRole("button", { name: "Contents" })).toBeHidden();
     await expect.poll(() => overflow(page)).toBeLessThanOrEqual(0);
     expect(await smallTargets(page)).toEqual([]);
@@ -101,9 +103,8 @@ for (const width of [1024, 1440]) {
       contents.boundingBox(),
       page.locator(".reader-text").boundingBox(),
     ]);
-    expect((side?.x ?? 0) + (side?.width ?? 0)).toBeLessThanOrEqual(
-      text?.x ?? 0,
-    );
+    if (!side || !text) throw new Error("Missing sidebar or chapter layout");
+    expect(side.x + side.width).toBeLessThanOrEqual(text.x);
     await contents.getByRole("button", { name: "Empty (no text yet)" }).click();
     await expect(
       page.getByRole("heading", { level: 2, name: "Empty" }),

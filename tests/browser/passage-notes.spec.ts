@@ -134,7 +134,9 @@ test("a failed save keeps prose and attachments together until retry", async ({
     };
   });
   await selectWithKeyboard(page, 0, 0);
-  await page.keyboard.type("Please ");
+  // Apply one edit so the injected failure cannot land between keystrokes.
+  await page.keyboard.insertText("Please ");
+  await expect(prose(page)).toHaveText("Please Keep this passage safe");
   await expect(page.getByRole("status")).toHaveText("Save failed");
   const downloading = page.waitForEvent("download");
   await page
@@ -154,6 +156,25 @@ test("a failed save keeps prose and attachments together until retry", async ({
   await page.reload();
   await expect(prose(page)).toHaveText("Please Keep this passage safe");
   await expect(attachment(page)).toContainText("…Please Keep [this] passage");
+});
+
+test("moving focus before selectionchange keeps the final selected character", async ({
+  page,
+}) => {
+  await writeFirstChapter(page, "Hello brave world");
+  await prose(page).focus();
+  const add = page.getByRole("button", {
+    name: "Add note to selected passage",
+  });
+  await add.evaluate((button) => {
+    const text = document.querySelector(".ProseMirror p")?.firstChild;
+    if (!(text instanceof Text)) throw new Error("Missing chapter text");
+    // Move focus within this task, before the queued selectionchange event.
+    window.getSelection()?.setBaseAndExtent(text, 6, text, 11);
+    button.focus();
+  });
+  await page.keyboard.press("Enter");
+  await expect(attachment(page).locator("blockquote")).toHaveText("brave");
 });
 
 test("removed chapters keep passage notes and restore them attached", async ({

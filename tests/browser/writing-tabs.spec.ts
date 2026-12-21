@@ -1,3 +1,4 @@
+import { pauseNextSave } from "./pause-save";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
@@ -91,30 +92,15 @@ test("navigation during a save waits for its commit before leaving", async ({
 }) => {
   await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
-  await page.evaluate(async () => {
-    const path = "/src/platform/browser/writing-repository.ts";
-    const {
-      BrowserWritingRepository,
-    }: typeof import("../../src/platform/browser/writing-repository") =
-      await import(path);
-    const original = BrowserWritingRepository.prototype.save;
-    BrowserWritingRepository.prototype.save = async function (...args) {
-      await new Promise<void>((resolve) =>
-        window.addEventListener("release-save", () => resolve(), {
-          once: true,
-        }),
-      );
-      return original.apply(this, args);
-    };
-  });
+  const save = await pauseNextSave(page);
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Saving navigation draft");
-  await expect(page.getByRole("status")).toHaveText("Saving…");
+  await save.expectPaused();
   await page.getByRole("link", { name: "Bookshelf" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saving…");
+  await expect(page.locator("#save-status")).toHaveText("Saving…");
   await expect(page).toHaveURL(/writing\.html\?entry=[^#]+$/);
-  await page.evaluate(() => window.dispatchEvent(new Event("release-save")));
+  await save.resume();
   await expect(page).toHaveURL(/\/$/);
   await openBook(page);
   await expect(

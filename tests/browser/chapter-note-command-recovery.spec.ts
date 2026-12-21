@@ -128,6 +128,7 @@ test("writing navigation and recovery include rejected raw notes even after the 
     workspace.session.addNote();
     await workspace.session.flush();
     const root = document.createElement("main");
+    root.setAttribute("aria-label", "Test writing workspace");
     document.body.append(root);
     const view = mountWritingView(
       root,
@@ -163,7 +164,10 @@ test("writing navigation and recovery include rejected raw notes even after the 
   expect(await page.evaluate(() => window.noteWritingHarness.unsafe())).toBe(
     true,
   );
-  await page.getByRole("link", { name: "Bookshelf" }).click();
+  await page
+    .getByRole("main", { name: "Test writing workspace" })
+    .getByRole("link", { name: "Bookshelf" })
+    .click();
   await expect(
     page.getByRole("dialog", { name: "Keep your writing before leaving" }),
   ).toBeVisible();

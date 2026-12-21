@@ -124,6 +124,10 @@ test("a takeover while previewing a full backup invalidates confirmation", async
 }) => {
   await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
+  // The backup panel is already mounted while setup is creating the book.
+  await expect(
+    page.getByRole("textbox", { name: "Chapter text", exact: true }),
+  ).toBeEditable();
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full backup" }).click();
   const path = await (await downloading).path();

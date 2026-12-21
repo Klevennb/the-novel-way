@@ -46,6 +46,28 @@ import {
 /** Marks a transaction that only places anchors decided outside the editor. */
 const PLACEMENT = "the-novel-way/anchor-placement";
 
+/** A toolbar command can take focus before the last selectionchange arrives. */
+function syncSelectionOnBlur(view: EditorView) {
+  const selection = view.dom.ownerDocument.getSelection();
+  if (!view.editable || view.composing || !selection) return false;
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+  if (
+    !anchorNode ||
+    !focusNode ||
+    !view.dom.contains(anchorNode) ||
+    !view.dom.contains(focusNode) ||
+    !(view.state.selection instanceof TextSelection)
+  )
+    return false;
+  const anchor = view.posAtDOM(anchorNode, anchorOffset);
+  const head = view.posAtDOM(focusNode, focusOffset);
+  const { doc } = view.state;
+  const next = TextSelection.between(doc.resolve(anchor), doc.resolve(head));
+  if (!next.eq(view.state.selection))
+    view.dispatch(view.state.tr.setSelection(next));
+  return false;
+}
+
 export class EditorSession<T extends AnchoredItem> {
   private state: EditorState;
   private stamps = 0;
@@ -335,6 +357,7 @@ export class EditorSession<T extends AnchoredItem> {
         ? { picture: pictureNodeView(options.pictureSource) }
         : {},
       handleDOMEvents: {
+        blur: syncSelectionOnBlur,
         paste: (_view, event) => {
           if (!options.onPaste) return false;
           event.preventDefault();
