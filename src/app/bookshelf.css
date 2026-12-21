@@ -151,7 +151,8 @@ button {
 .shelf-actions h1 {
   margin: 0;
 }
-#import-dialog {
+#import-dialog,
+.removal-dialog {
   width: min(30rem, 90vw);
   max-height: 85vh;
   overflow-wrap: anywhere;
@@ -162,7 +163,8 @@ button {
   color: inherit;
   font: 1rem/1.5 var(--control-font);
 }
-#import-dialog::backdrop {
+#import-dialog::backdrop,
+.removal-dialog::backdrop {
   background: rgb(0 0 0 / 35%);
 }
 #import-dialog input {
@@ -174,6 +176,7 @@ button {
   color: var(--accent);
 }
 #import-dialog button,
+.removal-dialog button,
 #import-novel {
   background: var(--surface);
   color: var(--accent);
@@ -311,4 +314,20 @@ main > p {
 }
 #trash li small {
   flex: 1 1 12rem;
+}
+.removal-dialog h2 {
+  margin-top: 0;
+  font:
+    normal 1.4rem/1.3 Georgia,
+    serif;
+}
+/* The irreversible choice is filled, so it is never mistaken for Cancel. */
+.removal-dialog button[data-danger] {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--surface);
+}
+.removal-dialog :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

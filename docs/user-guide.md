@@ -59,6 +59,21 @@ If another tab is still writing in the novel, nothing is moved. Use
 **This novel is in Trash** instead of opening another book. Importing a file
 whose novel is in Trash asks you to restore it first, or adds a separate copy.
 
+### Remove a novel permanently
+
+A novel must stay in Trash for 30 days before it can be removed. Until then,
+Trash shows the date removal becomes available. Afterwards, choose **Remove
+permanently** on its row. The confirmation names the novel and explains that
+its chapters, notes, brainstorming, goal, settings, reading place and restore
+points are deleted from this browser and cannot be recovered. **Cancel** is
+selected first; choosing it or pressing Escape changes nothing. To keep a
+copy, restore the novel and download a full backup before removing it.
+
+Pictures and the cover stay while another novel, such as an imported copy, or
+a recovery copy uses them. Storage cleanup frees the rest later. Other novels
+are never changed. If the novel was restored or changed in another tab, or a
+tab still has it open, nothing is removed.
+
 Choose a starting template:
 
 | Template                 | Starting structure                |

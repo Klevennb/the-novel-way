@@ -66,6 +66,11 @@ and technical debt.
   - [ ] `writing-tabs.spec.ts:89`: "navigation during a save waits for its
         commit before leaving". `getByRole("status")` matches two elements at
         line 115.
+- [ ] **Offline browser test failing on `main` in Chromium and Firefox**
+      (found 2026-12-21 at `7eb0bb4`; reproduced on unmodified `main`)
+  - [ ] `offline-reader.spec.ts:5`: "the prepared reader opens for the first
+        time offline and keeps its place". The restored scroll offset is
+        about 106px, not under 30px, at line 70.
 
 ## Technical Debt
 

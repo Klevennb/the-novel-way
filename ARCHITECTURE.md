@@ -1,5 +1,13 @@
 # The Novel Way architecture
 
+Bookshelf ticket 11 adds permanent removal. The library feature holds the
+30-day retention rule and the confirmation dialog; `BrowserBookTrash.remove`
+rechecks eligibility and editing control in one transaction, then
+`removeEntryData` deletes only the rows the entry owns. It never deletes
+picture files; storage cleanup's reference scan stays the only reclaimer.
+`BookContext` throws `BookMissingError` for a selected entry whose row is gone.
+See [ADR 0036](docs/adr/0036-permanent-book-removal.md).
+
 Bookshelf ticket 10 adds book Trash. `BookContext` refuses trashed entries
 with `BookInTrashError` unless a Trash command or catalog rebuild opts in, so
 every authoring, reading and recovery adapter is fenced by one check.

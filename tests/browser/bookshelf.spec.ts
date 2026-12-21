@@ -85,9 +85,9 @@ test("unselected views return home and a missing entry offers recovery", async (
   }
   await page.goto("/writing.html?entry=missing");
   await expect(
-    page.getByRole("button", { name: "Download storage diagnostic" }),
+    page.getByRole("heading", { name: "This novel is not in your library" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Bookshelf" }).click();
+  await page.getByRole("link", { name: "Bookshelf", exact: true }).click();
   await expect(page.getByRole("heading", { name: "My Novels" })).toBeVisible();
 });
 

@@ -100,7 +100,7 @@ test("missing explicit entries never fall back to the original book", async ({
   for (const route of ["reader", "print", "progress"]) {
     await page.goto("/" + route + ".html?entry=missing");
     await expect(
-      page.getByText(/Stored data is preserved/).first(),
+      page.getByRole("heading", { name: "This novel is not in your library" }),
     ).toBeVisible();
     await expect(page.getByText("First manuscript")).toHaveCount(0);
   }

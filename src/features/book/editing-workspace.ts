@@ -3,7 +3,11 @@ import type {
   ControlledWritingRepository,
   WritingObservation,
 } from "./writing-control";
-import { BookInTrashError, WritingConflictError } from "./writing-control";
+import {
+  BookInTrashError,
+  BookMissingError,
+  WritingConflictError,
+} from "./writing-control";
 import { WritingSession } from "./writing-session";
 import { openWritingBook } from "./writing-validation";
 
@@ -68,7 +72,9 @@ export class EditingWorkspace {
         this.session.pause(
           error instanceof BookInTrashError
             ? "This novel was moved to Trash in another tab. Your draft is preserved; download it, or restore the novel from Trash and reopen it."
-            : "Could not check editing control. Your draft is preserved. Retry checking before continuing.",
+            : error instanceof BookMissingError
+              ? "This novel was removed permanently in another tab. Nothing will be saved to it or to another novel. Download your draft to keep it."
+              : "Could not check editing control. Your draft is preserved. Retry checking before continuing.",
         );
     }
   }

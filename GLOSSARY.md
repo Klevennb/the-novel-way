@@ -27,6 +27,10 @@ _Avoid_: Slot, dataset (which are storage details)
 Where a library entry waits after **Move to Trash**, off the bookshelf but complete with its writing, history, settings and cover. Restoring returns the same entry. Every command for a trashed book is refused until it is restored.
 _Avoid_: Chapter trash (which holds removed chapters inside one book), deleting
 
+**Permanent removal**:
+The confirmed, irreversible deletion of a library entry that has been in book Trash for at least 30 days. It removes only the entry's own records; picture and cover files stay while anything else uses them.
+_Avoid_: Emptying Trash, purge, automatic deletion
+
 **Portable book identity**:
 The book ID carried inside full backups and book transfers, used to recognize the same book across files and computers. It is not a library entry's identity.
 _Avoid_: Entry ID
