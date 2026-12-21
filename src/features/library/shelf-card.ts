@@ -46,11 +46,17 @@ export function shelfCard(
   link.dataset.tone = tone;
   const title = document.createElement("strong");
   title.textContent = shelfTitle(summary);
+  // The cover already names the link; the caption repeats it for sighted
+  // readers only, so assistive technology does not hear the title twice.
+  const caption = document.createElement("span");
+  caption.className = "caption";
+  caption.setAttribute("aria-hidden", "true");
+  caption.textContent = title.textContent;
   const count = document.createElement("span");
   count.textContent = countText(summary.words, summary.target);
   const date = document.createElement("small");
   date.textContent = editedText(summary.editedAt);
-  link.append(title, count, date);
+  link.append(title, caption, count, date);
   card.append(cardMenu(item.id, shelfTitle(summary)));
   if (summary.coverAssetId)
     void showCover(title, summary.coverAssetId, displayCover);

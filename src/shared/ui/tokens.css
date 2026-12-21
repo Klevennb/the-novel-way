@@ -1,8 +1,10 @@
 /* Shared palette, spacing and focus tokens for every app page. */
 :root {
   font-family: Georgia, serif;
-  color: #292d25;
-  background: #f8f6ef;
+  --ink: #292d25;
+  --background: #f8f6ef;
+  color: var(--ink);
+  background: var(--background);
   --border: #b9beb0;
   --accent: #355a42;
   --space: 1rem;
@@ -13,6 +15,14 @@
   --control-font: system-ui, sans-serif;
   /* WCAG 2.5.5 target size for touch controls. */
   --touch-target: 2.75rem;
+  /* Decorative edges only: never the sole cue that identifies a control. */
+  --hairline: #e0e0d7;
+  --radius-small: 0.375rem;
+  --radius-pill: 999px;
+  --page-width: min(72rem, 90%);
+  /* Short coloured strokes that tell neighbouring book covers apart. */
+  --cover-cool: var(--accent);
+  --cover-warm: #9a5836;
 }
 * {
   box-sizing: border-box;

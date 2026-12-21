@@ -100,7 +100,9 @@ test("full backups share immutable covers safely and JSON never resolves the sou
     await expect(page.getByRole("dialog")).toBeHidden();
   }
   await expect(cards(page)).toHaveCount(2);
-  await page.getByText("My book (imported copy 2)").click();
+  await page
+    .getByRole("link", { name: /^My book \(imported copy 2\)/ })
+    .click();
   await expect(page.locator("[data-cover]")).toContainText(
     "Cover file omitted: harbour.png",
   );
@@ -127,7 +129,7 @@ test("full backups share immutable covers safely and JSON never resolves the sou
   expect(await assetBytes(page)).toEqual(bytes);
   await page.reload();
   await expect(cards(page)).toBeVisible();
-  await page.getByText("My book (imported copy)", { exact: true }).click();
+  await page.getByRole("link", { name: /^My book \(imported copy\) / }).click();
   await expect(image(page)).toBeVisible();
 });
 
