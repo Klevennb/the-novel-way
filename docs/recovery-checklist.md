@@ -11,6 +11,10 @@ Open **Trash** beside **Import novel**. If the novel is listed, choose
 import a backup over it first. An import adds a separate copy and leaves the
 trashed novel unchanged.
 
+A novel removed permanently from Trash cannot be recovered in the browser.
+Its links show **This novel is not in your library**. Import a full backup
+or JSON transfer of it, if you kept one, to add it again as a new novel.
+
 ## Before anything risky
 
 If you use a custom cover, keep a full backup. Check that the import preview

@@ -9,9 +9,8 @@ import {
   EditingWorkspace,
   mountWritingView,
   trashItems,
-  BookInTrashError,
 } from "../features/book";
-import { showTrashedBook } from "./trashed-book";
+import { showUnavailableBook, unavailableBook } from "./trashed-book";
 import {
   BrowserWritingRepository,
   WRITING_DATABASE_NAME,
@@ -206,14 +205,15 @@ async function start(root: HTMLElement): Promise<void> {
         storage.refresh(),
       ]);
   } catch (cause) {
-    if (cause instanceof BookInTrashError) {
-      // Every command for this novel is refused; offer Trash, not another book.
+    const unavailable = unavailableBook(cause);
+    if (unavailable) {
+      // Every command for this novel is refused; never open another book.
       for (const panel of document.querySelectorAll<HTMLElement>(
         "body > aside:not(#offline)",
       ))
         panel.hidden = true;
       root.replaceChildren();
-      showTrashedBook(root);
+      showUnavailableBook(root, unavailable);
       return;
     }
     console.error(

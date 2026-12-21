@@ -45,3 +45,17 @@ export class BookInTrashError extends Error {
     this.name = "BookInTrashError";
   }
 }
+
+/**
+ * The selected library entry no longer exists, for example because it was
+ * removed permanently from Trash. Commands for it are refused rather than
+ * retargeted to another book.
+ */
+export class BookMissingError extends Error {
+  constructor() {
+    super(
+      "This novel is no longer in your library. Nothing was saved to another novel; any unsaved draft is still on this page.",
+    );
+    this.name = "BookMissingError";
+  }
+}

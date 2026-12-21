@@ -9,7 +9,7 @@ import {
   type AssociatedStore,
   type LibraryEntry,
 } from "../../features/library";
-import { BookInTrashError } from "../../features/book";
+import { BookInTrashError, BookMissingError } from "../../features/book";
 import type { WritingDatabase } from "./writing-database";
 import { ensureSlot } from "./library-records";
 
@@ -81,6 +81,7 @@ export class BookContext {
       this.selected !== undefined
         ? await this.db.library.get(this.selected)
         : null;
+    if (this.selected !== undefined && !row) throw new BookMissingError();
     const entry =
       this.selected !== undefined
         ? libraryEntrySchema.parse(row?.payload)

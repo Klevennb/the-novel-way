@@ -1,5 +1,17 @@
 # The Novel Way data model and recovery
 
+Bookshelf ticket 11 adds permanent removal without a version change. After at
+least 30 days of elapsed time since `trashedAt`, a confirmed removal deletes,
+in one transaction: the entry's `library` row, its `heads` and `control` rows
+at `storageKey`, every `books`, `recovery` and `stages` row whose association
+owner is the entry plus those `associations`, and its `reading` and `print`
+rows keyed `[entryId, *]`. Only the slot entry (`storageKey: "active"`) also
+loses rows keyed by its bare portable book ID. Local-storage backup reminders
+for the entry are removed after commit. `assets` are never deleted by removal;
+the existing cleanup scan decides reclamation. Legacy-associated records are
+kept. An unreadable association, or another head pointing to an owned dataset,
+refuses the removal. See [ADR 0036](adr/0036-permanent-book-removal.md).
+
 Bookshelf ticket 10 raises the library entry contract to version 2 with a
 required `trashedAt` (ISO UTC or `null`). Version 1 rows remain valid and
 mean "not trashed"; they are not rewritten to upgrade them. Moving to Trash

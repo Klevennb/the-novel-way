@@ -5,6 +5,8 @@ import {
 } from "../../features/recovery";
 
 const BACKUP_REQUEST_KEY = "the-novel-way-backup-request-v1";
+const entryKey = (entryId: string) =>
+  `${BACKUP_REQUEST_KEY}:entry:${encodeURIComponent(entryId)}`;
 export function createBrowserBackupRequestLog(selection: {
   readonly entryId?: string;
   readonly usesLegacySlot: boolean;
@@ -12,20 +14,33 @@ export function createBrowserBackupRequestLog(selection: {
   return {
     read() {
       if (!selection.entryId) return null;
-      const key = `${BACKUP_REQUEST_KEY}:entry:${encodeURIComponent(selection.entryId)}`;
       return (
-        readRequest(key) ??
+        readRequest(entryKey(selection.entryId)) ??
         (selection.usesLegacySlot ? readRequest(BACKUP_REQUEST_KEY) : null)
       );
     },
     record(request) {
       if (selection.entryId)
-        recordRequest(
-          `${BACKUP_REQUEST_KEY}:entry:${encodeURIComponent(selection.entryId)}`,
-          request,
-        );
+        recordRequest(entryKey(selection.entryId), request);
     },
   };
+}
+
+/**
+ * Forget a permanently removed entry's reminder, and the original slot's
+ * pre-library reminder when that entry used the slot.
+ */
+export function forgetBackupRequest(entryId: string, usedLegacySlot: boolean) {
+  try {
+    localStorage.removeItem(entryKey(entryId));
+    if (usedLegacySlot) localStorage.removeItem(BACKUP_REQUEST_KEY);
+  } catch (error) {
+    // A leftover reminder names no content and cannot reach another novel.
+    console.warn(
+      "Could not forget a removed novel's backup reminder",
+      error instanceof Error ? error.name : "Unknown error",
+    );
+  }
 }
 
 /**

@@ -56,4 +56,13 @@ export {
   type TrashRefusal,
   type TrashedNovel,
 } from "./book-trash";
+export {
+  RemovalRefusedError,
+  TRASH_RETENTION_DAYS,
+  checkRemoval,
+  isRemovable,
+  removableFrom,
+  removalFailure,
+  type RemovalRefusal,
+} from "./permanent-removal";
 export { mountTrashView, type TrashViewPorts } from "./trash-view";

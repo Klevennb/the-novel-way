@@ -31,7 +31,11 @@ export type { WritingState } from "./writing-session";
 export { openWritingBook, savedWritingBookSchema } from "./writing-validation";
 export { mountWritingView } from "./writing-view";
 export type { WritingView } from "./writing-view";
-export { BookInTrashError, WritingConflictError } from "./writing-control";
+export {
+  BookInTrashError,
+  BookMissingError,
+  WritingConflictError,
+} from "./writing-control";
 export type {
   EditingControl,
   WritingObservation,

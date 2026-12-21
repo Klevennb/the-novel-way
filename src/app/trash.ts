@@ -23,6 +23,8 @@ async function withTrash<T>(command: (trash: BrowserBookTrash) => Promise<T>) {
 const refresh = mountTrashView(list, notice, {
   list: () => withTrash((trash) => trash.list()),
   restore: (id) => withTrash((trash) => trash.restore(id)),
+  remove: (id, trashedAt) => withTrash((trash) => trash.remove(id, trashedAt)),
+  now: () => new Date().toISOString(),
   diagnostic: downloadStorageDiagnostic,
 });
 // Trash and restore commands in other tabs, with polling as a fallback.
