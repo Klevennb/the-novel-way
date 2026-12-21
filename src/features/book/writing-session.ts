@@ -1,8 +1,10 @@
 import {
+  withCover,
   chapterText,
   editWritingBook,
   editWritingDocument,
   orderedChapters,
+  reportingDate,
   type SavedWritingBook,
   type WritingBook,
   type WritingPorts,
@@ -21,7 +23,7 @@ import {
 import { changeChapters, type ChapterCommand } from "./chapter-commands";
 import { bookMetadataSchema, writingGoalSchema } from "./onboarding";
 import { manuscriptWords, goalSummary } from "./writing-goal";
-import { reportingDate } from "./writing-book";
+
 import { changeIdeaBoard } from "./idea-board-change";
 import { changeMindMaps } from "./mind-map-change";
 import { recoverChapter } from "./chapter-recovery";
@@ -178,6 +180,10 @@ export class WritingSession {
       throw new Error("This chapter is no longer available.");
     this.selectedChapterId = id;
     this.publish(this.current);
+  }
+  updateCover(assetId: string | null): void {
+    this.requireEditable("changing the cover");
+    this.enqueue(withCover(this.current.book, assetId));
   }
   updateMetadata(title: string, author: string): void {
     if (this.current.access !== "editable" || this.current.conflict) return;

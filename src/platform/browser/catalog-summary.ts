@@ -31,6 +31,9 @@ export async function writeCatalogSummary(
       revision: saved.revision,
       bookId: saved.book.id,
       title: saved.book.title,
+      ...(saved.book.cover && "assetId" in saved.book.cover
+        ? { coverAssetId: saved.book.cover.assetId }
+        : {}),
       author: saved.book.author,
       words: manuscriptWords(saved.book),
       target: saved.book.goal?.target ?? null,

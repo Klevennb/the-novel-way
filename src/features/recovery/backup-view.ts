@@ -5,6 +5,7 @@ import {
   type WritingObservation,
 } from "../book";
 import {
+  coverDetails,
   MAX_BACKUP_BYTES,
   mebibytes,
   snapshotAssetIds,
@@ -117,6 +118,9 @@ export function mountBackupView(
     const pictures = snapshotAssetIds(snapshot).size;
     element<HTMLElement>("#backup-preview").textContent =
       `${snapshot.active.book.title} · ${chapters} chapter${chapters === 1 ? "" : "s"} · ${pictures} picture${pictures === 1 ? "" : "s"} · ${snapshot.recovery.length} retained recovery copies. Formatting, pictures and writing history are included.`;
+    element<HTMLElement>("#backup-preview").append(
+      " " + coverDetails(snapshot).join(" "),
+    );
     dialog.showModal();
   };
   const refreshCandidates = async () => {

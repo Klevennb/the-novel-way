@@ -3,6 +3,7 @@ import {
   backupSnapshotSchema,
   recoveryRecordSchema,
   requireCompleteAssets,
+  hasCover,
   type BackupSnapshot,
 } from "./backup-model";
 import { savedWritingBookSchema } from "../book";
@@ -25,11 +26,13 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
  * package uses the oldest format that can hold it, so older apps can still
  * restore packages without the newer settings. Format 5 adds restore point
  * reasons to recovery records and may hold either settings file.
+ * Format 6 carries cover settings in the active book or retained copies.
  */
 const PICTURE_FORMAT_VERSION = 2;
 const READING_FORMAT_VERSION = 3;
 const PRINT_FORMAT_VERSION = 4;
 const RETENTION_FORMAT_VERSION = 5;
+const COVER_FORMAT_VERSION = 6;
 const manifestFields = {
   format: z.literal("the-novel-way-backup"),
   schemaVersion: z.union([
@@ -45,6 +48,7 @@ const manifestFields = {
     z.literal(10),
     z.literal(11),
     z.literal(12),
+    z.literal(13),
   ]),
   bookId: z.string().min(1),
   files: z.array(
@@ -64,6 +68,7 @@ const manifestSchema = z.union([
       z.literal(READING_FORMAT_VERSION),
       z.literal(PRINT_FORMAT_VERSION),
       z.literal(RETENTION_FORMAT_VERSION),
+      z.literal(COVER_FORMAT_VERSION),
     ]),
     assets: z.array(assetMetadataSchema),
   }),
@@ -97,6 +102,7 @@ function readSettings(
 const hasReasons = (snapshot: Pick<BackupSnapshot, "recovery">) =>
   snapshot.recovery.some((record) => record.reason !== undefined);
 function formatFor(snapshot: BackupSnapshot): number {
+  if (hasCover(snapshot)) return COVER_FORMAT_VERSION;
   if (hasReasons(snapshot)) return RETENTION_FORMAT_VERSION;
   if (snapshot.print) return PRINT_FORMAT_VERSION;
   return snapshot.reading ? READING_FORMAT_VERSION : PICTURE_FORMAT_VERSION;
@@ -206,8 +212,14 @@ export async function decodeBackup(input: Uint8Array): Promise<BackupSnapshot> {
       return record;
     });
   if (
+    (manifest.formatVersion === COVER_FORMAT_VERSION) !==
+    hasCover({ active, recovery })
+  )
+    throw new Error("Backup cover settings do not match the format.");
+  if (
+    manifest.formatVersion !== COVER_FORMAT_VERSION &&
     (manifest.formatVersion === RETENTION_FORMAT_VERSION) !==
-    hasReasons({ recovery })
+      hasReasons({ recovery })
   )
     throw new Error("Backup restore point reasons do not match its format.");
   const assets =

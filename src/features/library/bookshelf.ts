@@ -9,6 +9,7 @@ import {
 export type { ShelfItem } from "./shelf-search";
 
 export interface BookshelfPorts {
+  displayCover(id: string): Promise<{ url: string } | undefined>;
   list(): Promise<ShelfItem[]>;
   diagnostic(): Promise<void>;
 }
@@ -61,6 +62,7 @@ export function mountBookshelf(
   ports: BookshelfPorts,
 ) {
   let items: ShelfItem[] | null = null;
+  const cards = new Map<string, HTMLAnchorElement>();
   let loaded = "";
   let stale = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -104,7 +106,17 @@ export function mountBookshelf(
     const matches = filterShelf(items, search.value);
     const nodes: Node[] = [
       newTile(),
-      ...matches.map((item) => shelfCard(item, tones.get(item.id) ?? "cool")),
+      ...matches.map((item) => {
+        const cached = cards.get(item.id);
+        if (cached) return cached;
+        const card = shelfCard(
+          item,
+          tones.get(item.id) ?? "cool",
+          ports.displayCover,
+        );
+        cards.set(item.id, card);
+        return card;
+      }),
     ];
     if (!matches.length && foldSearchText(search.value)) {
       const none = message(`No novels match “${search.value.trim()}”.`);
@@ -135,6 +147,7 @@ export function mountBookshelf(
       // Polling usually finds nothing new; leave focus and the DOM alone.
       if (items && serial === loaded && !stale) return;
       const refreshed = items !== null;
+      if (serial !== loaded) cards.clear();
       items = next;
       loaded = serial;
       stale = false;

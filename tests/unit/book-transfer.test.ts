@@ -181,14 +181,14 @@ describe("reading a book transfer", () => {
     expect(rejected(bytes({ format: "the-novel-way-backup" }))).toMatch(
       /not a book transfer/,
     );
-    expect(rejected(bytes({ ...valid, formatVersion: 5 }))).toMatch(
+    expect(rejected(bytes({ ...valid, formatVersion: 6 }))).toMatch(
       /newer version/,
     );
-    expect(rejected(bytes({ ...valid, schemaVersion: 13 }))).toMatch(
+    expect(rejected(bytes({ ...valid, schemaVersion: 14 }))).toMatch(
       /newer version/,
     );
     const futureBook = structuredClone(valid);
-    Object.assign(futureBook.active.book, { schemaVersion: 13 });
+    Object.assign(futureBook.active.book, { schemaVersion: 14 });
     expect(rejected(bytes(futureBook))).toMatch(/newer version/);
     expect(rejected(bytes({ ...valid, formatVersion: 0 }))).toMatch(
       /not supported/,

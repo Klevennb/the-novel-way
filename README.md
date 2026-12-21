@@ -12,6 +12,10 @@ the current release runs in the browser.
 
 ## What you can do
 
+In **Book details**, choose **Upload cover** to customize a bookshelf card.
+Full backups include the image. JSON transfers remember the omitted file's
+details so you can choose a replacement.
+
 Use **Import novel** on My Novels to preview a full `.novelway` backup or a
 `.json` book transfer offline. JSON keeps picture locations, descriptions,
 captions and notes. Reattach each file in Pictures or use a full backup to

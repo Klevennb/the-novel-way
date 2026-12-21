@@ -6,6 +6,7 @@ import {
 } from "../book";
 import type { Block, PictureBlock } from "../manuscript";
 import type { AssetMetadata } from "../media";
+import { hasCover } from "./backup-model";
 import type {
   BackupRepository,
   BackupSnapshot,
@@ -16,7 +17,7 @@ import {
   bookTransferSchema,
   TRANSFER_FORMAT,
   TRANSFER_FORMAT_VERSION,
-  TRANSFER_SCHEMA_VERSION,
+  HISTORY_FORMAT_VERSION,
   type BookTransfer,
 } from "./transfer-codec";
 
@@ -57,20 +58,30 @@ function omitPicture(
   assets: ReadonlyMap<string, AssetMetadata>,
 ): PictureBlock {
   if (!("assetId" in block)) return block;
-  const metadata = assets.get(block.assetId);
+  return {
+    ...blockWithoutAsset(block),
+    omitted: omittedSource(block.assetId, assets),
+  };
+}
+
+function omittedSource(id: string, assets: ReadonlyMap<string, AssetMetadata>) {
+  const metadata = assets.get(id);
   if (!metadata)
     throw new Error(
       "A picture file's details are missing from this browser's storage, so a transfer cannot be made. Nothing was changed.",
     );
   const { name, mediaType, size, width, height, sha256 } = metadata;
+  return { name, mediaType, size, width, height, sha256 };
+}
+
+function blockWithoutAsset(block: PictureBlock) {
   return {
     id: block.id,
-    kind: "picture",
+    kind: "picture" as const,
     caption: block.caption,
     alt: block.alt,
     decorative: block.decorative,
     width: block.width,
-    omitted: { name, mediaType, size, width, height, sha256 },
   };
 }
 
@@ -85,12 +96,19 @@ export function createTransfer(
   const assets = new Map(
     (snapshot.assets ?? []).map((asset) => [asset.metadata.id, asset.metadata]),
   );
-  const omit = (saved: SavedWritingBook) =>
-    mapPictures(saved, (block) => omitPicture(block, assets));
+  const omit = (saved: SavedWritingBook) => {
+    const result = mapPictures(saved, (block) => omitPicture(block, assets));
+    const cover = saved.book.cover;
+    if (cover && "assetId" in cover)
+      result.book.cover = { omitted: omittedSource(cover.assetId, assets) };
+    return result;
+  };
   return bookTransferSchema.parse({
     format: TRANSFER_FORMAT,
-    formatVersion: TRANSFER_FORMAT_VERSION,
-    schemaVersion: TRANSFER_SCHEMA_VERSION,
+    formatVersion: hasCover(snapshot)
+      ? TRANSFER_FORMAT_VERSION
+      : HISTORY_FORMAT_VERSION,
+    schemaVersion: snapshot.active.book.schemaVersion,
     documentVersion: 1,
     countVersion: 1,
     exportedAt,
@@ -106,6 +124,7 @@ export function createTransfer(
 }
 
 export interface TransferSummary {
+  omittedCover?: string;
   title: string;
   chapters: number;
   /** Pictures without files in the active book, including its trash. */
@@ -133,6 +152,9 @@ export function summarizeTransfer(transfer: BookTransfer): TransferSummary {
     .filter((item) => item.count > 0);
   return {
     title: book.title,
+    ...(book.cover && "omitted" in book.cover
+      ? { omittedCover: book.cover.omitted.name || "Unnamed image" }
+      : {}),
     chapters: live.length,
     omittedPictures,
     retainedCopies: transfer.recovery.length,
@@ -147,7 +169,12 @@ const plural = (count: number, noun: string, many = `${noun}s`) =>
 
 /** One-line preview shown before any import. */
 export function describeTransfer(summary: TransferSummary): string {
-  return `“${summary.title}” · ${plural(summary.chapters, "chapter")} · ${plural(summary.omittedPictures, "picture")} not included · ${plural(summary.retainedCopies, "retained recovery copy", "retained recovery copies")}. Pictures not included: their places, captions, descriptions and notes are kept so you can reattach each file.`;
+  return (
+    `“${summary.title}” · ${plural(summary.chapters, "chapter")} · ${plural(summary.omittedPictures, "picture")} not included · ${plural(summary.retainedCopies, "retained recovery copy", "retained recovery copies")}. Pictures not included: their places, captions, descriptions and notes are kept so you can reattach each file.` +
+    (summary.omittedCover
+      ? " Cover image omitted: " + summary.omittedCover + "."
+      : "")
+  );
 }
 
 /** What the author still has to reattach after an import. */
@@ -156,6 +183,12 @@ export function describeOmissions(summary: TransferSummary): string[] {
     (item) =>
       `${item.title}: ${plural(item.count, "picture")} to reattach from the Pictures panel`,
   );
+  if (summary.omittedCover)
+    lines.unshift(
+      "Cover image omitted: " +
+        summary.omittedCover +
+        ". Choose a file in Book details.",
+    );
   if (summary.trashedOmitted)
     lines.push(
       `Trash: ${plural(summary.trashedOmitted, "picture")} without files`,
@@ -166,6 +199,7 @@ export function describeOmissions(summary: TransferSummary): string[] {
 /** Serialization that ignores which file, if any, a picture points to. */
 const withoutPictureSources = (saved: SavedWritingBook) =>
   JSON.stringify(saved, function (this: Record<string, unknown>, key, value) {
+    if (key === "cover" && this.schemaVersion === 13) return {};
     return this.kind === "picture" && (key === "assetId" || key === "omitted")
       ? undefined
       : value;

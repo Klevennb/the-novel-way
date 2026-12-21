@@ -34,6 +34,7 @@ export type StartingBookInput = z.infer<typeof startingBookSchema>;
  */
 export function isNewWritingBook(book: WritingBook): boolean {
   return (
+    !book.cover &&
     !book.activity.length &&
     !book.trash.length &&
     !book.ideaBoard.cards.length &&

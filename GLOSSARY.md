@@ -101,6 +101,9 @@ The optional title page and generated table of contents preceding the first chap
 A writing structure chosen during onboarding to begin the book: a blank beginning, a light chapter outline, or a guided three-act outline.
 _Avoid_: Theme (which refers to visual appearance)
 
+**Book cover**:
+An optional bookshelf image saved in book settings, separate from the manuscript and its pictures.
+
 **Picture**:
 A reader-facing image placed between manuscript paragraphs, with an optional caption and an accessibility description.
 _Avoid_: Plate (which implies a specific publishing treatment)

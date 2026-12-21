@@ -1,6 +1,7 @@
 import { allChapters, orderedChapters } from "../book";
 import {
   decodeBackup,
+  coverDetails,
   decodeTransfer,
   MAX_TRANSFER_BYTES,
   describeOmissions,
@@ -84,7 +85,10 @@ async function readNovel(
   const snapshot = await decodeBackup(new Uint8Array(await file.arrayBuffer()));
   return {
     snapshot,
-    details: [`Full backup · Picture files: ${snapshot.assets?.length ?? 0}`],
+    details: [
+      `Full backup · Picture files: ${snapshot.assets?.length ?? 0}`,
+      ...coverDetails(snapshot),
+    ],
   };
 }
 

@@ -1,6 +1,7 @@
 export { encodeBackup, decodeBackup } from "./backup-codec";
 export {
   backupSnapshotSchema,
+  coverDetails,
   recoveryRecordSchema,
   RESTORE_POINT_REASONS,
   ExistingBookError,
