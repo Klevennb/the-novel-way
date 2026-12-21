@@ -16,6 +16,9 @@ In **Book details**, choose **Upload cover** to customize a bookshelf card.
 Full backups include the image. JSON transfers remember the omitted file's
 details so you can choose a replacement.
 
+Use a card's **⋯** menu to **Move to Trash**. Open **Trash** on My Novels to
+restore a novel with all its writing, history, settings and cover.
+
 Use **Import novel** on My Novels to preview a full `.novelway` backup or a
 `.json` book transfer offline. JSON keeps picture locations, descriptions,
 captions and notes. Reattach each file in Pictures or use a full backup to

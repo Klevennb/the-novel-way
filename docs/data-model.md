@@ -1,5 +1,15 @@
 # The Novel Way data model and recovery
 
+Bookshelf ticket 10 raises the library entry contract to version 2 with a
+required `trashedAt` (ISO UTC or `null`). Version 1 rows remain valid and
+mean "not trashed"; they are not rewritten to upgrade them. Moving to Trash
+and restoring write only the entry payload and advance the entry's control
+generation with no owner. Datasets, history, stages, reading and print rows,
+`summary`, `lastOpenedAt`, `lastEditedChapterId` and assets are unchanged.
+`STORAGE_VERSIONS.library` is 2, so earlier builds and offline workers fail
+closed. The database version is unchanged. See
+[ADR 0035](adr/0035-book-trash.md).
+
 Book schema 13 adds a required `cover` setting with either `{assetId}` or
 `{omitted}` containing the original file metadata. Books without covers
 continue to use schema 12. The derived summary may include `coverAssetId`.

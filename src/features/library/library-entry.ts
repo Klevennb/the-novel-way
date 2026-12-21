@@ -6,7 +6,7 @@ import type { CatalogSummary } from "./catalog-summary";
  * identity, separate from the portable book identity carried in backups, so
  * two copies of the same portable book can later coexist as separate entries.
  */
-export const LIBRARY_ENTRY_VERSION = 1;
+export const LIBRARY_ENTRY_VERSION = 2;
 export const RECORD_ASSOCIATION_VERSION = 1;
 
 /**
@@ -24,8 +24,7 @@ export const LIBRARY_ENTRY_ORIGINS = [
 
 const identity = z.string().min(1);
 
-export const libraryEntrySchema = z.strictObject({
-  version: z.literal(LIBRARY_ENTRY_VERSION),
+const entryFields = {
   /** Stable local identity; never reused and independent of ordering. */
   id: identity,
   /** Key of this entry's head and editing-control rows. */
@@ -37,8 +36,28 @@ export const libraryEntrySchema = z.strictObject({
   bookId: identity.nullable(),
   registeredAt: z.iso.datetime(),
   origin: z.enum(LIBRARY_ENTRY_ORIGINS),
-});
+};
+
+/**
+ * Version 1 rows predate book Trash and are read as never trashed. They are
+ * not rewritten merely to upgrade them. Version 2 records when the entry was
+ * moved to Trash, so a build that cannot honor Trash reads it as unreadable
+ * instead of opening it for writing.
+ */
+export const libraryEntrySchema = z.discriminatedUnion("version", [
+  z.strictObject({ version: z.literal(1), ...entryFields }),
+  z.strictObject({
+    version: z.literal(LIBRARY_ENTRY_VERSION),
+    ...entryFields,
+    trashedAt: z.iso.datetime().nullable(),
+  }),
+]);
 export type LibraryEntry = z.infer<typeof libraryEntrySchema>;
+
+/** When the entry was moved to Trash, or null while it is on the bookshelf. */
+export function trashedAt(entry: LibraryEntry): string | null {
+  return entry.version === LIBRARY_ENTRY_VERSION ? entry.trashedAt : null;
+}
 
 export const LEGACY_REASONS = [
   /** The record holds a different portable book from the entry's. */

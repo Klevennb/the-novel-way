@@ -28,13 +28,13 @@ export class BrowserNovelImport implements ImportPorts {
   async matches(bookId: string) {
     const library = new BrowserBookLibrary(this.name);
     try {
-      const items = await library.shelf();
+      const { shelf, trash } = await library.catalog();
       const ids = new Set(
         (await library.entries()).entries
           .filter((entry) => entry.bookId === bookId)
           .map((entry) => entry.id),
       );
-      return matchingNovels(items, bookId, ids);
+      return matchingNovels(shelf, bookId, ids, trash);
     } finally {
       library.close();
     }
@@ -89,6 +89,7 @@ async function stageEntry(
     bookId,
     origin: "restored",
     registeredAt: new Date().toISOString(),
+    trashedAt: null,
   };
   const owner = { kind: "entry", entryId: id } as const;
   await db.addAssets(snapshot.assets ?? []);

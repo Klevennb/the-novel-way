@@ -13,6 +13,7 @@ export {
   recordAssociationSchema,
   recordOwnerSchema,
   slotEntry,
+  trashedAt,
 } from "./library-entry";
 export type {
   AssociatedStore,
@@ -44,3 +45,15 @@ export {
   type ImportPorts,
 } from "./novel-import";
 export { mountNovelImport } from "./import-view";
+export {
+  TrashRefusedError,
+  moveEntryToTrash,
+  restoreEntryFromTrash,
+  trashFailure,
+  trashOrder,
+  trashedTitle,
+  type TrashChange,
+  type TrashRefusal,
+  type TrashedNovel,
+} from "./book-trash";
+export { mountTrashView, type TrashViewPorts } from "./trash-view";

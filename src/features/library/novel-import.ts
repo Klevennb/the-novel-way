@@ -10,10 +10,13 @@ import {
   type BackupSnapshot,
 } from "../recovery";
 import { shelfTitle, type ShelfItem } from "./shelf-search";
+import { trashedTitle, type TrashedNovel } from "./book-trash";
+import type { CatalogSummary } from "./catalog-summary";
 
 export interface ImportMatch {
   id: string;
-  availability: "available" | "unavailable";
+  /** A trashed match must be restored from Trash before it can be opened. */
+  availability: "available" | "unavailable" | "trashed";
   title: string;
 }
 
@@ -21,18 +24,28 @@ export function matchingNovels(
   items: ShelfItem[],
   bookId: string,
   matchingIds: Set<string>,
+  trashed: readonly TrashedNovel[] = [],
 ): ImportMatch[] {
-  return items
-    .filter(
-      (item) =>
-        item.summary?.bookId === bookId ||
-        (!item.summary && matchingIds.has(item.id)),
-    )
-    .map((item) => ({
-      id: item.id,
-      availability: item.summary ? "available" : "unavailable",
-      title: item.summary ? shelfTitle(item.summary) : "Unavailable novel",
-    }));
+  const matches = (id: string, summary: CatalogSummary | null) =>
+    summary?.bookId === bookId || (!summary && matchingIds.has(id));
+  return [
+    ...items
+      .filter((item) => matches(item.id, item.summary))
+      .map((item) => ({
+        id: item.id,
+        availability: item.summary
+          ? ("available" as const)
+          : ("unavailable" as const),
+        title: item.summary ? shelfTitle(item.summary) : "Unavailable novel",
+      })),
+    ...trashed
+      .filter((novel) => matches(novel.id, novel.summary))
+      .map((novel) => ({
+        id: novel.id,
+        availability: "trashed" as const,
+        title: trashedTitle(novel),
+      })),
+  ];
 }
 
 export function importedTitle(title: string, titles: Set<string>) {

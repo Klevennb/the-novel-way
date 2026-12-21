@@ -112,6 +112,7 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
       bookId,
       registeredAt: new Date().toISOString(),
       origin: "created",
+      trashedAt: null,
     } as const;
     await this.db.library.add({ id, payload: entry });
     await associate(this.db.libraryTables, "books", id, {

@@ -6,5 +6,5 @@ export const STORAGE_VERSIONS = {
   wordCount: 1,
   backup: 6,
   transfer: 5,
-  library: 1,
+  library: 2,
 } as const;

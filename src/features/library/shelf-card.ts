@@ -21,7 +21,8 @@ function editedText(editedAt: string | null): string {
 }
 
 /**
- * A card linking to its writing workspace. `tone` comes from the card's
+ * A card linking to its writing workspace, with a separate actions menu so
+ * the link keeps an accessible name of its own. `tone` comes from the card's
  * place in the whole shelf, so filtering never changes a cover's colour.
  */
 export function shelfCard(
@@ -29,13 +30,18 @@ export function shelfCard(
   tone: "cool" | "warm",
   displayCover: (id: string) => Promise<{ url: string } | undefined>,
 ) {
+  const card = document.createElement("div");
+  card.className = "card";
   const link = document.createElement("a");
   link.href = "/writing.html?entry=" + encodeURIComponent(item.id);
+  card.append(link);
   const { summary } = item;
   if (!summary) {
+    // Unreadable entries stay on the shelf for recovery; Trash needs a
+    // readable entry, so they offer no actions menu.
     link.className = "unavailable";
     link.textContent = "Novel unavailable · Open recovery";
-    return link;
+    return card;
   }
   link.dataset.tone = tone;
   const title = document.createElement("strong");
@@ -45,9 +51,35 @@ export function shelfCard(
   const date = document.createElement("small");
   date.textContent = editedText(summary.editedAt);
   link.append(title, count, date);
+  card.append(cardMenu(item.id, shelfTitle(summary)));
   if (summary.coverAssetId)
     void showCover(title, summary.coverAssetId, displayCover);
-  return link;
+  return card;
+}
+
+function cardMenu(entryId: string, title: string) {
+  const menu = document.createElement("div");
+  menu.className = "card-menu";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.dataset.action = "menu";
+  toggle.dataset.entry = entryId;
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-label", "Actions for " + title);
+  toggle.innerHTML = '<span aria-hidden="true">⋯</span>';
+  const actions = document.createElement("div");
+  actions.id = "actions-" + entryId;
+  actions.hidden = true;
+  toggle.setAttribute("aria-controls", actions.id);
+  const trash = document.createElement("button");
+  trash.type = "button";
+  trash.dataset.action = "trash";
+  trash.dataset.entry = entryId;
+  trash.dataset.title = title;
+  trash.textContent = "Move to Trash";
+  actions.append(trash);
+  menu.append(toggle, actions);
+  return menu;
 }
 
 async function showCover(

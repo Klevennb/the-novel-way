@@ -88,6 +88,14 @@ function renderPreview(
       link.setAttribute("aria-label", "Open existing novel — " + match.title);
       p.append(link);
     }
+    if (match.availability === "trashed") {
+      // Opening a trashed novel requires an explicit restoration first.
+      const link = document.createElement("a");
+      link.href = "/trash.html";
+      link.textContent = "Restore it from Trash";
+      link.setAttribute("aria-label", "Restore from Trash — " + match.title);
+      p.append("is in Trash. ", link);
+    }
     preview.append(p);
   }
   const add = document.createElement("button");

@@ -1,5 +1,12 @@
 # The Novel Way architecture
 
+Bookshelf ticket 10 adds book Trash. `BookContext` refuses trashed entries
+with `BookInTrashError` unless a Trash command or catalog rebuild opts in, so
+every authoring, reading and recovery adapter is fenced by one check.
+`BrowserBookTrash` changes only the entry payload and its editing control, in
+one transaction. The library feature holds the pure rules, the card menu and
+the `/trash.html` view. See [ADR 0035](docs/adr/0035-book-trash.md).
+
 Book settings hold the optional cover reference. The existing writing session
 queues changes and the catalog caches the asset ID on commit. The bookshelf
 uses the picture display port and keeps cards while filtering. See

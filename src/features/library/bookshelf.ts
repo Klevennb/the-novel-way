@@ -1,4 +1,5 @@
 import { shelfCard } from "./shelf-card";
+import { mountShelfTrash, type ShelfTrashPorts } from "./shelf-trash";
 import {
   filterShelf,
   foldSearchText,
@@ -8,7 +9,7 @@ import {
 
 export type { ShelfItem } from "./shelf-search";
 
-export interface BookshelfPorts {
+export interface BookshelfPorts extends ShelfTrashPorts {
   displayCover(id: string): Promise<{ url: string } | undefined>;
   list(): Promise<ShelfItem[]>;
   diagnostic(): Promise<void>;
@@ -18,6 +19,8 @@ export interface BookshelfElements {
   search: HTMLInputElement;
   /** A polite status region outside the grid, so cards are not re-read. */
   status: HTMLElement;
+  /** Visible results of card actions, outside the re-rendered grid. */
+  notice: HTMLElement;
 }
 
 /** Let typing settle before announcing, so each keystroke is not read out. */
@@ -58,11 +61,11 @@ function logFailure(context: string, error: unknown) {
 }
 
 export function mountBookshelf(
-  { shelf, search, status }: BookshelfElements,
+  { shelf, search, status, notice }: BookshelfElements,
   ports: BookshelfPorts,
 ) {
   let items: ShelfItem[] | null = null;
-  const cards = new Map<string, HTMLAnchorElement>();
+  const cards = new Map<string, HTMLElement>();
   let loaded = "";
   let stale = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -82,14 +85,18 @@ export function mountBookshelf(
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || !shelf.contains(active))
       return null;
-    return active.getAttribute("href") ?? active.dataset.action ?? null;
+    return (
+      active.getAttribute("href") ??
+      [active.dataset.action, active.dataset.entry].join(":")
+    );
   }
   function restoreFocus(key: string | null) {
     if (key === null) return;
     const controls = [...shelf.querySelectorAll<HTMLElement>("a, button")];
     const same = controls.find(
       (control) =>
-        control.getAttribute("href") === key || control.dataset.action === key,
+        control.getAttribute("href") === key ||
+        [control.dataset.action, control.dataset.entry].join(":") === key,
     );
     // A card removed by another tab leaves focus in the grid, not the page.
     (same ?? controls[0])?.focus();
@@ -210,6 +217,7 @@ export function mountBookshelf(
     announce();
     search.focus();
   });
+  mountShelfTrash(shelf, notice, ports, refresh);
   void refresh();
   return refresh;
 }

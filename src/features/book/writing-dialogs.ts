@@ -125,6 +125,12 @@ export function mountWritingDialogs(
         if (request !== navigationRequest || !trigger.isConnected) return;
       }
       if (!actions.hasUnsafeWork()) {
+        // Leaving for the bookshelf hands editing control back, so the
+        // novel can be moved to Trash there. Unload release is best effort.
+        if (pathname === "/") {
+          await workspace.release();
+          if (request !== navigationRequest || !trigger.isConnected) return;
+        }
         actions.navigate(href);
         return;
       }

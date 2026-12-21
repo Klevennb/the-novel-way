@@ -43,6 +43,22 @@ ignores letter case and extra spaces but not accents, and never searches
 manuscript text. **Start New Novel** stays first. If nothing matches, choose
 **Clear search** to see every novel again. Edits made in other tabs update the
 shelf without reloading.
+
+### Move a novel to Trash
+
+Return to **Bookshelf** first, so the novel saves and is no longer open for
+writing. Choose the **⋯** actions button on its card, then **Move to Trash**.
+The card leaves the shelf and search, and **Undo** brings it back. Open
+**Trash** beside **Import novel** to see trashed novels and **Restore** one.
+Trash keeps everything: chapters, notes, pictures, brainstorming, goals,
+settings, reading place, history and cover. Nothing is deleted
+automatically.
+
+If another tab is still writing in the novel, nothing is moved. Use
+**Bookshelf** in that tab and try again. Links to a trashed novel show
+**This novel is in Trash** instead of opening another book. Importing a file
+whose novel is in Trash asks you to restore it first, or adds a separate copy.
+
 Choose a starting template:
 
 | Template                 | Starting structure                |

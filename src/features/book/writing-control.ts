@@ -32,3 +32,16 @@ export class WritingConflictError extends Error {
     this.name = "WritingConflictError";
   }
 }
+
+/**
+ * The selected book is in Trash. Repositories refuse every authoring,
+ * reading and recovery command for it rather than opening another book.
+ */
+export class BookInTrashError extends Error {
+  constructor() {
+    super(
+      "This novel is in Trash. Restore it from Trash to continue. Its writing and any unsaved draft are preserved.",
+    );
+    this.name = "BookInTrashError";
+  }
+}

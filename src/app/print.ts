@@ -20,7 +20,7 @@ const root = document.querySelector<HTMLElement>("#print");
 if (!root) throw new Error("Mount is missing: #print");
 // Printing only loads the book: it never claims editing control or saves it,
 // and PDFs are made in a worker, away from this page and the writing tab.
-const books = openBookPage();
+const books = openBookPage(root);
 const service = new PrintService(
   generatePdf,
   {

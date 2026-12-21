@@ -4,6 +4,13 @@ For authors and maintainers of the first browser release (Chrome and Firefox).
 Each step keeps existing writing. None of them clears browser data. Work
 through a section from the top and stop when the book is safe.
 
+## A novel is missing from My Novels
+
+Open **Trash** beside **Import novel**. If the novel is listed, choose
+**Restore**. Restoring returns the same novel with everything it held. Do not
+import a backup over it first. An import adds a separate copy and leaves the
+trashed novel unchanged.
+
 ## Before anything risky
 
 If you use a custom cover, keep a full backup. Check that the import preview
