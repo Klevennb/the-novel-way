@@ -14,6 +14,9 @@ export {
   orderedChapters,
   allChapters,
   bookAssetIds,
+  bookCitations,
+  withCitations,
+  withCover,
   picturesDescribed,
 } from "./writing-book";
 export type {

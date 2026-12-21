@@ -22,6 +22,15 @@ generation with no owner. Datasets, history, stages, reading and print rows,
 closed. The database version is unchanged. See
 [ADR 0035](adr/0035-book-trash.md).
 
+Book schema 14 adds a non-empty `citations` array of `{ id, kind, title,
+creators, publication, published, url, details }` with an optional cover.
+`kind` is `website`, `book`, `article` or `other`; text is trimmed and
+bounded; `url` is empty or an `http`/`https` address. IDs are unique.
+Books without citations keep schema 12 or 13, so no stored book is
+rewritten and removing the last citation returns to the older schema.
+`STORAGE_VERSIONS.book` is 14. Backup and transfer formats are unchanged;
+their manifests accept schema 14. See [ADR 0037](adr/0037-book-citations.md).
+
 Book schema 13 adds a required `cover` setting with either `{assetId}` or
 `{omitted}` containing the original file metadata. Books without covers
 continue to use schema 12. The derived summary may include `coverAssetId`.

@@ -15,6 +15,12 @@ every authoring, reading and recovery adapter is fenced by one check.
 one transaction. The library feature holds the pure rules, the card menu and
 the `/trash.html` view. See [ADR 0035](docs/adr/0035-book-trash.md).
 
+Citation ticket 01 adds the citations feature: a pure source model,
+validation and commands, plus the Citations and references view. The book
+feature attaches the collection to the snapshot and mounts the view inside
+the writing workspace, sharing its session, editing control and autosave.
+See [ADR 0037](docs/adr/0037-book-citations.md).
+
 Book settings hold the optional cover reference. The existing writing session
 queues changes and the catalog caches the asset ID on commit. The bookshelf
 uses the picture display port and keeps cards while filtering. See

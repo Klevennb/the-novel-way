@@ -31,6 +31,7 @@ import {
   mindMapIssues,
   mindMapsSchema,
 } from "../brainstorming/content";
+import { citationIssues, citationSchema } from "../citations/content";
 
 import {
   writingPreferencesSchema,
@@ -190,6 +191,12 @@ const coveredBookSchema = recoveryBookSchema.extend({
     z.strictObject({ omitted: omittedPictureSourceSchema }),
   ]),
 });
+/** Schema 14 adds at least one citation; the cover becomes optional. */
+const citedBookSchema = recoveryBookSchema.extend({
+  schemaVersion: z.literal(14),
+  cover: coveredBookSchema.shape.cover.optional(),
+  citations: z.array(citationSchema).min(1),
+});
 interface ChapterDocuments {
   chapter: { document: ManuscriptDocument } | null;
   remainingChapters?: { document: ManuscriptDocument }[];
@@ -224,6 +231,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       mindMapBookSchema,
       recoveryBookSchema,
       coveredBookSchema,
+      citedBookSchema,
     ]),
   })
   .refine(
@@ -233,7 +241,9 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 12 || book.schemaVersion === 13
+      book.schemaVersion === 12 ||
+      book.schemaVersion === 13 ||
+      book.schemaVersion === 14
         ? book
         : {
             ...book,
@@ -269,6 +279,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       issue("A note belongs to an unavailable chapter.");
     ideaBoardIssues(book.ideaBoard, chapterIds).forEach(issue);
     mindMapIssues(book.mindMaps, chapterIds).forEach(issue);
+    citationIssues("citations" in book ? book.citations : []).forEach(issue);
     const cardIds = new Set(allCards(book.ideaBoard).map((card) => card.id));
     if (
       allMaps(book.mindMaps)

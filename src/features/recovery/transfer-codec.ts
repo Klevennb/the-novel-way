@@ -28,10 +28,19 @@ const SUPPORTED_FORMAT_VERSIONS = [
 /**
  * Schema 10 combines goal baselines and the idea board; schema 11 adds named
  * mind maps; schema 12 adds chapter recovery and permanent trash removal.
- * Schema 13 adds covers. Schemas 8–12 still import.
+ * Schema 13 adds covers and schema 14 adds citations. Schemas 8–13 still
+ * import.
  */
-export const TRANSFER_SCHEMA_VERSION = 13;
-const SUPPORTED_SCHEMA_VERSIONS = [8, 9, 10, 11, 12, TRANSFER_SCHEMA_VERSION];
+export const TRANSFER_SCHEMA_VERSION = 14;
+const SUPPORTED_SCHEMA_VERSIONS = [
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  TRANSFER_SCHEMA_VERSION,
+];
 /**
  * Transfers are text only but repeat the book in every retained recovery
  * copy. This bound keeps parsing memory predictable in both browsers.
@@ -68,6 +77,7 @@ export const bookTransferSchema = z
       z.literal(11),
       z.literal(TRANSFER_SCHEMA_VERSION),
       z.literal(12),
+      z.literal(13),
     ]),
     documentVersion: z.literal(1),
     countVersion: z.literal(1),

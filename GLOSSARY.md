@@ -112,6 +112,9 @@ _Avoid_: Theme (which refers to visual appearance)
 **Book cover**:
 An optional bookshelf image saved in book settings, separate from the manuscript and its pictures.
 
+**Citation**:
+A source record kept with one book on its Citations and references page, such as a website, book or article, with a stable identity. Citations never change the manuscript or its word count.
+
 **Picture**:
 A reader-facing image placed between manuscript paragraphs, with an optional caption and an accessibility description.
 _Avoid_: Plate (which implies a specific publishing treatment)

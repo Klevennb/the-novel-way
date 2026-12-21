@@ -6,8 +6,8 @@ and technical debt.
 ## Planned Features
 
 - [ ] **Citation & Footnote System**
-  - [ ] Create a dedicated citations and references page.
-  - [ ] Support adding, editing, and deleting citations.
+  - [x] Create a dedicated citations and references page.
+  - [x] Support adding, editing, and deleting citations.
   - [ ] Support external URLs, books, articles, and other sources.
   - [ ] Allow citations to be referenced from within chapters.
   - [ ] Add inline footnote markers (*, †, ‡, §) and

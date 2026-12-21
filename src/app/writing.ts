@@ -47,6 +47,7 @@ import type { WritingView } from "../features/book";
 import "./writing.css";
 import "./idea-board.css";
 import "./mind-maps.css";
+import "./citations.css";
 import { mountOffline } from "./offline";
 import {
   loadOnboardingDraft,

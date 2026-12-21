@@ -26,6 +26,8 @@ import { manuscriptWords, goalSummary } from "./writing-goal";
 
 import { changeIdeaBoard } from "./idea-board-change";
 import { changeMindMaps } from "./mind-map-change";
+import { changeCitations, type BookCitationChange } from "./citation-change";
+import type { CitationCommand } from "../citations/content";
 import { recoverChapter } from "./chapter-recovery";
 import { expiredTrash, purgeTrash } from "./trash-retention";
 import type { IdeaBoardCommand, MindMapAction } from "../brainstorming/content";
@@ -142,6 +144,21 @@ export class WritingSession {
     const result = changeMindMaps(this.current.book, command, this.ports);
     if (result.changed) this.enqueue(result.book);
     return { createdId: result.createdId };
+  }
+  /**
+   * Queue one citation command. Refused commands throw and leave the book
+   * unchanged; no-op edits queue nothing. Citations never add activity.
+   */
+  changeCitations(
+    command: CitationCommand,
+  ): Pick<BookCitationChange, "createdId" | "removed"> {
+    if (this.current.access !== "editable" || this.current.conflict)
+      throw new Error(
+        "Take editing control before changing citations. Your entered details are retained.",
+      );
+    const result = changeCitations(this.current.book, command, this.ports);
+    if (result.changed) this.enqueue(result.book);
+    return { createdId: result.createdId, removed: result.removed };
   }
   /**
    * Queue one chapter's recovery from a restore point's book. The caller

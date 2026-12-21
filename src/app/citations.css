@@ -1,0 +1,92 @@
+/* Citations and references page. Author-facing; reader and print styles are separate. */
+#citations .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#citations-heading {
+  margin-top: 0;
+}
+.citations-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space);
+  align-items: start;
+}
+.citations-columns section + section {
+  margin-top: 0;
+}
+.citation-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.citation-item {
+  padding: var(--space) 0;
+  border-top: 1px solid var(--hairline);
+}
+.citation-item h4 {
+  margin: 0 0 0.25rem;
+}
+.citation-kind,
+.citation-hint {
+  color: var(--muted);
+  font: 0.9rem var(--control-font);
+}
+.citation-hint {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.citation-item dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem var(--space);
+  margin: 0.5rem 0;
+}
+.citation-item dt {
+  color: var(--muted);
+  font: 0.9rem var(--control-font);
+}
+.citation-item dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+/* Long titles, details and web addresses wrap instead of widening the page. */
+.citation-item,
+.citation-url {
+  overflow-wrap: anywhere;
+}
+#citations input,
+#citations select {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: inherit;
+  border: 1px solid var(--border);
+}
+#citations textarea {
+  min-height: 8rem;
+  font-size: 1rem;
+}
+#citations [aria-invalid="true"] {
+  border-color: var(--error);
+}
+#open-citations,
+#citations button {
+  min-height: var(--touch-target);
+}
+#open-citations[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+}
+@media (max-width: 48rem) {
+  .citations-columns,
+  .citation-item dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
