@@ -78,6 +78,24 @@ export const backupSnapshotSchema = z
   });
 export type BackupSnapshot = z.infer<typeof backupSnapshotSchema>;
 export type RecoveryRecord = z.infer<typeof recoveryRecordSchema>;
+export function coverDetails(snapshot: BackupSnapshot): string[] {
+  const cover = snapshot.active.book.cover;
+  if (!cover) return [];
+  return [
+    "assetId" in cover
+      ? "Custom cover included."
+      : "Cover image omitted: " + cover.omitted.name + ".",
+  ];
+}
+
+export function hasCover(
+  snapshot: Pick<BackupSnapshot, "active" | "recovery">,
+) {
+  return (
+    !!snapshot.active.book.cover ||
+    snapshot.recovery.some((record) => !!record.saved.book.cover)
+  );
+}
 
 /** Pictures referenced by the active book and every retained copy. */
 export function snapshotAssetIds(

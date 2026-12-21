@@ -24,7 +24,11 @@ function editedText(editedAt: string | null): string {
  * A card linking to its writing workspace. `tone` comes from the card's
  * place in the whole shelf, so filtering never changes a cover's colour.
  */
-export function shelfCard(item: ShelfItem, tone: "cool" | "warm") {
+export function shelfCard(
+  item: ShelfItem,
+  tone: "cool" | "warm",
+  displayCover: (id: string) => Promise<{ url: string } | undefined>,
+) {
   const link = document.createElement("a");
   link.href = "/writing.html?entry=" + encodeURIComponent(item.id);
   const { summary } = item;
@@ -41,5 +45,31 @@ export function shelfCard(item: ShelfItem, tone: "cool" | "warm") {
   const date = document.createElement("small");
   date.textContent = editedText(summary.editedAt);
   link.append(title, count, date);
+  if (summary.coverAssetId)
+    void showCover(title, summary.coverAssetId, displayCover);
   return link;
+}
+
+async function showCover(
+  title: HTMLElement,
+  id: string,
+  displayCover: (id: string) => Promise<{ url: string } | undefined>,
+) {
+  try {
+    const source = await displayCover(id);
+    if (!source) return;
+    const image = new Image();
+    image.alt = "";
+    image.src = source.url;
+    await image.decode();
+    const text = document.createElement("span");
+    text.textContent = title.textContent;
+    title.replaceChildren(image, text);
+    title.className = "custom-cover";
+  } catch (error) {
+    console.warn(
+      "Using title cover",
+      error instanceof Error ? error.name : "Image unavailable",
+    );
+  }
 }

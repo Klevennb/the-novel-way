@@ -120,8 +120,10 @@ export function mountTransferView(
         throw new Error("Create or restore a book before exporting it.");
       const transfer = createTransfer(snapshot, ports.now());
       ports.download(encodeTransfer(transfer));
-      const { omittedPictures } = summarizeTransfer(transfer);
-      message.textContent = `JSON transfer download requested. ${omittedPictures} picture file${omittedPictures === 1 ? " is" : "s are"} not included; keep a full backup for them.`;
+      const { omittedPictures, omittedCover } = summarizeTransfer(transfer);
+      message.textContent =
+        `JSON transfer download requested. ${omittedPictures} picture file${omittedPictures === 1 ? " is" : "s are"} not included; keep a full backup for them.` +
+        (omittedCover ? " Cover image omitted: " + omittedCover + "." : "");
     });
   });
   input.addEventListener("change", () => {

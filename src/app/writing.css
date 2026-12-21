@@ -313,3 +313,13 @@ summary {
 .setup > aside:not(#offline) {
   display: none;
 }
+[data-cover] {
+  margin-block: var(--space);
+}
+[data-cover] input {
+  max-width: 100%;
+}
+[data-cover] img {
+  border-radius: var(--radius);
+  max-width: 100%;
+}

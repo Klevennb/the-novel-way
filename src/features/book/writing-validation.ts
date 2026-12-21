@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { assetIdSchema } from "../media";
 import {
   documentSchema,
   countWords,
   isOmittedPicture,
+  omittedPictureSourceSchema,
   type ManuscriptDocument,
 } from "../manuscript/content";
 import {
@@ -181,6 +183,13 @@ const recoveryBookSchema = mindMapBookSchema.extend({
     }),
   ),
 });
+const coveredBookSchema = recoveryBookSchema.extend({
+  schemaVersion: z.literal(13),
+  cover: z.union([
+    z.strictObject({ assetId: assetIdSchema }),
+    z.strictObject({ omitted: omittedPictureSourceSchema }),
+  ]),
+});
 interface ChapterDocuments {
   chapter: { document: ManuscriptDocument } | null;
   remainingChapters?: { document: ManuscriptDocument }[];
@@ -214,6 +223,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       currentBookSchema,
       mindMapBookSchema,
       recoveryBookSchema,
+      coveredBookSchema,
     ]),
   })
   .refine(
@@ -223,7 +233,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
   .transform(({ revision, book }) => ({
     revision,
     book:
-      book.schemaVersion === 12
+      book.schemaVersion === 12 || book.schemaVersion === 13
         ? book
         : {
             ...book,

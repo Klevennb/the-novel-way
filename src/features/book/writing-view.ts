@@ -166,6 +166,7 @@ export function mountWritingView(
     draftChanged: () => refresh(),
   });
   const details = mountBookDetailsView(element("#book-details"), session, {
+    pictures,
     scheduleSave,
     canSwitch: () =>
       rawDraft === undefined &&
@@ -467,6 +468,7 @@ export function mountWritingView(
       clearTimeout(timer);
       unsubscribe();
       board.dispose();
+      details.dispose();
       maps.dispose();
       richEditor?.dispose();
     },

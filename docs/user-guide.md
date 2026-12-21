@@ -63,6 +63,18 @@ a template book.
 
 To add a book later, follow [Start another book](#start-another-book).
 
+### Customize a bookshelf cover
+
+Open the novel and expand **Book details**. Choose **Upload cover** or
+**Change cover** and select a JPEG, PNG or WebP file up to 20 MiB, 16,384
+pixels per side and 40 megapixels. Wait for **Saved**. **Remove cover**
+returns to the title card. These changes leave the manuscript, word count,
+reader and PDF untouched.
+
+A full backup includes available cover files. After a JSON transfer,
+Book details shows the omitted file name. Use **Change cover** to choose
+the image again. The shelf shows the title until an image is available.
+
 ## Organize chapters
 
 Open **Organize chapters** to create or rename chapters. Drag chapters to

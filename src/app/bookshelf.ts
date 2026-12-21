@@ -1,6 +1,7 @@
 import { mountBookshelf, mountNovelImport } from "../features/library";
 import { BrowserNovelImport } from "../platform/browser/novel-import";
 import { BrowserBookLibrary } from "../platform/browser/book-library";
+import { BrowserPictureLibrary } from "../platform/browser/picture-library";
 import { downloadStorageDiagnostic } from "../platform/browser/storage-diagnostic";
 import { WRITING_DATABASE_NAME } from "../platform/browser/writing-database";
 import { watchWritingChanges } from "../platform/browser/writing-signals";
@@ -13,6 +14,10 @@ const status = document.querySelector<HTMLElement>("#shelf-status");
 if (!shelf || !search || !status) throw new Error("Missing bookshelf");
 const offline = document.querySelector<HTMLElement>("#offline");
 if (offline && import.meta.env.PROD) mountOffline(offline);
+const covers = new BrowserPictureLibrary();
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) covers.dispose();
+});
 const refresh = mountBookshelf(
   { shelf, search, status },
   {
@@ -25,6 +30,7 @@ const refresh = mountBookshelf(
       }
     },
     diagnostic: downloadStorageDiagnostic,
+    displayCover: (id) => covers.display(id),
   },
 );
 const trigger = document.querySelector<HTMLButtonElement>("#import-novel");

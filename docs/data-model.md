@@ -1,5 +1,14 @@
 # The Novel Way data model and recovery
 
+Book schema 13 adds a required `cover` setting with either `{assetId}` or
+`{omitted}` containing the original file metadata. Books without covers
+continue to use schema 12. The derived summary may include `coverAssetId`.
+Backup 6 and JSON transfer 5 apply when any current or retained book has a
+cover. The active schema in the header can therefore still be 12. Removing
+a cover leaves its file eligible for ordinary grace-period cleanup only when
+all stored datasets, stages and retained copies have released it.
+See [ADR 0034](adr/0034-book-covers.md).
+
 Bookshelf imports use the existing restored origin and a fresh UUID for the
 entry, dataset, control and head, including on an empty shelf. Local revision
 starts at zero. Each recovery row has a fresh storage key and retains its

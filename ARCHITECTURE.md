@@ -1,5 +1,10 @@
 # The Novel Way architecture
 
+Book settings hold the optional cover reference. The existing writing session
+queues changes and the catalog caches the asset ID on commit. The bookshelf
+uses the picture display port and keeps cards while filtering. See
+[ADR 0034](docs/adr/0034-book-covers.md).
+
 The library import dialog previews validated snapshots through an application
 port. BrowserNovelImport adds an independent entry without editing an existing
 head. See [ADR 0033](docs/adr/0033-additive-import.md).

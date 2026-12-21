@@ -3,6 +3,7 @@ import {
   WORD_COUNT_VERSION,
   documentSchema,
   type ManuscriptDocument,
+  type OmittedPictureSource,
 } from "../manuscript/content";
 import {
   defaultWritingPreferences,
@@ -33,8 +34,15 @@ export interface WritingActivity {
     "writing" | "chapter-removed" | "chapter-restored" | "chapter-recovered";
   chapterTitle?: string;
 }
-export interface WritingBook {
-  schemaVersion: 12;
+export type WritingBook = BookFields &
+  (
+    | { schemaVersion: 12; cover?: never }
+    | {
+        schemaVersion: 13;
+        cover: { assetId: string } | { omitted: OmittedPictureSource };
+      }
+  );
+interface BookFields {
   countVersion: 1;
   writingPreferences: WritingPreferences;
   id: string;
@@ -55,6 +63,16 @@ export interface WritingBook {
   /** Author-only named mind maps; never part of counts or projections. */
   mindMaps: MindMaps;
 }
+export function withCover(
+  book: WritingBook,
+  assetId: string | null,
+): WritingBook {
+  if (assetId !== null)
+    return { ...book, schemaVersion: 13, cover: { assetId } };
+  const { cover, ...fields } = book;
+  return cover ? { ...fields, schemaVersion: 12 } : book;
+}
+
 export interface WritingChapter {
   id: string;
   title: string;
@@ -270,6 +288,7 @@ export function allChapters(book: WritingBook): WritingChapter[] {
  */
 export function bookAssetIds(book: WritingBook): Set<string> {
   const ids = new Set<string>();
+  if (book.cover && "assetId" in book.cover) ids.add(book.cover.assetId);
   for (const chapter of allChapters(book))
     for (const block of chapter.document.blocks)
       if (block.kind === "picture" && "assetId" in block)

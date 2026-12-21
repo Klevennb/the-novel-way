@@ -6,6 +6,11 @@ through a section from the top and stop when the book is safe.
 
 ## Before anything risky
 
+If you use a custom cover, keep a full backup. Check that the import preview
+reports the cover and the restored card shows it. A JSON transfer carries
+only omitted file details. If the image is unavailable, keep your original
+backup and choose **Change cover** in **Book details** to supply the file.
+
 Do this before upgrading a saved book, changing browsers, computers or hosting
 origin, clearing site data, or starting another book.
 
