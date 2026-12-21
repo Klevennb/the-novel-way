@@ -35,7 +35,8 @@ function newTile() {
   const tile = document.createElement("a");
   tile.className = "new";
   tile.href = "/setup.html";
-  tile.innerHTML = '<span aria-hidden="true">+</span>Start New Novel';
+  tile.innerHTML =
+    '<span class="new-cover" aria-hidden="true">+</span>Start New Novel';
   return tile;
 }
 

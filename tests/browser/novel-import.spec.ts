@@ -101,7 +101,7 @@ test("full backup preview, cancel, open existing and independent picture copy", 
   await choose(page, file);
   await page.getByText("Import as a separate copy").click();
   await expect(cards(page)).toHaveCount(2);
-  await page.getByText(/imported copy/).click();
+  await page.getByRole("link", { name: /imported copy/ }).click();
   await expectPicturesLoaded(page, 1);
   await expect(prose(page)).toContainText("First paragraph.");
   await prose(page).press("Home");
