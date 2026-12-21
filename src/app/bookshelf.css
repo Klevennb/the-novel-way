@@ -140,3 +140,51 @@ button {
 .no-matches p {
   margin: 0 0 0.75rem;
 }
+.shelf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: clamp(2rem, 6vw, 4rem) 0 2rem;
+}
+.shelf-actions h1 {
+  margin: 0;
+}
+#import-dialog {
+  width: min(30rem, 90vw);
+  max-height: 85vh;
+  overflow-wrap: anywhere;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: 1rem/1.5 var(--control-font);
+}
+#import-dialog::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+#import-dialog input {
+  display: block;
+  max-width: 100%;
+  margin: 1rem 0;
+}
+#import-dialog a {
+  color: var(--accent);
+}
+#import-dialog button,
+#import-novel {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  font: 600 1rem var(--control-font);
+  cursor: pointer;
+}
+#import-dialog div button {
+  background: var(--accent);
+  color: var(--surface);
+  margin-bottom: 1rem;
+}

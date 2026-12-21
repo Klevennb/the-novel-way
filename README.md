@@ -12,6 +12,15 @@ the current release runs in the browser.
 
 ## What you can do
 
+Use **Import novel** on My Novels to preview a full `.novelway` backup or a
+`.json` book transfer offline. JSON keeps picture locations, descriptions,
+captions and notes. Reattach each file in Pictures or use a full backup to
+include the picture files.
+If its book ID is already here, open an existing novel or import a separately
+named copy. To replace the contents of a specific novel, open it and use
+Restore instead. Keep the file until you see the new card. If interrupted,
+check the shelf and select the file again if the card is missing.
+
 - Start with a blank book, a light outline, or a guided three-act outline.
 - Write formatted chapters with pictures and private chapter, passage, and picture notes.
 - Reorder chapters, track their status, and restore removed chapters from trash.

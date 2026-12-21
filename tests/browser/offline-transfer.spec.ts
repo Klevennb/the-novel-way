@@ -13,6 +13,22 @@ import {
   upload,
 } from "./transfer-helpers";
 
+test("the prepared bookshelf imports a separate JSON copy offline", async ({
+  page,
+  context,
+}) => {
+  await startBook(page);
+  const file = await exportTransfer(page);
+  await page.goto("/");
+  await expect(page.locator('script[src="/@vite/client"]')).toHaveCount(0);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Import novel" }).click();
+  await page.locator("#import-dialog input").setInputFiles(file);
+  await page.getByText("Import as a separate copy").click();
+  await expect(page.locator("#shelf strong")).toHaveCount(2);
+  await expect(page.getByText(/imported copy/)).toBeVisible();
+});
+
 test("a JSON transfer is exported, imported over the book and reattached without a network", async ({
   page,
   context,
@@ -42,8 +58,14 @@ test("a JSON transfer is exported, imported over the book and reattached without
   await expect(figure.locator(".picture-omitted")).toContainText("harbour.png");
   await expect(figure.locator("figcaption")).toHaveText("Low tide");
   await expect(prose(page)).not.toContainText("Later words.");
+  await expect(
+    page.getByRole("complementary", { name: "Book transfer" }),
+  ).toContainText("Imported");
 
   await activate(page, "Reattach picture file…");
+  await expect(upload(page).getByLabel(/^Alt text/)).toHaveValue(
+    "Boats at anchor",
+  );
   await page
     .getByLabel("Picture file (JPEG, PNG or WebP)")
     .setInputFiles(pngFile("harbour.png"));

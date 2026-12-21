@@ -53,7 +53,11 @@ test("search filters titles and authors in recency order without reading manuscr
   await expect(titles(page)).toHaveText(["River Song"]);
   await expect(shelfStatus(page)).toHaveText("1 novel matches “ada   LANE”.");
 
-  // Keyboard users move from the search to the creation tile, then matches.
+  // Import and creation remain reachable while filtering.
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Import novel" }),
+  ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Start New Novel" }),

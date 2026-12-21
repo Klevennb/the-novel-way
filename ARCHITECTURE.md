@@ -1,5 +1,9 @@
 # The Novel Way architecture
 
+The library import dialog previews validated snapshots through an application
+port. BrowserNovelImport adds an independent entry without editing an existing
+head. See [ADR 0033](docs/adr/0033-additive-import.md).
+
 Bookshelf ticket 06 adds a header search. `filterShelf` in the library
 feature filters loaded catalog summaries by title or author without storage
 access. The shelf refreshes through the writing change channel and skips

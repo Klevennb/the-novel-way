@@ -1,4 +1,5 @@
-import { mountBookshelf } from "../features/library";
+import { mountBookshelf, mountNovelImport } from "../features/library";
+import { BrowserNovelImport } from "../platform/browser/novel-import";
 import { BrowserBookLibrary } from "../platform/browser/book-library";
 import { downloadStorageDiagnostic } from "../platform/browser/storage-diagnostic";
 import { WRITING_DATABASE_NAME } from "../platform/browser/writing-database";
@@ -26,6 +27,14 @@ const refresh = mountBookshelf(
     diagnostic: downloadStorageDiagnostic,
   },
 );
+const trigger = document.querySelector<HTMLButtonElement>("#import-novel");
+const dialog = document.querySelector<HTMLDialogElement>("#import-dialog");
+if (!trigger || !dialog) throw new Error("Missing import controls");
+mountNovelImport(trigger, dialog, new BrowserNovelImport(), () => {
+  search.value = "";
+  search.dispatchEvent(new Event("input"));
+  void refresh();
+});
 // Committed saves and creations in other tabs, with polling as a fallback.
 watchWritingChanges(WRITING_DATABASE_NAME, () => void refresh());
 window.addEventListener("pageshow", (event) => {
