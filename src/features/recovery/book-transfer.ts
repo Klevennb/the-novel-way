@@ -197,13 +197,28 @@ export function describeOmissions(summary: TransferSummary): string[] {
 }
 
 /** Serialization that ignores which file, if any, a picture points to. */
-const withoutPictureSources = (saved: SavedWritingBook) =>
-  JSON.stringify(saved, function (this: Record<string, unknown>, key, value) {
-    if (key === "cover" && this.schemaVersion === 13) return {};
-    return this.kind === "picture" && (key === "assetId" || key === "omitted")
-      ? undefined
-      : value;
-  });
+function withoutPictureSources(
+  saved: SavedWritingBook,
+  assets?: ReadonlyMap<string, AssetMetadata>,
+) {
+  const cover = saved.book.cover;
+  return JSON.stringify(
+    saved,
+    function (this: Record<string, unknown>, key, value: unknown) {
+      if (
+        key === "cover" &&
+        value === cover &&
+        cover &&
+        "assetId" in cover &&
+        assets?.has(cover.assetId)
+      )
+        return { omitted: omittedSource(cover.assetId, assets) };
+      return this.kind === "picture" && (key === "assetId" || key === "omitted")
+        ? undefined
+        : value;
+    },
+  );
+}
 
 /**
  * A retained copy that came back through a transfer differs from the local
@@ -214,13 +229,14 @@ const withoutPictureSources = (saved: SavedWritingBook) =>
 export function transferHistory(
   incoming: readonly RecoveryRecord[],
   local: readonly RecoveryRecord[],
+  assets?: ReadonlyMap<string, AssetMetadata>,
 ): RecoveryRecord[] {
   return incoming.filter((record) => {
     const existing = local.find((item) => item.id === record.id);
     return (
       !existing ||
       existing.createdAt !== record.createdAt ||
-      withoutPictureSources(existing.saved) !==
+      withoutPictureSources(existing.saved, assets) !==
         withoutPictureSources(record.saved)
     );
   });
@@ -238,7 +254,26 @@ export async function importTransfer(
   verified: VerifiedReplacement | null,
 ): Promise<void> {
   const parsed = bookTransferSchema.parse(transfer);
-  const recovery = transferHistory(parsed.recovery, await repository.history());
+  const history = await repository.history();
+  // Compare a local cover with the exact metadata that a transfer would carry.
+  // Only load the snapshot when a matching record uses a local cover.
+  const incomingIds = new Set(
+    parsed.recovery
+      .filter((record) => record.saved.book.cover)
+      .map((record) => record.id),
+  );
+  const compareFiles = history.some(
+    ({ id, saved }) =>
+      incomingIds.has(id) && saved.book.cover && "assetId" in saved.book.cover,
+  );
+  const assets = compareFiles
+    ? (await repository.snapshot())?.assets
+    : undefined;
+  const recovery = transferHistory(
+    parsed.recovery,
+    history,
+    new Map(assets?.map((asset) => [asset.metadata.id, asset.metadata])),
+  );
   const id = await repository.stage(
     {
       active: parsed.active,

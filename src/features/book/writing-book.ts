@@ -34,9 +34,15 @@ export interface WritingActivity {
     "writing" | "chapter-removed" | "chapter-restored" | "chapter-recovered";
   chapterTitle?: string;
 }
-export interface WritingBook {
-  schemaVersion: 12 | 13;
-  cover?: { assetId: string } | { omitted: OmittedPictureSource };
+export type WritingBook = BookFields &
+  (
+    | { schemaVersion: 12; cover?: never }
+    | {
+        schemaVersion: 13;
+        cover: { assetId: string } | { omitted: OmittedPictureSource };
+      }
+  );
+interface BookFields {
   countVersion: 1;
   writingPreferences: WritingPreferences;
   id: string;
@@ -63,9 +69,8 @@ export function withCover(
 ): WritingBook {
   if (assetId !== null)
     return { ...book, schemaVersion: 13, cover: { assetId } };
-  const next: WritingBook = { ...book, schemaVersion: 12 };
-  delete next.cover;
-  return next;
+  const { cover, ...fields } = book;
+  return cover ? { ...fields, schemaVersion: 12 } : book;
 }
 
 export interface WritingChapter {

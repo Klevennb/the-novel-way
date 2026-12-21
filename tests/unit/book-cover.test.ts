@@ -41,7 +41,18 @@ it("keeps older cover-free contracts and carries the cover of a recovery copy in
   expect(transfer.recovery[0]?.saved.book.cover).toMatchObject({
     omitted: { name: "海.png", sha256: asset.metadata.sha256 },
   });
-  expect(transferHistory(transfer.recovery, snapshot.recovery)).toEqual([]);
+  const metadata = new Map([[asset.metadata.id, asset.metadata]]);
+  expect(
+    transferHistory(transfer.recovery, snapshot.recovery, metadata),
+  ).toEqual([]);
+  const changed = structuredClone(transfer.recovery);
+  const cover = changed[0]?.saved.book.cover;
+  if (!cover || !("omitted" in cover)) throw new Error("Missing omitted cover");
+  cover.omitted.sha256 = "0".repeat(64);
+  expect(transferHistory(changed, transfer.recovery)).toEqual(changed);
+  expect(transferHistory(changed, snapshot.recovery, metadata)).toEqual(
+    changed,
+  );
   expect(snapshotAssetIds(transfer).size).toBe(0);
   expect(() =>
     decodeTransfer(
