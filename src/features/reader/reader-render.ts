@@ -1,6 +1,11 @@
-import type { TextRun } from "../manuscript";
 import type { PictureLibrary } from "../media";
-import type { ReaderBlock, ReaderChapter } from "./reader-content";
+import {
+  isReaderMarker,
+  type ReaderBlock,
+  type ReaderChapter,
+  type ReaderMarker,
+  type ReaderRun,
+} from "./reader-content";
 
 export type PictureDisplay = Pick<PictureLibrary, "display">;
 /** A picture the reader could not show, for an explicit summary. */
@@ -20,9 +25,38 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** The spoken name of a marker: its kind and number, in either style. */
+export const markerName = (marker: ReaderMarker): string =>
+  `${marker.kind === "footnote" ? "Footnote" : "Citation"} ${marker.number}`;
+
+/**
+ * A superscript button that opens the marker. Screen readers hear its name
+ * with the number; a symbol label is hidden from them, as in the editor.
+ */
+function markerButton(marker: ReaderMarker): HTMLElement {
+  const sup = element("sup", "reader-marker");
+  const button = element("button");
+  button.type = "button";
+  button.dataset.markerId = marker.id;
+  const name = element("span", "visually-hidden");
+  const label = element("span");
+  label.textContent = marker.label;
+  const symbol = marker.label !== String(marker.number);
+  const kind = marker.kind === "footnote" ? "Footnote" : "Citation";
+  name.textContent = symbol ? `${kind} ${marker.number} ` : `${kind} `;
+  if (symbol) label.setAttribute("aria-hidden", "true");
+  button.append(name, label);
+  sup.append(button);
+  return sup;
+}
+
 /** Text is always set as text, never parsed as markup. */
-function appendRuns(target: HTMLElement, runs: readonly TextRun[]): void {
+function appendRuns(target: HTMLElement, runs: readonly ReaderRun[]): void {
   for (const run of runs) {
+    if (isReaderMarker(run)) {
+      target.append(markerButton(run));
+      continue;
+    }
     let node: Node = document.createTextNode(run.text);
     if (run.marks.includes("italic")) {
       const emphasis = element("em");

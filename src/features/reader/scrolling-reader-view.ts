@@ -20,6 +20,7 @@ import { positionIn, resolvePosition } from "./reading-position";
 import { ReadingSession } from "./reading-session";
 import { defaultReadingPreferences, type ReadingStore } from "./reading-state";
 import { readerMarkup, readerMessages } from "./reader-markup";
+import { mountMarkerNavigation } from "./reader-marker-navigation";
 
 export interface ScrollingReaderPorts {
   /** The stored book, unvalidated; null when there is none. */
@@ -81,6 +82,29 @@ export function mountScrollingReader(
     )
       restoredY = window.scrollY;
   }
+
+  const markers = mountMarkerNavigation(
+    text,
+    find<HTMLDialogElement>("#reader-marker"),
+    find<HTMLElement>("#reader-marker-notice"),
+    {
+      chapter: () => book?.chapters.find((item) => item.id === chapterId),
+      remember: () => {
+        clearTimeout(scrollTimer);
+        recordPlace();
+      },
+      restoreScroll: (top, width) => {
+        if (width !== window.innerWidth) {
+          if (session?.position) alignPlace(session.position);
+          return;
+        }
+        window.scrollTo({ top, behavior: "instant" });
+        layoutWidth = width;
+        restoredY = window.scrollY;
+      },
+      focusReading: () => heading.focus({ preventScroll: true }),
+    },
+  );
 
   const report = () => {
     const status = find<HTMLElement>("#reader-save-status");
@@ -186,6 +210,7 @@ export function mountScrollingReader(
 
   async function openChapter(id: string) {
     if (!book || !session) return;
+    markers.clearNotice();
     session.setFixed(undefined);
     session.setPosition(positionIn(book, id, null));
     if (fixed?.active) {
@@ -197,6 +222,8 @@ export function mountScrollingReader(
 
   const recordPlace = () => {
     if (!book || !session || !chapterId || restoring || fixed?.active) return;
+    // Inspecting a marker never moves the remembered reading place.
+    if (markers.inspecting) return;
     if (window.innerWidth !== layoutWidth || window.scrollY === restoredY)
       return;
     restoredY = undefined;
@@ -308,6 +335,7 @@ export function mountScrollingReader(
       fixed?.refresh();
       showMessage(readerMessages.failedTitle, readerMessages.failed, true);
     }
+    markers.refreshed();
   };
   // Change notifications and polling may overlap; load one at a time.
   const refresh = (): Promise<void> =>

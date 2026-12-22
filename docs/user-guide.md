@@ -134,8 +134,8 @@ To read or change a footnote, click its number, or move onto it with the
 arrow keys and press Enter. **Remove footnote** deletes it; **Undo** brings it
 back. Escape keeps any text you typed; choose **Cancel** to discard it.
 Footnotes never change word counts. They are saved with the chapter and kept
-in restore points, backups and transfers. The reader and PDF do not show
-footnotes yet.
+in restore points, backups and transfers. The reader shows them; fixed pages
+and the PDF do not show footnotes yet.
 
 ## Choose numbers or symbols for markers
 
@@ -170,8 +170,8 @@ different source** and **Use this source** to change this one place, or
 **Remove citation reference** to remove it. Other places and the source itself
 stay as they are, and **Undo** brings back what you changed. Citations never
 change word counts. Recovering a chapter from a restore point also brings
-back any source it cites that you deleted since. The reader and PDF do not
-show citations yet.
+back any source it cites that you deleted since. The reader shows citations;
+fixed pages and the PDF do not show them yet.
 
 ## Organize chapters
 
@@ -330,6 +330,14 @@ Choose **Read book** on the writing page, or open `/reader.html`. Chapters appea
 in manuscript order as scrolling pages with headings, emphasis, quotations,
 scene breaks, pictures, and captions. Private notes, starting guidance, statuses,
 act groups, and placeholders stay out of the reader.
+
+Footnotes and citations appear as numbers or symbols, as you chose for the book.
+Click one, or move to it with Tab and press Enter, to read the footnote or the
+source's details. Choose **Back to the text** or press Escape to return to the
+same place, with that marker focused. Sources you have not cited stay out of
+the reader. Details come from the saved book, so they show offline; a web
+address opens only if you follow its link. If the marker you are reading is
+removed in another tab, the reader closes it, says so, and keeps your place.
 
 Use **Contents** or the previous/next chapter buttons to navigate. Contents is a
 drawer on phones and tablets and a side list on wider screens. **Reading settings**

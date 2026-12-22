@@ -38,6 +38,14 @@ its history. The book stores the style as a setting and offers the switch in
 Book details; the rich writing view passes it to the editor on each render.
 See [ADR 0040](docs/adr/0040-marker-styles.md).
 
+Citation ticket 05 shows markers in the scrolling reader. The reader
+projection labels each marker with the manuscript feature's `markerLabel`
+and copies only the reader-facing fields of the sources chapters cite.
+Marker labels are excluded from reading offsets. The reader's marker
+dialog uses the citations feature's shared details view, and a separate
+navigation module returns focus and scroll to the opening occurrence. See
+[ADR 0041](docs/adr/0041-reader-markers.md).
+
 Citation ticket 01 adds the citations feature: a pure source model,
 validation and commands, plus the Citations and references view. The book
 feature attaches the collection to the snapshot and mounts the view inside

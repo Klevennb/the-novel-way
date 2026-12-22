@@ -250,6 +250,50 @@ dialog::backdrop {
   border: 1px solid var(--border);
   border-radius: 0.3rem;
 }
+/* Footnote and citation markers: inline controls inside reading text. */
+.reader-marker button {
+  padding: 0 0.15em;
+  font: inherit;
+  line-height: 1;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+#reader .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.reader-marker-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border-radius: var(--radius);
+}
+/* Long footnotes, titles and web addresses wrap rather than overflow. */
+.reader-marker-content,
+.reader-marker-dialog h2 {
+  overflow-wrap: anywhere;
+}
+.reader-marker-content dd {
+  margin: 0 0 0.5rem;
+}
+.reader-marker-dialog button {
+  min-height: var(--touch-target);
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--accent);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
 .reader-dialog-actions {
   display: flex;
   flex-wrap: wrap;

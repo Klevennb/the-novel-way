@@ -98,3 +98,46 @@ test("prepared fixed pages load their viewer and fonts offline", async ({
     .click();
   await expect(page.getByRole("article")).toContainText("The tide returned");
 });
+
+test("footnotes and cited sources open offline from saved details", async ({
+  page,
+  context,
+}) => {
+  await openBook(page);
+  await expect(page.locator("#offline-message")).toContainText(
+    "Ready to reopen offline",
+  );
+  await page.getByRole("button", { name: "Create book" }).click();
+  await prose(page).fill("The tide turned early.");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByRole("button", { name: "Citations and references" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Harbour tables");
+  await page
+    .getByLabel("Web address", { exact: true })
+    .fill("https://example.org/harbour-tables");
+  await page.getByRole("button", { name: "Add citation" }).click();
+  await page.getByRole("button", { name: "Back to writing" }).click();
+  await prose(page).focus();
+  await page.keyboard.press("End");
+  await page.locator("#cite-button").click();
+  await page.getByRole("button", { name: "Insert citation" }).click();
+  await page.locator("#footnote-button").click();
+  await page.getByLabel("Footnote text", { exact: true }).fill("Low water");
+  await page.getByRole("button", { name: "Save footnote" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Read book" }).click();
+  const citation = page.getByRole("button", { name: "Citation 1" });
+  await citation.focus();
+  await page.keyboard.press("Enter");
+  const details = page.locator("#reader-marker");
+  await expect(details).toContainText("Harbour tables");
+  await expect(details).toContainText("https://example.org/harbour-tables");
+  await page.keyboard.press("Enter");
+  await expect(citation).toBeFocused();
+  await page.getByRole("button", { name: "Footnote 2" }).click();
+  await expect(details).toContainText("Low water");
+  await details.getByRole("button", { name: "Back to the text" }).click();
+  await expect(page.getByRole("button", { name: "Footnote 2" })).toBeFocused();
+});

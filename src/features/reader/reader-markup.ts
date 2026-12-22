@@ -30,6 +30,7 @@ export const readerMarkup = `<header class="reader-bar">
   <nav class="reader-sidebar" aria-label="Contents"><h2>Contents</h2><ol class="reader-contents"></ol></nav>
   <main class="reader-main">
     <p id="reader-save-status" role="status" class="reader-notice"></p>
+    <p id="reader-marker-notice" role="status" class="reader-notice"></p>
     <section id="reader-message" aria-live="polite"><h2>Opening your book…</h2><p></p><button type="button" id="reader-retry" hidden>Retry opening</button></section>
     <article id="reader-chapter" hidden aria-labelledby="reader-chapter-title">
       <h2 id="reader-chapter-title" tabindex="-1"></h2>
@@ -44,4 +45,5 @@ export const readerMarkup = `<header class="reader-bar">
   </main>
 </div>
 <dialog id="reader-drawer" class="reader-drawer"></dialog>
-<dialog id="reader-settings" class="reader-settings"></dialog>`;
+<dialog id="reader-settings" class="reader-settings"></dialog>
+<dialog id="reader-marker" class="reader-marker-dialog"></dialog>`;

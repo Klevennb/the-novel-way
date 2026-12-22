@@ -6,9 +6,17 @@ export interface ShownPlace {
   offset: number;
 }
 
+/** Marker labels are controls, not reading text: offsets skip them. */
+const outsideMarkers = (node: Node): number =>
+  node.parentElement?.closest(".reader-marker")
+    ? NodeFilter.FILTER_REJECT
+    : NodeFilter.FILTER_ACCEPT;
+
 /** Text nodes of a block in reading order, with their starting offsets. */
 function textNodes(block: HTMLElement): { node: Text; start: number }[] {
-  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
+    acceptNode: outsideMarkers,
+  });
   const nodes: { node: Text; start: number }[] = [];
   let start = 0;
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {

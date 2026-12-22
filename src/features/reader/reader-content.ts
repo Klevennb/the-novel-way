@@ -1,10 +1,26 @@
-import { manuscriptProjection, type WritingBook } from "../book";
+import {
+  bookCitations,
+  bookMarkerStyle,
+  manuscriptProjection,
+  type WritingBook,
+} from "../book";
+import type { Citation } from "../citations/content";
 import type { Block, InlineRun, TextRun } from "../manuscript";
-import { proseRuns } from "../manuscript/content";
+import { markerLabel, type MarkerStyle } from "../manuscript/content";
 
+/**
+ * A footnote or citation reference as a reader sees it, labeled in the
+ * book's style. A reference carries only its cited source's details, or
+ * null when that source is no longer in the book.
+ */
+export type ReaderMarker = { id: string; number: number; label: string } & (
+  | { kind: "footnote"; body: string }
+  | { kind: "citation"; citation: Citation | null }
+);
+export type ReaderRun = TextRun | ReaderMarker;
 export type ReaderTextBlock =
-  | { id: string; kind: "paragraph" | "quotation"; runs: TextRun[] }
-  | { id: string; kind: "heading"; level: 1 | 2 | 3; runs: TextRun[] };
+  | { id: string; kind: "paragraph" | "quotation"; runs: ReaderRun[] }
+  | { id: string; kind: "heading"; level: 1 | 2 | 3; runs: ReaderRun[] };
 export type ReaderBlock =
   | ReaderTextBlock
   | { id: string; kind: "scene-break" }
@@ -29,22 +45,67 @@ export interface ReaderBook {
   chapters: ReaderChapter[];
 }
 
-// Footnote markers are not yet shown here; their prose stays intact.
-const runs = (items: readonly InlineRun[]): TextRun[] =>
-  proseRuns(items).map((run) => ({ text: run.text, marks: [...run.marks] }));
+export const isReaderMarker = (run: ReaderRun): run is ReaderMarker =>
+  "kind" in run;
+
+/** Only the fields a reader may see; a source's identity is kept for keys. */
+const readerCitation = (citation: Citation): Citation => ({
+  id: citation.id,
+  kind: citation.kind,
+  title: citation.title,
+  creators: citation.creators,
+  publication: citation.publication,
+  published: citation.published,
+  url: citation.url,
+  details: citation.details,
+});
+
+/** Labels markers in reading order across one chapter's blocks. */
+interface ChapterMarkers {
+  style: MarkerStyle;
+  citations: ReadonlyMap<string, Citation>;
+  count: number;
+}
+
+function runs(items: readonly InlineRun[], markers: ChapterMarkers) {
+  return items.map((run): ReaderRun => {
+    if (!("kind" in run)) return { text: run.text, marks: [...run.marks] };
+    const number = ++markers.count;
+    const base = {
+      id: run.id,
+      number,
+      label: markerLabel(number, markers.style),
+    };
+    if (run.kind === "footnote")
+      return { ...base, kind: "footnote", body: run.body };
+    const cited = markers.citations.get(run.citationId);
+    return {
+      ...base,
+      kind: "citation",
+      citation: cited ? readerCitation(cited) : null,
+    };
+  });
+}
 
 /** Copy only reader-facing fields; anything else is never read. */
-function readerBlock(block: Block): ReaderBlock | undefined {
+function readerBlock(
+  block: Block,
+  markers: ChapterMarkers,
+): ReaderBlock | undefined {
   switch (block.kind) {
     case "paragraph":
     case "quotation":
-      return { id: block.id, kind: block.kind, runs: runs(block.runs) };
+      return {
+        id: block.id,
+        kind: block.kind,
+        runs: runs(block.runs, markers),
+      };
     case "heading":
       return {
         id: block.id,
         kind: "heading",
         level: block.level,
-        runs: runs(block.runs),
+        runs: runs(block.runs, markers),
       };
     case "scene-break":
       return { id: block.id, kind: "scene-break" };
@@ -71,25 +132,40 @@ function readerBlock(block: Block): ReaderBlock | undefined {
  * The reader's view of the manuscript, built from the book's reader-facing
  * projection: chapters in manuscript order with their titles and content.
  * Notes, excerpts, guidance, statuses, targets, groups, goals and activity
- * are absent from that projection and so cannot be rendered.
+ * are absent from that projection and so cannot be rendered. Footnotes and
+ * the sources chapters cite are reader-facing; uncited sources are not.
  */
 export function readerBook(book: WritingBook): ReaderBook {
   const projection = manuscriptProjection(book);
+  const style = bookMarkerStyle(book);
+  const citations = new Map(
+    bookCitations(book).map((citation) => [citation.id, citation]),
+  );
   return {
     title: projection.title,
-    chapters: projection.chapters.map((chapter) => ({
-      id: chapter.id,
-      title: chapter.title,
-      blocks: chapter.document.blocks.flatMap(
-        (block) => readerBlock(block) ?? [],
-      ),
-    })),
+    chapters: projection.chapters.map((chapter) => {
+      // Each chapter restarts its sequence, as in the editor.
+      const markers: ChapterMarkers = { style, citations, count: 0 };
+      return {
+        id: chapter.id,
+        title: chapter.title,
+        blocks: chapter.document.blocks.flatMap(
+          (block) => readerBlock(block, markers) ?? [],
+        ),
+      };
+    }),
   };
 }
 
-/** The text a reading offset counts through, as the reader renders it. */
+/**
+ * The text a reading offset counts through. Markers are not text: offsets
+ * are unchanged by adding, removing or relabeling them.
+ */
 export function readingText(block: ReaderBlock): string {
-  if ("runs" in block) return block.runs.map((run) => run.text).join("");
+  if ("runs" in block)
+    return block.runs
+      .map((run) => (isReaderMarker(run) ? "" : run.text))
+      .join("");
   return block.kind === "scene-break" ? "" : block.caption;
 }
 
