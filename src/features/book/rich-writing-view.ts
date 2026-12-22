@@ -11,6 +11,10 @@ import type { PictureLibrary } from "../media";
 import type { WritingSession } from "./writing-session";
 import { mountWritingPreferencesView } from "./writing-preferences-view";
 import { mountPicturePanel } from "./picture-panel-view";
+import {
+  footnoteDialogMarkup,
+  mountFootnoteDialog,
+} from "./footnote-dialog-view";
 
 type RichSession = Extract<
   ReturnType<typeof openAnchoredEditor>,
@@ -26,7 +30,7 @@ export function mountRichWritingView(
     pictures: PictureLibrary;
   },
 ) {
-  root.innerHTML = `<div role="group" aria-label="Formatting controls"></div><div id="writing-preferences"></div><div id="chapter-text"></div><section id="picture-panel" aria-label="Pictures"></section><dialog aria-labelledby="paste-title"><h2 id="paste-title">Unsupported pasted content</h2><p>The paste contains elements or styling this editor cannot preserve. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>`;
+  root.innerHTML = `<div role="group" aria-label="Formatting controls"></div><div id="writing-preferences"></div><div id="chapter-text"></div><section id="picture-panel" aria-label="Pictures"></section><dialog aria-labelledby="paste-title"><h2 id="paste-title">Unsupported pasted content</h2><p>The paste contains elements or styling this editor cannot preserve. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>${footnoteDialogMarkup}`;
   const host = root.querySelector<HTMLElement>("#chapter-text");
   const toolbar = root.querySelector<HTMLElement>('[role="group"]');
   const dialog = root.querySelector<HTMLDialogElement>("dialog");
@@ -56,6 +60,14 @@ export function mountRichWritingView(
     newId: () => crypto.randomUUID(),
     library: ports.pictures,
   });
+  const focusText = () =>
+    host.querySelector<HTMLElement>('[role="textbox"]')?.focus();
+  const footnotes = mountFootnoteDialog(root, {
+    editor: () => editor,
+    identity: () => identity,
+    editable: canEdit,
+    focusEditor: focusText,
+  });
   let pending = "";
   let pendingIdentity = "";
   const buttons = new Map<string, HTMLButtonElement>();
@@ -81,6 +93,14 @@ export function mountRichWritingView(
       if (kind === "undo") button.disabled ||= !state.canUndo;
       if (kind === "redo") button.disabled ||= !state.canRedo;
     }
+    // A selected marker opens its footnote, readable without editing control.
+    const selected = editor.selectedFootnote();
+    footnoteButton.textContent = selected
+      ? `${canEdit() ? "Edit" : "Read"} footnote ${selected.number}`
+      : "Insert footnote";
+    footnoteButton.disabled = selected
+      ? !session.hasActiveChapter
+      : !canEdit() || !editor.canInsertFootnote();
   }
   for (const [kind, label] of [
     ["bold", "Bold"],
@@ -124,6 +144,23 @@ export function mountRichWritingView(
     toolbar.append(button);
     buttons.set(kind, button);
   }
+  const footnoteButton = document.createElement("button");
+  footnoteButton.type = "button";
+  footnoteButton.id = "footnote-button";
+  footnoteButton.textContent = "Insert footnote";
+  footnoteButton.addEventListener("mousedown", (event) =>
+    event.preventDefault(),
+  );
+  footnoteButton.addEventListener("click", () => {
+    try {
+      const selected = editor?.selectedFootnote();
+      if (selected) footnotes.open(selected.id);
+      else if (editor?.canInsertFootnote()) footnotes.openNew();
+    } catch (error) {
+      ports.failed(error);
+    }
+  });
+  toolbar.insertBefore(footnoteButton, buttons.get("undo") ?? null);
   const closePaste = () => {
     pending = "";
     dialog.close();
@@ -189,6 +226,7 @@ export function mountRichWritingView(
             label: "Chapter text",
             onError: ports.failed,
             pictureSource: (assetId) => ports.pictures.display(assetId),
+            onFootnote: (id) => footnotes.open(id),
             onPaste: (html, text) => {
               const paste = validatePaste(html, text);
               if (paste.kind === "supported") editor?.paste(paste.document);
@@ -223,12 +261,12 @@ export function mountRichWritingView(
     reveal(anchor: RangeAnchor | PictureAnchor) {
       editor?.reveal(anchor);
     },
-    /** Picture details typed but not applied, or a picture being stored. */
-    hasUnsafeWork: () => pictures.hasUnsafeWork(),
+    /** Picture or footnote text typed but not applied, or a picture being stored. */
+    hasUnsafeWork: () => pictures.hasUnsafeWork() || footnotes.hasUnsafeWork(),
     pictureDraft: () => pictures.recoveryDraft(),
-    focus() {
-      host.querySelector<HTMLElement>('[role="textbox"]')?.focus();
-    },
+    footnoteDraft: () =>
+      footnotes.hasUnsafeWork() ? footnotes.recoveryDraft() : undefined,
+    focus: focusText,
     applyFailedDraft() {
       if (!editor) return;
       const chapter = session.hasActiveChapter
@@ -257,6 +295,7 @@ export function mountRichWritingView(
     dispose() {
       unmount?.();
       dialog.close();
+      footnotes.dispose();
       pictures.dispose();
     },
   };

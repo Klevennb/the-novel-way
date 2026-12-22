@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { manuscriptProjection, type WritingBook } from "../book";
-import type { Block, TextRun } from "../manuscript";
+import type { Block, InlineRun } from "../manuscript";
+import { proseRuns } from "../manuscript/content";
 
 const id = z.string().min(1);
 const runsSchema = z.array(
@@ -65,8 +66,9 @@ export const untitledBook = "Untitled book";
 export const untitledChapter = (index: number) =>
   `Untitled chapter ${index + 1}`;
 
-const runs = (items: readonly TextRun[]) =>
-  items.map((run) => ({ text: run.text, marks: [...run.marks] }));
+// Footnote markers are not yet shown here; their prose stays intact.
+const runs = (items: readonly InlineRun[]) =>
+  proseRuns(items).map((run) => ({ text: run.text, marks: [...run.marks] }));
 
 /** Copy only reader-facing fields; anything else is never read. */
 function printBlock(block: Block): PrintBlock | undefined {

@@ -323,3 +323,32 @@ summary {
   border-radius: var(--radius);
   max-width: 100%;
 }
+/* Footnote markers: one numbered superscript per footnote in the editor. */
+#rich-editor .footnote-marker {
+  padding-inline: 0.15em;
+  color: var(--accent);
+  font-family: system-ui, sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+}
+#rich-editor .footnote-marker.ProseMirror-selectednode {
+  outline-offset: 1px;
+}
+#rich-editor .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#footnote-dialog textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 8rem;
+  font: inherit;
+}
+#footnote-dialog [data-footnote-error]:empty {
+  display: none;
+}

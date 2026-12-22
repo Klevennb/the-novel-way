@@ -15,6 +15,12 @@ every authoring, reading and recovery adapter is fenced by one check.
 one transaction. The library feature holds the pure rules, the card menu and
 the `/trash.html` view. See [ADR 0035](docs/adr/0035-book-trash.md).
 
+Citation ticket 02 adds inline footnotes to the manuscript feature: the
+canonical marker run, document version 2, editor commands and a numbered
+node view. The book feature's footnote dialog reads and edits them through
+the editor session, so every change is an undoable editor transaction. See
+[ADR 0038](docs/adr/0038-inline-footnotes.md).
+
 Citation ticket 01 adds the citations feature: a pure source model,
 validation and commands, plus the Citations and references view. The book
 feature attaches the collection to the snapshot and mounts the view inside

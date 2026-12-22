@@ -1,5 +1,6 @@
 import { manuscriptProjection, type WritingBook } from "../book";
-import type { Block, TextRun } from "../manuscript";
+import type { Block, InlineRun, TextRun } from "../manuscript";
+import { proseRuns } from "../manuscript/content";
 
 export type ReaderTextBlock =
   | { id: string; kind: "paragraph" | "quotation"; runs: TextRun[] }
@@ -28,8 +29,9 @@ export interface ReaderBook {
   chapters: ReaderChapter[];
 }
 
-const runs = (items: readonly TextRun[]): TextRun[] =>
-  items.map((run) => ({ text: run.text, marks: [...run.marks] }));
+// Footnote markers are not yet shown here; their prose stays intact.
+const runs = (items: readonly InlineRun[]): TextRun[] =>
+  proseRuns(items).map((run) => ({ text: run.text, marks: [...run.marks] }));
 
 /** Copy only reader-facing fields; anything else is never read. */
 function readerBlock(block: Block): ReaderBlock | undefined {

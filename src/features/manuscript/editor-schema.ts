@@ -2,7 +2,7 @@ import { Schema, type NodeSpec } from "prosemirror-model";
 
 const textBlock = (tag: string): NodeSpec => ({
   group: "block",
-  content: "text*",
+  content: "inline*",
   attrs: { id: { default: null } },
   toDOM: (node) => [tag, { "data-block-id": node.attrs.id }, 0],
 });
@@ -10,6 +10,21 @@ export const editorSchema = new Schema({
   nodes: {
     doc: { content: "block*", attrs: { notes: { default: [] } } },
     text: { group: "inline" },
+    // One editor position, no words: the body lives in its attributes. The
+    // clipboard form names the footnote so pasted copies need a decision.
+    footnote: {
+      group: "inline",
+      inline: true,
+      atom: true,
+      selectable: true,
+      marks: "",
+      attrs: { id: {}, body: {} },
+      leafText: () => "",
+      toDOM: (node) => [
+        "sup",
+        { class: "footnote-marker", "data-footnote-id": node.attrs.id },
+      ],
+    },
     paragraph: textBlock("p"),
     quotation: textBlock("blockquote"),
     heading: {

@@ -1,4 +1,4 @@
-import type { ManuscriptDocument } from "./document";
+import { proseOf, type ManuscriptDocument } from "./document";
 
 export const WORD_COUNT_VERSION = 1;
 
@@ -7,12 +7,9 @@ export const WORD_COUNT_VERSION = 1;
 // Unspaced scripts count each contiguous sequence, independently of host ICU.
 export function countWords(document: ManuscriptDocument): number {
   return document.blocks.reduce((total, block) => {
-    const text =
-      "runs" in block
-        ? block.runs.map((run) => run.text).join("")
-        : block.kind === "picture"
-          ? block.caption
-          : "";
+    // Footnote markers and their text never count; prose around a marker
+    // joins as if the marker were absent.
+    const text = block.kind === "picture" ? block.caption : proseOf(block);
     return (
       total +
       (text

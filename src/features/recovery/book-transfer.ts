@@ -6,7 +6,7 @@ import {
 } from "../book";
 import type { Block, PictureBlock } from "../manuscript";
 import type { AssetMetadata } from "../media";
-import { hasCover } from "./backup-model";
+import { hasCover, snapshotDocumentVersion } from "./backup-model";
 import type {
   BackupRepository,
   BackupSnapshot,
@@ -109,7 +109,7 @@ export function createTransfer(
       ? TRANSFER_FORMAT_VERSION
       : HISTORY_FORMAT_VERSION,
     schemaVersion: snapshot.active.book.schemaVersion,
-    documentVersion: 1,
+    documentVersion: snapshotDocumentVersion(snapshot),
     countVersion: 1,
     exportedAt,
     mediaPolicy: "omitted",
