@@ -20,6 +20,12 @@ and technical debt.
   - [ ] Preserve citations and footnotes when exporting
         the manuscript.
 
+- [ ] **[Beta reading and reader feedback](design/beta-reading.md)**
+  - Share selected chapters or a whole manuscript without sign-in pages.
+    Collect feedback by version and review it alongside the writing.
+  - First verify that the proposed Cloudflare setup can support the
+    pilot at $0 per month without paid overages.
+
 ## Enhancements
 
 <!-- Improvements to existing functionality. -->
