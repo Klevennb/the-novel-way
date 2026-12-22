@@ -1,6 +1,8 @@
 import type { Node } from "prosemirror-model";
 import {
   isFootnote,
+  isMarker,
+  type DocumentVersion,
   type InlineRun,
   type ManuscriptDocument,
 } from "./document";
@@ -10,6 +12,11 @@ import { editorSchema } from "./editor-schema";
 function inlineNode(run: InlineRun): Node {
   if (isFootnote(run))
     return editorSchema.node("footnote", { id: run.id, body: run.body });
+  if (isMarker(run))
+    return editorSchema.node("footnote", {
+      id: run.id,
+      citationId: run.citationId,
+    });
   return editorSchema.text(
     run.text,
     run.marks.map((mark) => editorSchema.mark(mark)),
@@ -51,30 +58,39 @@ export function atomBlock(node: Node): Record<string, unknown> {
   return block;
 }
 
+function inlineRun(node: Node): unknown {
+  if (node.type.name !== "footnote")
+    return {
+      text: node.text,
+      marks: node.marks.map((mark) => mark.type.name),
+    };
+  const { id, body, citationId } = node.attrs;
+  return citationId === null
+    ? { kind: "footnote", id, body }
+    : { kind: "citation", id, citationId };
+}
+
+/** The oldest document version for the editor's markers. */
+function versionOf(document: Node): DocumentVersion {
+  let version: DocumentVersion = 1;
+  document.descendants((node) => {
+    if (node.type.name !== "footnote") return;
+    if (node.attrs.citationId !== null) version = 3;
+    else if (version === 1) version = 2;
+  });
+  return version;
+}
+
 export function fromEditor(document: Node): ManuscriptDocument {
   const blocks: unknown[] = [];
-  let hasFootnote = false;
   document.forEach((block) => {
     if (block.isTextblock) {
       const runs: unknown[] = [];
-      block.forEach((run) => {
-        if (run.type.name === "footnote") hasFootnote = true;
-        runs.push(
-          run.type.name === "footnote"
-            ? { kind: "footnote", id: run.attrs.id, body: run.attrs.body }
-            : {
-                text: run.text,
-                marks: run.marks.map((mark) => mark.type.name),
-              },
-        );
-      });
+      block.forEach((run) => runs.push(inlineRun(run)));
       blocks.push({ kind: block.type.name, ...block.attrs, runs });
     } else {
       blocks.push(atomBlock(block));
     }
   });
-  return documentSchema.parse({
-    version: hasFootnote ? 2 : 1,
-    blocks,
-  });
+  return documentSchema.parse({ version: versionOf(document), blocks });
 }

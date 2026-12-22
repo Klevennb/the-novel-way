@@ -1,8 +1,4 @@
-import {
-  isFootnote,
-  type InlineRun,
-  type ManuscriptDocument,
-} from "./document";
+import { isMarker, type InlineRun, type ManuscriptDocument } from "./document";
 import type { PassageContext, Position } from "./notes";
 
 /** Separator placed between text blocks in excerpts, matching the editor. */
@@ -52,13 +48,13 @@ function blockRuns(
   return block && "runs" in block ? block.runs : undefined;
 }
 
-const sizeOf = (run: InlineRun) => (isFootnote(run) ? 1 : run.text.length);
+const sizeOf = (run: InlineRun) => (isMarker(run) ? 1 : run.text.length);
 
 /** Positions in a block: one per UTF-16 code unit and one per marker. */
 const lengthOf = (runs: readonly InlineRun[]) =>
   runs.reduce((total, run) => total + sizeOf(run), 0);
 
-/** Prose between two block positions; footnote markers add no text. */
+/** Prose between two block positions; markers add no text. */
 function sliceProse(
   runs: readonly InlineRun[],
   from: number,
@@ -67,7 +63,7 @@ function sliceProse(
   let at = 0;
   let text = "";
   for (const run of runs) {
-    if (!isFootnote(run))
+    if (!isMarker(run))
       text += run.text.slice(Math.max(0, from - at), Math.max(0, to - at));
     at += sizeOf(run);
   }
@@ -78,7 +74,7 @@ function sliceProse(
  * Resolve a range against canonical content. Returns undefined when either
  * end is missing, out of bounds, outside a text block, or the range is
  * reversed. Offsets count UTF-16 code units plus one position for each
- * footnote marker, as the editor does.
+ * marker, as the editor does.
  */
 export function resolvePassage(
   document: ManuscriptDocument,

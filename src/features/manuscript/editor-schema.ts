@@ -12,17 +12,25 @@ export const editorSchema = new Schema({
     text: { group: "inline" },
     // One editor position, no words: the body lives in its attributes. The
     // clipboard form names the footnote so pasted copies need a decision.
+    // A citation reference is the same marker with a citation identity and
+    // no body, so both share numbering, selection and opening.
     footnote: {
       group: "inline",
       inline: true,
       atom: true,
       selectable: true,
       marks: "",
-      attrs: { id: {}, body: {} },
+      attrs: { id: {}, body: { default: "" }, citationId: { default: null } },
       leafText: () => "",
       toDOM: (node) => [
         "sup",
-        { class: "footnote-marker", "data-footnote-id": node.attrs.id },
+        {
+          class: "footnote-marker",
+          "data-footnote-id": node.attrs.id,
+          ...(node.attrs.citationId === null
+            ? {}
+            : { "data-citation-id": node.attrs.citationId }),
+        },
       ],
     },
     paragraph: textBlock("p"),

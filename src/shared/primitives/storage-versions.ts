@@ -2,7 +2,7 @@
 export const STORAGE_VERSIONS = {
   database: 7,
   book: 14,
-  document: 2,
+  document: 3,
   wordCount: 1,
   backup: 6,
   transfer: 5,

@@ -9,7 +9,7 @@ and technical debt.
   - [x] Create a dedicated citations and references page.
   - [x] Support adding, editing, and deleting citations.
   - [ ] Support external URLs, books, articles, and other sources.
-  - [ ] Allow citations to be referenced from within chapters.
+  - [x] Allow citations to be referenced from within chapters.
   - [ ] Add inline footnote markers (*, †, ‡, §) and
         numbered superscripts (¹, ², ³). Numbered superscripts are
         done; symbol markers remain.

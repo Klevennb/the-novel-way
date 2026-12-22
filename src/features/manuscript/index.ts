@@ -12,8 +12,11 @@ export type {
   PictureBlock,
   PlaceholderBlock,
   TextRun,
+  CitationReference,
+  DocumentVersion,
   FootnoteMarker,
   InlineRun,
+  Marker,
 } from "./document";
 export type {
   Note,
@@ -30,8 +33,11 @@ export { FootnoteError } from "./footnote-commands";
 export type { EditorSession } from "./session";
 export { documentSchema, omittedPictureSourceSchema } from "./validation";
 export {
-  documentFootnotes,
+  citedIds,
+  documentMarkers,
+  isCitationReference,
   isFootnote,
+  isMarker,
   isOmittedPicture,
   proseOf,
   proseRuns,

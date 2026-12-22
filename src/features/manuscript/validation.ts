@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  documentFootnotes,
+  documentMarkers,
   documentVersionFor,
   type ManuscriptDocument,
   type OmittedPictureSource,
@@ -24,7 +24,13 @@ const footnoteMarker = z.strictObject({
     .refine((body) => body.trim().length > 0, "A footnote needs text.")
     .refine((body) => body === body.trim(), "Footnote text is not trimmed."),
 });
-const runs = z.array(z.union([textRun, footnoteMarker]));
+/** Only the citation's identity is kept; its details live with the book. */
+const citationReference = z.strictObject({
+  kind: z.literal("citation"),
+  id,
+  citationId: id,
+});
+const runs = z.array(z.union([textRun, footnoteMarker, citationReference]));
 /** Longest kept original file name, matching stored picture metadata. */
 const MAX_SOURCE_NAME = 255;
 export const omittedPictureSourceSchema: z.ZodType<OmittedPictureSource> =
@@ -68,7 +74,7 @@ const otherBlock = z.discriminatedUnion("kind", [
 const block = z.union([otherBlock, picture]);
 export const documentSchema: z.ZodType<ManuscriptDocument> = z
   .strictObject({
-    version: z.union([z.literal(1), z.literal(2)]),
+    version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     blocks: z.array(block),
   })
   .refine(
@@ -77,10 +83,10 @@ export const documentSchema: z.ZodType<ManuscriptDocument> = z
     "Block IDs must be unique",
   )
   .refine((doc) => {
-    const ids = documentFootnotes(doc).map((marker) => marker.id);
+    const ids = documentMarkers(doc).map((marker) => marker.id);
     return new Set(ids).size === ids.length;
-  }, "Footnote IDs must be unique")
+  }, "Footnote and citation reference IDs must be unique")
   .refine(
     (doc) => doc.version === documentVersionFor(doc.blocks),
-    "Document version 2 is used exactly when a footnote is present",
+    "The document version must be the oldest that holds its markers",
   );

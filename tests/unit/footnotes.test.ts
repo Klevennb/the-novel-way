@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   countWords,
-  documentFootnotes,
+  documentMarkers,
   documentSchema,
   openAnchoredEditor,
   type ManuscriptDocument,
@@ -107,7 +107,7 @@ describe("footnotes in the manuscript representation", () => {
 
   test("footnotes are numbered from 1 in reading order", () => {
     expect(
-      documentFootnotes(footnoted).map(({ id, number }) => [id, number]),
+      documentMarkers(footnoted).map(({ id, number }) => [id, number]),
     ).toEqual([
       ["f1", 1],
       ["f2", 2],
@@ -200,7 +200,7 @@ describe("footnotes in the editor", () => {
       ["f1", 2],
       ["f2", 3],
     ]);
-    expect(editor.footnotes()[1]?.body).toBe("Source f1");
+    expect(editor.footnotes()[1]).toMatchObject({ body: "Source f1" });
   });
 
   test("editing keeps identity; removal and passage deletion undo with the footnote intact", () => {
@@ -209,6 +209,7 @@ describe("footnotes in the editor", () => {
     expect(editor.editFootnote("f1", "Revised source")).toBe(true);
     expect(editor.footnotes()[0]).toEqual({
       id: "f1",
+      kind: "footnote",
       body: "Revised source",
       number: 1,
     });
@@ -217,6 +218,7 @@ describe("footnotes in the editor", () => {
     editor.undo();
     expect(editor.footnotes()[0]).toEqual({
       id: "f1",
+      kind: "footnote",
       body: "Revised source",
       number: 1,
     });
@@ -230,7 +232,7 @@ describe("footnotes in the editor", () => {
     editor.redo();
     editor.undo();
     expect(editor.footnotes().map((item) => item.id)).toEqual(["f1", "f2"]);
-    expect(editor.footnotes()[0]?.body).toBe("Revised source");
+    expect(editor.footnotes()[0]).toMatchObject({ body: "Revised source" });
     expect(() => editor.editFootnote("missing", "Text")).toThrow(
       /no longer in the chapter/,
     );

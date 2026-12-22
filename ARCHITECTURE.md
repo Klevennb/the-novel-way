@@ -21,6 +21,16 @@ node view. The book feature's footnote dialog reads and edits them through
 the editor session, so every change is an undoable editor transaction. See
 [ADR 0038](docs/adr/0038-inline-footnotes.md).
 
+Citation ticket 03 adds citation references: an inline run that stores
+only a citation ID and shares the footnote marker, numbering and commands
+in the manuscript feature. The book feature's marker controls route an
+opened marker to the footnote dialog or the citation reference dialog.
+The citation reference dialog reads current details from the book and
+shows them with the citations feature's shared details view. The book
+feature also refuses to delete cited citations and restores cited
+citations during chapter recovery. See
+[ADR 0039](docs/adr/0039-citation-references.md).
+
 Citation ticket 01 adds the citations feature: a pure source model,
 validation and commands, plus the Citations and references view. The book
 feature attaches the collection to the snapshot and mounts the view inside

@@ -42,8 +42,8 @@ function numberOf(decorations: readonly Decoration[]): number | undefined {
 }
 
 /**
- * A superscript showing the marker's number. The body appears as a tooltip;
- * screen readers hear "Footnote" before the number.
+ * A superscript showing the marker's number. A footnote's body appears as a
+ * tooltip; screen readers hear "Footnote" or "Citation" before the number.
  */
 export const footnoteNodeView: NodeViewConstructor = (
   initial,
@@ -59,8 +59,13 @@ export const footnoteNodeView: NodeViewConstructor = (
   const number = document.createElement("span");
   dom.append(label, number);
   const draw = (node: Node, decorations: readonly Decoration[]) => {
+    const cites = node.attrs.citationId !== null;
     dom.dataset.footnoteId = String(node.attrs.id);
-    dom.title = String(node.attrs.body);
+    // Citation details live with the book and are shown when it is opened.
+    if (cites) dom.dataset.citationId = String(node.attrs.citationId);
+    else delete dom.dataset.citationId;
+    dom.title = cites ? "" : String(node.attrs.body);
+    label.textContent = cites ? "Citation " : "Footnote ";
     number.textContent = String(numberOf(decorations) ?? "");
   };
   draw(initial, initialDecorations);

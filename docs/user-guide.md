@@ -21,6 +21,7 @@ There are no accounts or cloud synchronization. Exports are full backups
 - [Start a book](#start-a-book)
 - [Keep citations and references](#keep-citations-and-references)
 - [Add footnotes](#add-footnotes)
+- [Cite sources in chapters](#cite-sources-in-chapters)
 - [Organize chapters](#organize-chapters)
 - [Write and format](#write-and-format)
 - [Add pictures](#add-pictures)
@@ -115,8 +116,9 @@ type, enter a title and any authors, publisher, date, web address or other
 details, then choose **Add citation**. Web addresses must start with
 `https://` or `http://`; other addresses are refused with the draft kept.
 Use **Edit** and **Save citation** to change a source. **Delete** removes it
-and offers **Undo delete**. **Back to writing** returns to the editor with
-your writing as you left it. Citations save with the book, need editing
+and offers **Undo delete**. A source that a chapter still cites cannot be
+deleted; the message names the chapters, including any in the trash.
+**Back to writing** returns to the editor with your writing as you left it. Citations save with the book, need editing
 control, never change word counts, and are kept in restore points, backups
 and transfers.
 
@@ -133,6 +135,26 @@ back. Escape keeps any text you typed; choose **Cancel** to discard it.
 Footnotes never change word counts. They are saved with the chapter and kept
 in restore points, backups and transfers. The reader and PDF do not show
 footnotes yet.
+
+## Cite sources in chapters
+
+Place the cursor where the citation belongs and choose **Cite source** in the
+formatting controls. Choose a source from your citations and choose **Insert
+citation**. A numbered marker appears in the same numbering as your
+footnotes. Cite the same source as often as you need; each place gets its
+own number. If you have no citations yet, choose **Add a citation**. Add the
+source on the Citations and references page, then choose **Back to
+writing**. You return to the same place, ready to cite it.
+
+To see a citation's details, click its number, or move onto it with the arrow
+keys and press Enter. The details are always current: editing a source on the
+Citations and references page changes it everywhere it is cited. Use **Cite a
+different source** and **Use this source** to change this one place, or
+**Remove citation reference** to remove it. Other places and the source itself
+stay as they are, and **Undo** brings back what you changed. Citations never
+change word counts. Recovering a chapter from a restore point also brings
+back any source it cites that you deleted since. The reader and PDF do not
+show citations yet.
 
 ## Organize chapters
 

@@ -3,8 +3,10 @@ import {
   type Citation,
   type CitationCommand,
 } from "../citations/content";
+import { citedIds, type ManuscriptDocument } from "../manuscript/content";
 import {
   bookCitations,
+  orderedChapters,
   withCitations,
   type WritingBook,
   type WritingPorts,
@@ -28,6 +30,7 @@ export function changeCitations(
   command: CitationCommand,
   ports: WritingPorts,
 ): BookCitationChange {
+  if (command.kind === "remove") refuseCitedRemoval(book, command.id);
   const result = applyCitationCommand(bookCitations(book), command, ports);
   if (!result.changed) return { book, changed: false };
   const next = withCitations(book, result.citations);
@@ -41,4 +44,44 @@ export function changeCitations(
     createdId: result.createdId,
     removed: result.removed,
   };
+}
+
+/**
+ * Chapters that cite a citation, in manuscript order and then trash. A
+ * reference is never dropped or redirected, so these block deletion.
+ */
+export function citingChapters(
+  book: WritingBook,
+  citationId: string,
+): { title: string; trashed: boolean }[] {
+  const cites = (document: ManuscriptDocument) =>
+    citedIds(document).has(citationId);
+  return [
+    ...orderedChapters(book)
+      .filter((chapter) => cites(chapter.document))
+      .map((chapter) => ({ title: chapter.title, trashed: false })),
+    ...book.trash
+      .filter((item) => cites(item.chapter.document))
+      .map((item) => ({ title: item.chapter.title, trashed: true })),
+  ];
+}
+
+function refuseCitedRemoval(book: WritingBook, citationId: string): void {
+  const chapters = citingChapters(book, citationId);
+  if (!chapters.length) return;
+  const title = bookCitations(book).find(
+    (item) => item.id === citationId,
+  )?.title;
+  const names = chapters.map(
+    (chapter) =>
+      `“${chapter.title}”${chapter.trashed ? " (in the trash)" : ""}`,
+  );
+  throw new Error(
+    `“${title ?? "This citation"}” is still cited in ${listOf(names)}. Remove those citation references, then delete it. Nothing was changed.`,
+  );
+}
+
+function listOf(items: readonly string[]): string {
+  if (items.length < 3) return items.join(" and ");
+  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }

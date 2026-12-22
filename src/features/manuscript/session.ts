@@ -36,11 +36,14 @@ import {
 import { pictureNodeView, type PictureSource } from "./picture-view";
 import {
   canInsertFootnote,
+  citationReadOnly,
   editFootnote,
   editorFootnotes,
-  FootnoteError,
+  footnoteReadOnly,
+  insertCitationReference,
   insertFootnote,
   removeFootnote,
+  retargetCitationReference,
   returnToFootnote,
   selectedFootnote,
   uniqueFootnoteIds,
@@ -59,11 +62,6 @@ import {
   selectTextblockStart,
   selectTextblockEnd,
 } from "prosemirror-commands";
-
-const footnoteReadOnly = () =>
-  new FootnoteError(
-    "Take editing control to change footnotes. Your text is kept.",
-  );
 
 /** Marks a transaction that only places anchors decided outside the editor. */
 const PLACEMENT = "the-novel-way/anchor-placement";
@@ -279,12 +277,36 @@ export class EditorSession<T extends AnchoredItem> {
   removeFootnote(id: string): void {
     this.edit(removeFootnote(this.state, id), footnoteReadOnly);
   }
+  /** Cite a citation after the selection as one undoable step; returns its ID. */
+  insertCitationReference(citationId: string): string {
+    const id = crypto.randomUUID();
+    const transaction = insertCitationReference(this.state, citationId, id);
+    this.edit(transaction, citationReadOnly);
+    return id;
+  }
+  /** Point one reference at another citation; false when already there. */
+  retargetCitationReference(id: string, citationId: string): boolean {
+    const transaction = retargetCitationReference(this.state, id, citationId);
+    if (transaction) this.edit(transaction, citationReadOnly);
+    return !!transaction;
+  }
+  /** Remove one citation reference; the citation and other references stay. */
+  removeCitationReference(id: string): void {
+    this.edit(removeFootnote(this.state, id, "citation"), citationReadOnly);
+  }
+  /**
+   * Focus the text and show the editor's own selection. Focusing the element
+   * directly would let the browser move the cursor to the chapter start.
+   */
+  focus(): void {
+    if (this.editable) this.view?.focus();
+    else this.view?.dom.focus({ preventScroll: true });
+  }
   /** Put the cursor back beside a footnote's marker and focus the editor. */
   returnToFootnote(id: string): void {
     const transaction = returnToFootnote(this.state, id);
     if (transaction) this.dispatch(transaction);
-    if (this.editable) this.view?.focus();
-    else this.view?.dom.focus({ preventScroll: true });
+    this.focus();
   }
   private activateSelectedFootnote(): boolean {
     const footnote = selectedFootnote(this.state);

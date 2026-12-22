@@ -78,3 +78,54 @@ test("footnotes survive a browser restart with the server stopped and stay edita
     await removeProfile(profile);
   }
 });
+
+test("citation references survive an offline restart with their current details", async ({
+  playwright,
+  browserName,
+}) => {
+  const server = await offlineServer();
+  const engine = playwright[browserName];
+  const profile = await mkdtemp(path.join(tmpdir(), "nw-offline-"));
+  const first = await engine.launchPersistentContext(profile);
+  try {
+    const page = await first.newPage();
+    await openBook(page, "writing", server.url);
+    await expect(page.locator("#offline-message")).toContainText(
+      "Ready to reopen offline",
+    );
+    await page.getByRole("button", { name: "Create book" }).click();
+    await prose(page).fill("Offline harbour words");
+    await expect(page.locator("#save-status")).toHaveText("Saved");
+    await page
+      .getByRole("button", { name: "Citations and references" })
+      .click();
+    await page.getByLabel("Title", { exact: true }).fill("Harbour tables");
+    await page.getByRole("button", { name: "Add citation" }).click();
+    await page.getByRole("button", { name: "Back to writing" }).click();
+    await prose(page).focus();
+    await page.keyboard.press("End");
+    await page.locator("#cite-button").click();
+    await page.getByRole("button", { name: "Insert citation" }).click();
+    await expect(markers(page)).toHaveText(["Citation 1"]);
+    await expect(page.locator("#save-status")).toHaveText("Saved");
+  } finally {
+    await first.close();
+    await server.close();
+  }
+  const reopened = await engine.launchPersistentContext(profile, {
+    offline: true,
+  });
+  try {
+    const page = await reopened.newPage();
+    await openBook(page, "writing", server.url);
+    await expect(markers(page)).toHaveText(["Citation 1"]);
+    await expect(page.locator("#word-count")).toHaveText("3 words");
+    await markers(page).first().click();
+    await expect(page.locator("#citation-dialog")).toContainText(
+      "Harbour tables",
+    );
+  } finally {
+    await reopened.close();
+    await removeProfile(profile);
+  }
+});

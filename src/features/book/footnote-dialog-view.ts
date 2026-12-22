@@ -138,7 +138,7 @@ export function mountFootnoteDialog(
         .editor()
         ?.footnotes()
         .find((item) => item.id === id);
-      if (!footnote) return;
+      if (footnote?.kind !== "footnote") return;
       show(
         {
           mode: "edit",

@@ -55,7 +55,7 @@ Author-only material associated with a whole chapter or a specific passage or pi
 _Avoid_: Footnote (which suggests reader-facing content)
 
 **Footnote**:
-Reader-facing text attached to one point in a chapter's prose and shown there as a numbered marker. Footnotes are numbered from 1 in reading order within each chapter and never count as words.
+Reader-facing text attached to one point in a chapter's prose and shown there as a numbered marker. Footnotes are numbered from 1 in reading order within each chapter, together with citation references, and never count as words.
 _Avoid_: Note (which is author-only)
 
 **Editor view**:
@@ -118,6 +118,10 @@ An optional bookshelf image saved in book settings, separate from the manuscript
 
 **Citation**:
 A source record kept with one book on its Citations and references page, such as a website, book or article, with a stable identity. Citations never change the manuscript or its word count.
+
+**Citation reference**:
+One place in a chapter's prose that cites a citation, shown as a numbered marker in the chapter's footnote sequence. It refers to the citation by identity, so editing the citation changes every reference, and it never counts as words.
+_Avoid_: Citation (which is the source record itself)
 
 **Picture**:
 A reader-facing image placed between manuscript paragraphs, with an optional caption and an accessibility description.
