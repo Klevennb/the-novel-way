@@ -212,6 +212,7 @@ describe("footnotes in the editor", () => {
       kind: "footnote",
       body: "Revised source",
       number: 1,
+      label: "1",
     });
     editor.removeFootnote("f1");
     expect(editor.footnotes().map((item) => item.id)).toEqual(["f2"]);
@@ -221,6 +222,7 @@ describe("footnotes in the editor", () => {
       kind: "footnote",
       body: "Revised source",
       number: 1,
+      label: "1",
     });
     editor.apply({
       kind: "delete",

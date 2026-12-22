@@ -1,49 +1,100 @@
 import type { Node } from "prosemirror-model";
-import { NodeSelection, Plugin } from "prosemirror-state";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  type EditorState,
+  type Transaction,
+} from "prosemirror-state";
 import {
   Decoration,
   DecorationSet,
   type EditorView,
   type NodeViewConstructor,
 } from "prosemirror-view";
+import {
+  DEFAULT_MARKER_STYLE,
+  markerLabel,
+  type MarkerStyle,
+} from "./marker-labels";
 
 interface NumberSpec {
   footnoteNumber: number;
+  footnoteLabel: string;
 }
 
-const cache = new WeakMap<Node, DecorationSet>();
+const markerStyleKey = new PluginKey<MarkerStyle>("markerStyle");
+const caches: Record<MarkerStyle, WeakMap<Node, DecorationSet>> = {
+  numbers: new WeakMap(),
+  symbols: new WeakMap(),
+};
 
-/** Number markers from 1 in reading order; recomputed only for new docs. */
-function numbers(doc: Node): DecorationSet {
+/**
+ * Number markers from 1 in reading order and label them in the book's
+ * style; recomputed only for a new document or style.
+ */
+function numbers(doc: Node, style: MarkerStyle): DecorationSet {
+  const cache = caches[style];
   const cached = cache.get(doc);
   if (cached) return cached;
   const decorations: Decoration[] = [];
   doc.descendants((node, position) => {
-    if (node.type.name === "footnote")
-      decorations.push(
-        Decoration.node(position, position + node.nodeSize, {}, {
-          footnoteNumber: decorations.length + 1,
-        } satisfies NumberSpec),
-      );
+    if (node.type.name !== "footnote") return;
+    const footnoteNumber = decorations.length + 1;
+    decorations.push(
+      Decoration.node(position, position + node.nodeSize, {}, {
+        footnoteNumber,
+        footnoteLabel: markerLabel(footnoteNumber, style),
+      } satisfies NumberSpec),
+    );
   });
   const set = DecorationSet.create(doc, decorations);
   cache.set(doc, set);
   return set;
 }
 
-export const footnoteNumbers = () =>
-  new Plugin({ props: { decorations: (state) => numbers(state.doc) } });
+/** The book's marker style, kept outside the document and its history. */
+export const footnoteNumbers = (style: MarkerStyle = DEFAULT_MARKER_STYLE) =>
+  new Plugin<MarkerStyle>({
+    key: markerStyleKey,
+    state: {
+      init: () => style,
+      apply: (transaction, current) =>
+        transaction.getMeta(markerStyleKey) ?? current,
+    },
+    props: {
+      decorations: (state) => numbers(state.doc, markerStyleOf(state)),
+    },
+  });
 
-function numberOf(decorations: readonly Decoration[]): number | undefined {
+export const markerStyleOf = (state: EditorState): MarkerStyle =>
+  markerStyleKey.getState(state) ?? DEFAULT_MARKER_STYLE;
+
+/** Relabel every marker; changes no content and adds no undo step. */
+export const withMarkerStyle = (
+  transaction: Transaction,
+  style: MarkerStyle,
+): Transaction =>
+  transaction.setMeta(markerStyleKey, style).setMeta("addToHistory", false);
+
+function specOf(decorations: readonly Decoration[]): NumberSpec | undefined {
   for (const decoration of decorations) {
     const spec: Partial<NumberSpec> = decoration.spec;
-    if (typeof spec.footnoteNumber === "number") return spec.footnoteNumber;
+    if (
+      typeof spec.footnoteNumber === "number" &&
+      typeof spec.footnoteLabel === "string"
+    )
+      return {
+        footnoteNumber: spec.footnoteNumber,
+        footnoteLabel: spec.footnoteLabel,
+      };
   }
 }
 
 /**
- * A superscript showing the marker's number. A footnote's body appears as a
- * tooltip; screen readers hear "Footnote" or "Citation" before the number.
+ * A superscript showing the marker's label. A footnote's body appears as a
+ * tooltip. Screen readers hear "Footnote" or "Citation" and the number; a
+ * symbol is hidden from them, since symbol names are read inconsistently.
  */
 export const footnoteNodeView: NodeViewConstructor = (
   initial,
@@ -53,11 +104,10 @@ export const footnoteNodeView: NodeViewConstructor = (
 ) => {
   const dom = document.createElement("sup");
   dom.className = "footnote-marker";
+  const name = document.createElement("span");
+  name.className = "visually-hidden";
   const label = document.createElement("span");
-  label.className = "visually-hidden";
-  label.textContent = "Footnote ";
-  const number = document.createElement("span");
-  dom.append(label, number);
+  dom.append(name, label);
   const draw = (node: Node, decorations: readonly Decoration[]) => {
     const cites = node.attrs.citationId !== null;
     dom.dataset.footnoteId = String(node.attrs.id);
@@ -65,8 +115,16 @@ export const footnoteNodeView: NodeViewConstructor = (
     if (cites) dom.dataset.citationId = String(node.attrs.citationId);
     else delete dom.dataset.citationId;
     dom.title = cites ? "" : String(node.attrs.body);
-    label.textContent = cites ? "Citation " : "Footnote ";
-    number.textContent = String(numberOf(decorations) ?? "");
+    const kind = cites ? "Citation " : "Footnote ";
+    const spec = specOf(decorations);
+    const number = String(spec?.footnoteNumber ?? "");
+    const shown = spec?.footnoteLabel ?? "";
+    // Numbers are read as they are shown; symbols get the number instead.
+    const symbol = shown !== number;
+    name.textContent = symbol ? `${kind}${number} ` : kind;
+    label.textContent = shown;
+    if (symbol) label.setAttribute("aria-hidden", "true");
+    else label.removeAttribute("aria-hidden");
   };
   draw(initial, initialDecorations);
   return {

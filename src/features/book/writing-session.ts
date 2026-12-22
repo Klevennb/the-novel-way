@@ -1,5 +1,7 @@
 import {
   withCover,
+  withMarkerStyle,
+  bookMarkerStyle,
   chapterText,
   editWritingBook,
   editWritingDocument,
@@ -28,6 +30,7 @@ import { changeIdeaBoard } from "./idea-board-change";
 import { changeMindMaps } from "./mind-map-change";
 import { changeCitations, type BookCitationChange } from "./citation-change";
 import type { CitationCommand } from "../citations/content";
+import type { MarkerStyle } from "../manuscript/content";
 import { recoverChapter } from "./chapter-recovery";
 import { expiredTrash, purgeTrash } from "./trash-retention";
 import type { IdeaBoardCommand, MindMapAction } from "../brainstorming/content";
@@ -201,6 +204,12 @@ export class WritingSession {
   updateCover(assetId: string | null): void {
     this.requireEditable("changing the cover");
     this.enqueue(withCover(this.current.book, assetId));
+  }
+  /** Relabel the book's markers; choosing the current style queues nothing. */
+  updateMarkerStyle(style: MarkerStyle): void {
+    this.requireEditable("changing the marker style");
+    if (bookMarkerStyle(this.current.book) === style) return;
+    this.enqueue(withMarkerStyle(this.current.book, style));
   }
   updateMetadata(title: string, author: string): void {
     if (this.current.access !== "editable" || this.current.conflict) return;

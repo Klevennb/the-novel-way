@@ -1,5 +1,22 @@
 import { FootnoteError, type Footnote } from "../manuscript";
 
+/**
+ * Title a marker dialog by its kind and number. A symbol label follows for
+ * sighted authors only; screen readers already hear the number.
+ */
+export function titleMarker(
+  title: HTMLElement,
+  heading: string,
+  marker?: Pick<Footnote, "number" | "label">,
+): void {
+  title.textContent = heading;
+  if (!marker || marker.label === String(marker.number)) return;
+  const symbol = document.createElement("span");
+  symbol.setAttribute("aria-hidden", "true");
+  symbol.textContent = ` (${marker.label})`;
+  title.append(symbol);
+}
+
 /** The editor operations the dialog needs; changes are undoable edits. */
 export interface FootnoteEditor {
   footnotes(): Footnote[];
@@ -44,10 +61,15 @@ export function mountFootnoteDialog(
 
   const dirty = () =>
     !!target && text.value !== (target.mode === "edit" ? target.original : "");
-  const show = (next: Target, heading: string, body: string) => {
+  const show = (
+    next: Target,
+    heading: string,
+    body: string,
+    marker?: Footnote,
+  ) => {
     target = next;
     const editable = ports.editable();
-    title.textContent = heading;
+    titleMarker(title, heading, marker);
     text.value = body;
     text.readOnly = !editable;
     readOnly.hidden = editable;
@@ -148,6 +170,7 @@ export function mountFootnoteDialog(
         },
         `Footnote ${footnote.number}`,
         footnote.body,
+        footnote,
       );
     },
     hasUnsafeWork: () => dialog.open && dirty(),

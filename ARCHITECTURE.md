@@ -31,6 +31,13 @@ feature also refuses to delete cited citations and restores cited
 citations during chapter recovery. See
 [ADR 0039](docs/adr/0039-citation-references.md).
 
+Citation ticket 04 adds marker styles. The manuscript feature's pure
+`markerLabel` turns a marker's position in its chapter into a number or a
+symbol. The marker plugin holds the book's style outside the document and
+its history. The book stores the style as a setting and offers the switch in
+Book details; the rich writing view passes it to the editor on each render.
+See [ADR 0040](docs/adr/0040-marker-styles.md).
+
 Citation ticket 01 adds the citations feature: a pure source model,
 validation and commands, plus the Citations and references view. The book
 feature attaches the collection to the snapshot and mounts the view inside

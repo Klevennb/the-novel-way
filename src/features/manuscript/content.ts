@@ -33,6 +33,12 @@ export {
   proseRuns,
 } from "./document";
 export { countWords, WORD_COUNT_VERSION } from "./word-count";
+export {
+  DEFAULT_MARKER_STYLE,
+  MARKER_SYMBOLS,
+  markerLabel,
+  type MarkerStyle,
+} from "./marker-labels";
 export { passageContextSchema } from "./notes";
 export { excerptOf, resolvePassage } from "./passage-text";
 export type { ResolvedPassage } from "./passage-text";

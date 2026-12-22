@@ -50,6 +50,7 @@ const manifestFields = {
     z.literal(12),
     z.literal(13),
     z.literal(14),
+    z.literal(15),
   ]),
   bookId: z.string().min(1),
   files: z.array(

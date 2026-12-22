@@ -29,10 +29,10 @@ const SUPPORTED_FORMAT_VERSIONS = [
 /**
  * Schema 10 combines goal baselines and the idea board; schema 11 adds named
  * mind maps; schema 12 adds chapter recovery and permanent trash removal.
- * Schema 13 adds covers and schema 14 adds citations. Schemas 8–13 still
- * import.
+ * Schema 13 adds covers, 14 adds citations and 15 adds symbol markers. The
+ * header names the active book's schema, so schemas 8–14 still import.
  */
-export const TRANSFER_SCHEMA_VERSION = 14;
+export const TRANSFER_SCHEMA_VERSION = 15;
 /**
  * Document version 2 adds footnote markers and 3 adds citation references.
  * The header names the newest version any chapter uses, so transfers
@@ -46,6 +46,7 @@ const SUPPORTED_SCHEMA_VERSIONS = [
   11,
   12,
   13,
+  14,
   TRANSFER_SCHEMA_VERSION,
 ];
 /**
@@ -85,6 +86,7 @@ export const bookTransferSchema = z
       z.literal(TRANSFER_SCHEMA_VERSION),
       z.literal(12),
       z.literal(13),
+      z.literal(14),
     ]),
     documentVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     countVersion: z.literal(1),

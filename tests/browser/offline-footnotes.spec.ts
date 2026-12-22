@@ -129,3 +129,47 @@ test("citation references survive an offline restart with their current details"
     await removeProfile(profile);
   }
 });
+
+test("the marker style survives an offline restart", async ({
+  playwright,
+  browserName,
+}) => {
+  const server = await offlineServer();
+  const engine = playwright[browserName];
+  const profile = await mkdtemp(path.join(tmpdir(), "nw-offline-"));
+  const first = await engine.launchPersistentContext(profile);
+  try {
+    const page = await first.newPage();
+    await openBook(page, "writing", server.url);
+    await expect(page.locator("#offline-message")).toContainText(
+      "Ready to reopen offline",
+    );
+    await page.getByRole("button", { name: "Create book" }).click();
+    await prose(page).fill("Offline harbour words");
+    await expect(page.locator("#save-status")).toHaveText("Saved");
+    await addFootnote(page, "Tide tables");
+    await page.getByRole("radio", { name: "Symbols (*, †, ‡, §)" }).check();
+    await expect(page.locator("#save-status")).toHaveText("Saved");
+  } finally {
+    await first.close();
+    await server.close();
+  }
+  const reopened = await engine.launchPersistentContext(profile, {
+    offline: true,
+  });
+  try {
+    const page = await reopened.newPage();
+    await openBook(page, "writing", server.url);
+    await expect(markers(page).locator('[aria-hidden="true"]')).toHaveText([
+      "*",
+    ]);
+    await expect(markers(page).first()).toHaveAttribute("title", "Tide tables");
+    await expect(
+      page.getByRole("radio", { name: "Symbols (*, †, ‡, §)" }),
+    ).toBeChecked();
+    await expect(page.locator("#word-count")).toHaveText("3 words");
+  } finally {
+    await reopened.close();
+    await removeProfile(profile);
+  }
+});

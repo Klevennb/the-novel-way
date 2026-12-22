@@ -7,12 +7,19 @@ import {
 } from "prosemirror-state";
 import { editorSchema } from "./editor-schema";
 import { FOOTNOTE_BODY_LIMIT } from "./validation";
+import { markerStyleOf } from "./footnote-view";
+import {
+  DEFAULT_MARKER_STYLE,
+  markerLabel,
+  type MarkerStyle,
+} from "./marker-labels";
 
 /**
- * A marker as the editor shows it, numbered in chapter reading order: a
- * footnote with its text, or a reference to one of the book's citations.
+ * A marker as the editor shows it, numbered in chapter reading order and
+ * labeled in the book's style: a footnote with its text, or a reference to
+ * one of the book's citations.
  */
-export type Footnote = { id: string; number: number } & (
+export type Footnote = { id: string; number: number; label: string } & (
   { kind: "footnote"; body: string } | { kind: "citation"; citationId: string }
 );
 
@@ -50,21 +57,21 @@ function markers(doc: Node): { node: Node; position: number }[] {
   return found;
 }
 
-function asFootnote(node: Node, index: number): Footnote {
+function asFootnote(node: Node, index: number, style: MarkerStyle): Footnote {
   const id = String(node.attrs.id);
+  const number = index + 1;
+  const label = markerLabel(number, style);
   const { body, citationId } = node.attrs;
   return citationId === null
-    ? { id, number: index + 1, kind: "footnote", body: String(body) }
-    : {
-        id,
-        number: index + 1,
-        kind: "citation",
-        citationId: String(citationId),
-      };
+    ? { id, number, label, kind: "footnote", body: String(body) }
+    : { id, number, label, kind: "citation", citationId: String(citationId) };
 }
 
-export function editorFootnotes(doc: Node): Footnote[] {
-  return markers(doc).map(({ node }, index) => asFootnote(node, index));
+export function editorFootnotes(
+  doc: Node,
+  style: MarkerStyle = DEFAULT_MARKER_STYLE,
+): Footnote[] {
+  return markers(doc).map(({ node }, index) => asFootnote(node, index, style));
 }
 
 const MISSING_FOOTNOTE =
@@ -97,7 +104,7 @@ export function selectedFootnote(state: EditorState): Footnote | undefined {
     selection.node.type.name !== "footnote"
   )
     return;
-  return editorFootnotes(state.doc).find(
+  return editorFootnotes(state.doc, markerStyleOf(state)).find(
     (footnote) => footnote.id === selection.node.attrs.id,
   );
 }

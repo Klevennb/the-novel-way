@@ -197,6 +197,16 @@ const citedBookSchema = recoveryBookSchema.extend({
   cover: coveredBookSchema.shape.cover.optional(),
   citations: z.array(citationSchema).min(1),
 });
+/**
+ * Schema 15 labels markers with symbols; numbers need no setting. The cover
+ * and citations become optional.
+ */
+const markedBookSchema = recoveryBookSchema.extend({
+  schemaVersion: z.literal(15),
+  cover: citedBookSchema.shape.cover,
+  citations: citedBookSchema.shape.citations.optional(),
+  markerStyle: z.literal("symbols"),
+});
 interface ChapterDocuments {
   chapter: { document: ManuscriptDocument } | null;
   remainingChapters?: { document: ManuscriptDocument }[];
@@ -232,6 +242,7 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       recoveryBookSchema,
       coveredBookSchema,
       citedBookSchema,
+      markedBookSchema,
     ]),
   })
   .refine(
@@ -243,7 +254,8 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
     book:
       book.schemaVersion === 12 ||
       book.schemaVersion === 13 ||
-      book.schemaVersion === 14
+      book.schemaVersion === 14 ||
+      book.schemaVersion === 15
         ? book
         : {
             ...book,
@@ -279,7 +291,9 @@ export const savedWritingBookSchema: z.ZodType<SavedWritingBook> = z
       issue("A note belongs to an unavailable chapter.");
     ideaBoardIssues(book.ideaBoard, chapterIds).forEach(issue);
     mindMapIssues(book.mindMaps, chapterIds).forEach(issue);
-    citationIssues("citations" in book ? book.citations : []).forEach(issue);
+    citationIssues(("citations" in book && book.citations) || []).forEach(
+      issue,
+    );
     const cardIds = new Set(allCards(book.ideaBoard).map((card) => card.id));
     if (
       allMaps(book.mindMaps)
