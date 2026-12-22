@@ -9,8 +9,11 @@ export type {
   PictureBlock,
   PlaceholderBlock,
   TextRun,
+  CitationReference,
+  DocumentVersion,
   FootnoteMarker,
   InlineRun,
+  Marker,
 } from "./document";
 export type {
   PassageContext,
@@ -20,8 +23,11 @@ export type {
 } from "./notes";
 export { documentSchema, omittedPictureSourceSchema } from "./validation";
 export {
-  documentFootnotes,
+  citedIds,
+  documentMarkers,
+  isCitationReference,
   isFootnote,
+  isMarker,
   isOmittedPicture,
   proseOf,
   proseRuns,

@@ -8,17 +8,28 @@ import {
 import { editorSchema } from "./editor-schema";
 import { FOOTNOTE_BODY_LIMIT } from "./validation";
 
-/** A footnote as the editor shows it, numbered in chapter reading order. */
-export interface Footnote {
-  id: string;
-  body: string;
-  number: number;
-}
+/**
+ * A marker as the editor shows it, numbered in chapter reading order: a
+ * footnote with its text, or a reference to one of the book's citations.
+ */
+export type Footnote = { id: string; number: number } & (
+  { kind: "footnote"; body: string } | { kind: "citation"; citationId: string }
+);
 
 /** A footnote change the author can correct, with their text kept. */
 export class FootnoteError extends Error {
   override name = "FootnoteError";
 }
+
+/** Refusals for a tab without editing control; content is unchanged. */
+export const footnoteReadOnly = () =>
+  new FootnoteError(
+    "Take editing control to change footnotes. Your text is kept.",
+  );
+export const citationReadOnly = () =>
+  new FootnoteError(
+    "Take editing control to change citation references. Nothing was changed.",
+  );
 
 /** Normalize typed footnote text, refusing blank or oversized text. */
 export function footnoteBody(text: string): string {
@@ -39,23 +50,43 @@ function markers(doc: Node): { node: Node; position: number }[] {
   return found;
 }
 
-const asFootnote = (node: Node, index: number): Footnote => ({
-  id: String(node.attrs.id),
-  body: String(node.attrs.body),
-  number: index + 1,
-});
+function asFootnote(node: Node, index: number): Footnote {
+  const id = String(node.attrs.id);
+  const { body, citationId } = node.attrs;
+  return citationId === null
+    ? { id, number: index + 1, kind: "footnote", body: String(body) }
+    : {
+        id,
+        number: index + 1,
+        kind: "citation",
+        citationId: String(citationId),
+      };
+}
 
 export function editorFootnotes(doc: Node): Footnote[] {
   return markers(doc).map(({ node }, index) => asFootnote(node, index));
 }
 
-function position(doc: Node, id: string): number {
+const MISSING_FOOTNOTE =
+  "This footnote is no longer in the chapter. Your text is kept; copy it before closing.";
+const MISSING_REFERENCE =
+  "This citation reference is no longer in the chapter. Nothing was changed.";
+
+/** A marker of the given kind; a citation reference has a citation ID. */
+function position(doc: Node, id: string, kind: Footnote["kind"]): number {
   const found = markers(doc).find(({ node }) => node.attrs.id === id);
-  if (!found)
+  const cites = found?.node.attrs.citationId !== null;
+  if (!found || cites !== (kind === "citation"))
     throw new FootnoteError(
-      "This footnote is no longer in the chapter. Your text is kept; copy it before closing.",
+      kind === "citation" ? MISSING_REFERENCE : MISSING_FOOTNOTE,
     );
   return found.position;
+}
+
+function citationIdentity(citationId: string): string {
+  if (!citationId)
+    throw new FootnoteError("Choose a citation from the book's sources.");
+  return citationId;
 }
 
 /** The footnote whose marker is selected, if any. */
@@ -85,18 +116,53 @@ export function insertFootnote(
   body: string,
   id: string,
 ): Transaction {
+  return insertMarker(state, "footnote", () => ({
+    id,
+    body: footnoteBody(body),
+  }));
+}
+
+/** Cite a citation where the selection ends, as its own numbered marker. */
+export function insertCitationReference(
+  state: EditorState,
+  citationId: string,
+  id: string,
+): Transaction {
+  return insertMarker(state, "citation", () => ({
+    id,
+    citationId: citationIdentity(citationId),
+  }));
+}
+
+function insertMarker(
+  state: EditorState,
+  kind: Footnote["kind"],
+  attrs: () => Record<string, string>,
+): Transaction {
   if (!canInsertFootnote(state))
     throw new FootnoteError(
-      "Place the cursor in the chapter text, then add the footnote.",
+      `Place the cursor in the chapter text, then add the ${kind === "citation" ? "citation" : "footnote"}.`,
     );
   const at = state.selection.to;
   const transaction = state.tr.insert(
     at,
-    editorSchema.node("footnote", { id, body: footnoteBody(body) }),
+    editorSchema.node("footnote", attrs()),
   );
   return transaction
     .setSelection(TextSelection.create(transaction.doc, at + 1))
     .scrollIntoView();
+}
+
+/** Point one reference at another citation; undefined when unchanged. */
+export function retargetCitationReference(
+  state: EditorState,
+  id: string,
+  citationId: string,
+): Transaction | undefined {
+  const at = position(state.doc, id, "citation");
+  const next = citationIdentity(citationId);
+  if (state.doc.nodeAt(at)?.attrs.citationId === next) return;
+  return state.tr.setNodeAttribute(at, "citationId", next);
 }
 
 /** Replace a footnote's text; undefined when the text is unchanged. */
@@ -105,15 +171,22 @@ export function editFootnote(
   id: string,
   body: string,
 ): Transaction | undefined {
-  const at = position(state.doc, id);
+  const at = position(state.doc, id, "footnote");
   const next = footnoteBody(body);
   if (state.doc.nodeAt(at)?.attrs.body === next) return;
   return state.tr.setNodeAttribute(at, "body", next);
 }
 
-/** Remove a marker and its text as one undoable step. */
-export function removeFootnote(state: EditorState, id: string): Transaction {
-  const at = position(state.doc, id);
+/**
+ * Remove a marker as one undoable step: a footnote with its text, or one
+ * citation reference, leaving the citation and other references intact.
+ */
+export function removeFootnote(
+  state: EditorState,
+  id: string,
+  kind: Footnote["kind"] = "footnote",
+): Transaction {
+  const at = position(state.doc, id, kind);
   const transaction = state.tr.delete(at, at + 1);
   return transaction
     .setSelection(TextSelection.create(transaction.doc, at))

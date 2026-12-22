@@ -34,10 +34,11 @@ const SUPPORTED_FORMAT_VERSIONS = [
  */
 export const TRANSFER_SCHEMA_VERSION = 14;
 /**
- * Document version 2 adds footnote markers. The header names the newest
- * version any chapter uses, so footnote-free transfers still declare 1.
+ * Document version 2 adds footnote markers and 3 adds citation references.
+ * The header names the newest version any chapter uses, so transfers
+ * without markers still declare 1.
  */
-export const TRANSFER_DOCUMENT_VERSION = 2;
+export const TRANSFER_DOCUMENT_VERSION = 3;
 const SUPPORTED_SCHEMA_VERSIONS = [
   8,
   9,
@@ -85,7 +86,7 @@ export const bookTransferSchema = z
       z.literal(12),
       z.literal(13),
     ]),
-    documentVersion: z.union([z.literal(1), z.literal(2)]),
+    documentVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     countVersion: z.literal(1),
     exportedAt: z.iso.datetime(),
     mediaPolicy: z.literal("omitted"),

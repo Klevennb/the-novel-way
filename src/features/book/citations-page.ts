@@ -3,7 +3,11 @@ import { bookCitations } from "./writing-book";
 import type { WritingSession } from "./writing-session";
 
 export interface CitationsPage extends CitationsView {
-  open(): void;
+  /**
+   * Show the page. `returnTo` runs instead of focusing the opener when the
+   * author goes back, so a visit started while citing returns to the text.
+   */
+  open(returnTo?: () => void): void;
   close(): void;
 }
 
@@ -46,21 +50,27 @@ export function mountCitationsPage(
     draftChanged: links.draftChanged,
     close: () => page.close(),
   });
+  let returnTo: (() => void) | undefined;
   const page: CitationsPage = {
     ...view,
-    open() {
+    open(next) {
+      returnTo = next;
       show(true);
       view.render();
       view.focus();
     },
     close() {
+      const back = returnTo;
+      returnTo = undefined;
       show(false);
-      links.opener.focus();
+      if (back) back();
+      else links.opener.focus();
     },
   };
-  links.opener.addEventListener("click", () =>
-    root.hidden ? page.open() : page.close(),
-  );
+  links.opener.addEventListener("click", () => {
+    if (root.hidden) page.open();
+    else page.close();
+  });
   show(false);
   return page;
 }

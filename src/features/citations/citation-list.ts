@@ -1,20 +1,12 @@
-import { CITATION_KIND_LABELS, isLinkable, type Citation } from "./citation";
+import type { Citation } from "./citation";
+import { citationDetails } from "./citation-details";
 
 export interface CitationListActions {
   edit(id: string): void;
   remove(id: string): void;
 }
 
-function detail(list: HTMLElement, term: string, value: string): void {
-  if (!value) return;
-  const dt = document.createElement("dt");
-  dt.textContent = term;
-  const dd = document.createElement("dd");
-  dd.textContent = value;
-  list.append(dt, dd);
-}
-
-/** One source, built with DOM text APIs so saved text is never markup. */
+/** One source with its edit and delete actions. */
 function citationItem(
   citation: Citation,
   actions: CitationListActions,
@@ -22,28 +14,7 @@ function citationItem(
   const item = document.createElement("li");
   item.dataset.citationId = citation.id;
   item.className = "citation-item";
-  const heading = document.createElement("h4");
-  heading.textContent = citation.title;
-  const kind = document.createElement("p");
-  kind.className = "citation-kind";
-  kind.textContent = CITATION_KIND_LABELS[citation.kind];
-  const details = document.createElement("dl");
-  detail(details, "Authors or creators", citation.creators);
-  detail(details, "Publisher or publication", citation.publication);
-  detail(details, "Date published", citation.published);
-  detail(details, "Other details", citation.details);
-  item.append(heading, kind, details);
-  if (isLinkable(citation.url)) {
-    const link = document.createElement("a");
-    link.href = citation.url;
-    link.textContent = citation.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer external";
-    link.className = "citation-url";
-    const paragraph = document.createElement("p");
-    paragraph.append(link);
-    item.append(paragraph);
-  }
+  item.append(...citationDetails(citation, "h4"));
   const controls = document.createElement("p");
   for (const [label, action] of [
     ["Edit", actions.edit],

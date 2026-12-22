@@ -323,7 +323,7 @@ summary {
   border-radius: var(--radius);
   max-width: 100%;
 }
-/* Footnote markers: one numbered superscript per footnote in the editor. */
+/* Markers: one numbered superscript per footnote or citation reference. */
 #rich-editor .footnote-marker {
   padding-inline: 0.15em;
   color: var(--accent);
@@ -350,5 +350,16 @@ summary {
   font: inherit;
 }
 #footnote-dialog [data-footnote-error]:empty {
+  display: none;
+}
+/* Citing a source: one choice from the book's citations. */
+#citation-dialog {
+  max-width: 36rem;
+}
+#citation-dialog select {
+  max-width: 100%;
+  font: inherit;
+}
+#citation-dialog [data-cite-error]:empty {
   display: none;
 }

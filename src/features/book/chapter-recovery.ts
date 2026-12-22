@@ -1,8 +1,11 @@
-import { countWords } from "../manuscript/content";
+import { citedIds, countWords } from "../manuscript/content";
+import type { Citation } from "../citations/content";
 import { reconcileAnchor, type BookNote } from "../notes";
 import {
+  bookCitations,
   orderedChapters,
   reportingDate,
+  withCitations,
   type WritingBook,
   type WritingChapter,
   type WritingPorts,
@@ -40,6 +43,26 @@ function recoveredNotes(
     return restored ?? reconcileAnchor(note, earlier.document);
   });
   return [...notes, ...kept.values()];
+}
+
+/**
+ * The book's citations followed by any the recovered text cites that were
+ * deleted since the restore point, so no reference comes back unresolved.
+ * Citations still in the book keep their current details.
+ */
+function recoveredCitations(
+  book: WritingBook,
+  source: WritingBook,
+  earlier: WritingChapter,
+): Citation[] {
+  const current = bookCitations(book);
+  const cited = citedIds(earlier.document);
+  const returning = bookCitations(source).filter(
+    (citation) =>
+      cited.has(citation.id) &&
+      !current.some((item) => item.id === citation.id),
+  );
+  return [...current, ...returning];
 }
 
 /** Place a returning chapter at its earlier position and act, if still possible. */
@@ -106,25 +129,28 @@ export function recoverChapter(
         groups: book.groups,
       }
     : insertChapter(book, source, structuredClone(earlier));
-  const next: WritingBook = {
-    ...book,
-    ...structure,
-    notes,
-    activity: [
-      ...book.activity,
-      {
-        id: ports.id(),
-        chapterId,
-        chapterTitle: earlier.title,
-        kind: "chapter-recovered",
-        occurredAt,
-        date: reportingDate(occurredAt, book.reportingTimeZone),
-        before: current ? countWords(current.document) : 0,
-        after: countWords(earlier.document),
-        countVersion: 1,
-      },
-    ],
-  };
+  const next: WritingBook = withCitations(
+    {
+      ...book,
+      ...structure,
+      notes,
+      activity: [
+        ...book.activity,
+        {
+          id: ports.id(),
+          chapterId,
+          chapterTitle: earlier.title,
+          kind: "chapter-recovered",
+          occurredAt,
+          date: reportingDate(occurredAt, book.reportingTimeZone),
+          before: current ? countWords(current.document) : 0,
+          after: countWords(earlier.document),
+          countVersion: 1,
+        },
+      ],
+    },
+    recoveredCitations(book, source, earlier),
+  );
   const parsed = savedWritingBookSchema.safeParse({ revision: 0, book: next });
   if (!parsed.success)
     throw new Error(

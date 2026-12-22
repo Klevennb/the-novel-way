@@ -276,7 +276,7 @@ describe("footnotes in backups and transfers", () => {
       decodeTransfer(encode((raw) => (raw.documentVersion = 1))),
     ).toThrow(/inconsistent/);
     expect(() =>
-      decodeTransfer(encode((raw) => (raw.documentVersion = 3))),
+      decodeTransfer(encode((raw) => (raw.documentVersion = 4))),
     ).toThrow(/newer version/);
   });
 });

@@ -397,6 +397,7 @@ export function mountWritingView(
         failed: showError,
         preferencesChanged: scheduleSave,
         pictures,
+        openCitations: (resume) => citations.open(resume),
       });
       if (rawDraft) session.editDocument(rawDraft.document, rawDraft.anchors);
       rawDraft = undefined;

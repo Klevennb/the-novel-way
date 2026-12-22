@@ -6,6 +6,7 @@ import {
   type SavedWritingBook,
   type WritingObservation,
 } from "../book";
+import type { DocumentVersion } from "../manuscript/content";
 import { pictureAssetSchema } from "../media";
 import { readingStateSchema } from "../reader";
 import { printLayoutSchema } from "../print/content";
@@ -100,17 +101,19 @@ export function hasCover(
 
 /**
  * The newest document version in the active book and every retained copy,
- * including trash: 2 when any chapter has a footnote, otherwise 1.
+ * including trash: 3 when any chapter cites a citation, 2 when any has a
+ * footnote, otherwise 1.
  */
 export function snapshotDocumentVersion(
   snapshot: Pick<BackupSnapshot, "active" | "recovery">,
-): 1 | 2 {
-  return [snapshot.active, ...snapshot.recovery.map((item) => item.saved)].some(
-    (saved) =>
-      allChapters(saved.book).some((chapter) => chapter.document.version === 2),
-  )
-    ? 2
-    : 1;
+): DocumentVersion {
+  const versions = [
+    snapshot.active,
+    ...snapshot.recovery.map((item) => item.saved),
+  ].flatMap((saved) =>
+    allChapters(saved.book).map((chapter) => chapter.document.version),
+  );
+  return versions.includes(3) ? 3 : versions.includes(2) ? 2 : 1;
 }
 
 /** Pictures referenced by the active book and every retained copy. */

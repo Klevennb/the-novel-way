@@ -64,6 +64,10 @@ async function takeControlIfNeeded(page: Page) {
     await page
       .getByRole("button", { name: "Take control", exact: true })
       .click();
+    // The confirmation is modal until control changes hands.
+    await expect(page.locator("#ownership")).toHaveText(
+      "This tab controls editing.",
+    );
   }
 }
 

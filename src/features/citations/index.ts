@@ -5,3 +5,4 @@ export type {
   CitationsSnapshot,
   CitationsView,
 } from "./citations-view";
+export { citationDetails } from "./citation-details";

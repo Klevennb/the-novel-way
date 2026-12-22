@@ -28,9 +28,20 @@ at most 10,000 code units; marker IDs are unique within the chapter. A
 chapter uses version 2 exactly when it has a marker, so existing chapters
 stay version 1 and the book schema is unchanged. Markers count as one
 position in passage offsets and add no words. JSON transfers declare the
-newest `documentVersion` (1 or 2) among all chapters, trash and retained
-copies. `STORAGE_VERSIONS.document` is 2. See
-[ADR 0038](adr/0038-inline-footnotes.md).
+newest `documentVersion` among all chapters, trash and retained
+copies. See [ADR 0038](adr/0038-inline-footnotes.md).
+
+Document version 3 adds citation references `{ kind: "citation", id,
+citationId }` among a text block's runs. A reference keeps only the cited
+citation's ID; its details stay in the book's `citations`. Reference and
+footnote IDs are unique together within the chapter, and both share one
+numbering. A chapter uses version 3 exactly when it has a reference,
+otherwise version 2 when it has a footnote, otherwise version 1. A
+reference to a citation that is not in the book stays valid and is
+preserved. Deleting a cited citation is refused, and chapter recovery
+brings missing cited citations back from the restore point. Transfers
+declare a `documentVersion` of 1, 2 or 3. `STORAGE_VERSIONS.document` is 3.
+See [ADR 0039](adr/0039-citation-references.md).
 
 Book schema 14 adds a non-empty `citations` array of `{ id, kind, title,
 creators, publication, published, url, details }` with an optional cover.
