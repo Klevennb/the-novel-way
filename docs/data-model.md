@@ -43,13 +43,21 @@ brings missing cited citations back from the restore point. Transfers
 declare a `documentVersion` of 1, 2 or 3. `STORAGE_VERSIONS.document` is 3.
 See [ADR 0039](adr/0039-citation-references.md).
 
+Book schema 15 adds `markerStyle: "symbols"`, with an optional cover and
+optional non-empty `citations`. Books using numbered markers, the default,
+keep schema 12, 13 or 14, and switching back to numbers returns to the older
+schema. Labels are derived from marker positions and never stored.
+`STORAGE_VERSIONS.book` is 15. Backup and transfer formats are unchanged;
+their manifests accept schema 15, and transfers declare the active book's
+schema. See [ADR 0040](adr/0040-marker-styles.md).
+
 Book schema 14 adds a non-empty `citations` array of `{ id, kind, title,
 creators, publication, published, url, details }` with an optional cover.
 `kind` is `website`, `book`, `article` or `other`; text is trimmed and
 bounded; `url` is empty or an `http`/`https` address. IDs are unique.
 Books without citations keep schema 12 or 13, so no stored book is
 rewritten and removing the last citation returns to the older schema.
-`STORAGE_VERSIONS.book` is 14. Backup and transfer formats are unchanged;
+`STORAGE_VERSIONS.book` was 14. Backup and transfer formats are unchanged;
 their manifests accept schema 14. See [ADR 0037](adr/0037-book-citations.md).
 
 Book schema 13 adds a required `cover` setting with either `{assetId}` or

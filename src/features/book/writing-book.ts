@@ -4,6 +4,7 @@ import {
   documentSchema,
   proseOf,
   type ManuscriptDocument,
+  type MarkerStyle,
   type OmittedPictureSource,
 } from "../manuscript/content";
 import {
@@ -39,14 +40,36 @@ export interface WritingActivity {
 export type BookCover = { assetId: string } | { omitted: OmittedPictureSource };
 /**
  * Each book uses the oldest schema that can hold it, so books without newer
- * settings stay readable by earlier versions: schema 13 requires a cover and
- * schema 14 requires at least one citation, with an optional cover.
+ * settings stay readable by earlier versions: schema 13 requires a cover,
+ * schema 14 requires at least one citation, with an optional cover, and
+ * schema 15 requires symbol markers, with an optional cover and citations.
  */
 export type WritingBook = BookFields &
   (
-    | { schemaVersion: 12; cover?: never; citations?: never }
-    | { schemaVersion: 13; cover: BookCover; citations?: never }
-    | { schemaVersion: 14; cover?: BookCover; citations: Citation[] }
+    | {
+        schemaVersion: 12;
+        cover?: never;
+        citations?: never;
+        markerStyle?: never;
+      }
+    | {
+        schemaVersion: 13;
+        cover: BookCover;
+        citations?: never;
+        markerStyle?: never;
+      }
+    | {
+        schemaVersion: 14;
+        cover?: BookCover;
+        citations: Citation[];
+        markerStyle?: never;
+      }
+    | {
+        schemaVersion: 15;
+        cover?: BookCover;
+        citations?: Citation[];
+        markerStyle: "symbols";
+      }
   );
 export interface BookFields {
   countVersion: 1;
@@ -70,16 +93,35 @@ export interface BookFields {
   mindMaps: MindMaps;
 }
 
+interface BookSettings {
+  cover: BookCover | undefined;
+  citations: readonly Citation[];
+  markerStyle: MarkerStyle;
+}
+const settingsOf = (book: WritingBook): BookSettings => ({
+  cover: book.cover,
+  citations: bookCitations(book),
+  markerStyle: bookMarkerStyle(book),
+});
+
 /** Rebuild a book from its settings with the oldest schema that holds them. */
 function settleSchema(
   book: WritingBook,
-  cover: BookCover | undefined,
-  citations: readonly Citation[],
+  { cover, citations, markerStyle }: BookSettings,
 ): WritingBook {
   // Keep every existing key in place: serialized comparisons, such as
   // matching retained copies on import, depend on a stable key order.
   const fields: BookFields = { ...book };
-  for (const key of ["cover", "citations"]) Reflect.deleteProperty(fields, key);
+  for (const key of ["cover", "citations", "markerStyle"])
+    Reflect.deleteProperty(fields, key);
+  if (markerStyle === "symbols")
+    return {
+      ...fields,
+      schemaVersion: 15,
+      ...(cover ? { cover } : {}),
+      ...(citations.length ? { citations: [...citations] } : {}),
+      markerStyle,
+    };
   if (citations.length)
     return {
       ...fields,
@@ -95,11 +137,10 @@ export function withCover(
   book: WritingBook,
   assetId: string | null,
 ): WritingBook {
-  return settleSchema(
-    book,
-    assetId === null ? undefined : { assetId },
-    bookCitations(book),
-  );
+  return settleSchema(book, {
+    ...settingsOf(book),
+    cover: assetId === null ? undefined : { assetId },
+  });
 }
 
 /** Replace the citation collection; an empty one needs no newer schema. */
@@ -107,12 +148,25 @@ export function withCitations(
   book: WritingBook,
   citations: readonly Citation[],
 ): WritingBook {
-  return settleSchema(book, book.cover, citations);
+  return settleSchema(book, { ...settingsOf(book), citations });
 }
 
 /** The book's citations; books before schema 14 have none. */
 export function bookCitations(book: WritingBook): readonly Citation[] {
   return book.citations ?? [];
+}
+
+/** Label markers with numbers or symbols; only symbols need schema 15. */
+export function withMarkerStyle(
+  book: WritingBook,
+  markerStyle: MarkerStyle,
+): WritingBook {
+  return settleSchema(book, { ...settingsOf(book), markerStyle });
+}
+
+/** Books before schema 15 label markers with numbers. */
+export function bookMarkerStyle(book: WritingBook): MarkerStyle {
+  return book.markerStyle ?? "numbers";
 }
 
 export interface WritingChapter {

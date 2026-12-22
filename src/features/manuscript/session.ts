@@ -53,7 +53,10 @@ import {
   footnoteClick,
   footnoteNodeView,
   footnoteNumbers,
+  markerStyleOf,
+  withMarkerStyle,
 } from "./footnote-view";
+import type { MarkerStyle } from "./marker-labels";
 import { EditorView } from "prosemirror-view";
 import { keymap } from "prosemirror-keymap";
 import {
@@ -251,7 +254,12 @@ export class EditorSession<T extends AnchoredItem> {
 
   /** Footnotes in chapter reading order, numbered from 1. */
   footnotes(): Footnote[] {
-    return editorFootnotes(this.state.doc);
+    return editorFootnotes(this.state.doc, markerStyleOf(this.state));
+  }
+  /** Relabel markers in the book's style; content and undo are unchanged. */
+  setMarkerStyle(style: MarkerStyle): void {
+    if (markerStyleOf(this.state) === style) return;
+    this.dispatch(withMarkerStyle(this.state.tr, style));
   }
   /** The footnote whose marker is selected, if any. */
   selectedFootnote(): Footnote | undefined {

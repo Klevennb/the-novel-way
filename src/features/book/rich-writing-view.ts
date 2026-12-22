@@ -12,7 +12,7 @@ import type { WritingSession } from "./writing-session";
 import { mountWritingPreferencesView } from "./writing-preferences-view";
 import { mountPicturePanel } from "./picture-panel-view";
 import { markerDialogsMarkup, mountMarkerControls } from "./marker-controls";
-import { bookCitations } from "./writing-book";
+import { bookCitations, bookMarkerStyle } from "./writing-book";
 
 type RichSession = Extract<
   ReturnType<typeof openAnchoredEditor>,
@@ -229,6 +229,7 @@ export function mountRichWritingView(
       }
       // Creation, reattachment and removal happen outside the editor.
       editor.placeNotes(session.passageAnchors);
+      editor.setMarkerStyle(bookMarkerStyle(session.state.book));
       editor.setEditable(
         session.state.access === "editable" && !session.state.conflict,
       );

@@ -44,6 +44,12 @@ export {
 } from "./document";
 export { notesSchema, noteAnchorSchema, trackedAnchorsSchema } from "./notes";
 export { countWords, WORD_COUNT_VERSION } from "./word-count";
+export {
+  DEFAULT_MARKER_STYLE,
+  MARKER_SYMBOLS,
+  markerLabel,
+  type MarkerStyle,
+} from "./marker-labels";
 
 function open<T extends { id: string; anchor: NoteAnchor }>(
   raw: unknown,

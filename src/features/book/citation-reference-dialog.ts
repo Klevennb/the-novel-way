@@ -1,6 +1,7 @@
 import { citationDetails } from "../citations";
 import type { Citation } from "../citations/content";
 import { FootnoteError, type Footnote } from "../manuscript";
+import { titleMarker } from "./footnote-dialog-view";
 
 /** The editor operations the dialog needs; changes are undoable edits. */
 export interface CitationReferenceEditor {
@@ -70,7 +71,7 @@ export function mountCitationReferenceDialog(
     if (selected && citations.some((item) => item.id === selected))
       choice.value = selected;
   };
-  const show = (next: Target, heading: string) => {
+  const show = (next: Target, heading: string, marker?: Footnote) => {
     target = next;
     const editable = ports.editable();
     const citations = ports.citations();
@@ -78,7 +79,7 @@ export function mountCitationReferenceDialog(
     const cited = opening
       ? citations.find((item) => item.id === next.citationId)
       : undefined;
-    title.textContent = heading;
+    titleMarker(title, heading, marker);
     readOnly.hidden = editable;
     details.replaceChildren();
     if (opening) {
@@ -191,6 +192,7 @@ export function mountCitationReferenceDialog(
           citationId: marker.citationId,
         },
         `Citation ${marker.number}`,
+        marker,
       );
     },
     dispose() {

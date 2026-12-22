@@ -3,6 +3,7 @@ import type { PictureLibrary } from "../media";
 import type { WritingSession } from "./writing-session";
 import { orderedChapters } from "./writing-book";
 import { mountWritingGoalView } from "./writing-goal-view";
+import { mountMarkerStyle } from "./marker-style-view";
 
 export function mountBookDetailsView(
   root: HTMLElement,
@@ -13,7 +14,7 @@ export function mountBookDetailsView(
     canSwitch(): boolean;
   },
 ) {
-  root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><button>Save book details</button><p data-pending aria-live="polite"></p><p data-message role="alert"></p></form><div data-cover></div><div data-goal></div></details><label for="current-chapter">Current chapter</label><select id="current-chapter"></select>`;
+  root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><button>Save book details</button><p data-pending aria-live="polite"></p><p data-message role="alert"></p></form><div data-cover></div><div data-marker-style></div><div data-goal></div></details><label for="current-chapter">Current chapter</label><select id="current-chapter"></select>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Missing book details control: ${selector}`);
@@ -33,6 +34,11 @@ export function mountBookDetailsView(
     element("[data-cover]"),
     session,
     ports.pictures,
+    ports.scheduleSave,
+  );
+  const markerStyle = mountMarkerStyle(
+    element("[data-marker-style]"),
+    session,
     ports.scheduleSave,
   );
   let dirty = false;
@@ -71,6 +77,7 @@ export function mountBookDetailsView(
       ? "Book details have unsaved changes. Choose Save book details to apply them."
       : "";
     cover.render();
+    markerStyle.render();
     goalView.render();
     const key = JSON.stringify([
       orderedChapters(book).map(({ id, title }) => ({ id, title })),

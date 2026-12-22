@@ -17,6 +17,8 @@ export {
   bookCitations,
   withCitations,
   withCover,
+  withMarkerStyle,
+  bookMarkerStyle,
   picturesDescribed,
 } from "./writing-book";
 export type {

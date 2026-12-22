@@ -21,6 +21,7 @@ There are no accounts or cloud synchronization. Exports are full backups
 - [Start a book](#start-a-book)
 - [Keep citations and references](#keep-citations-and-references)
 - [Add footnotes](#add-footnotes)
+- [Choose numbers or symbols for markers](#choose-numbers-or-symbols-for-markers)
 - [Cite sources in chapters](#cite-sources-in-chapters)
 - [Organize chapters](#organize-chapters)
 - [Write and format](#write-and-format)
@@ -135,6 +136,22 @@ back. Escape keeps any text you typed; choose **Cancel** to discard it.
 Footnotes never change word counts. They are saved with the chapter and kept
 in restore points, backups and transfers. The reader and PDF do not show
 footnotes yet.
+
+## Choose numbers or symbols for markers
+
+Footnotes and citations are numbered 1, 2, 3 by default. To use symbols
+instead, open **Book details** and choose **Symbols (\*, †, ‡, §)** under
+**Footnote and citation markers**. Use the arrow keys to move between the
+two choices. The change applies at once to every chapter in the book. After
+§, symbols double (\*\*, ††, ‡‡, §§), then triple, so no two markers in a
+chapter look alike.
+
+Each chapter starts again at 1 or \*, and labels update as you add, remove,
+move or undo markers. Switching never changes your footnotes, citations,
+text or word counts, and you can switch back at any time. The choice is
+saved with the book and kept in restore points, backups and transfers.
+Screen readers announce markers by number, such as "Footnote 3", in either
+style.
 
 ## Cite sources in chapters
 
