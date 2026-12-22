@@ -1,4 +1,8 @@
-import type { ManuscriptDocument } from "./document";
+import {
+  isFootnote,
+  type InlineRun,
+  type ManuscriptDocument,
+} from "./document";
 import type { PassageContext, Position } from "./notes";
 
 /** Separator placed between text blocks in excerpts, matching the editor. */
@@ -40,17 +44,41 @@ export interface ResolvedPassage {
   context: PassageContext;
 }
 
-function blockText(document: ManuscriptDocument, index: number) {
+function blockRuns(
+  document: ManuscriptDocument,
+  index: number,
+): readonly InlineRun[] | undefined {
   const block = document.blocks[index];
-  return block && "runs" in block
-    ? block.runs.map((run) => run.text).join("")
-    : undefined;
+  return block && "runs" in block ? block.runs : undefined;
+}
+
+const sizeOf = (run: InlineRun) => (isFootnote(run) ? 1 : run.text.length);
+
+/** Positions in a block: one per UTF-16 code unit and one per marker. */
+const lengthOf = (runs: readonly InlineRun[]) =>
+  runs.reduce((total, run) => total + sizeOf(run), 0);
+
+/** Prose between two block positions; footnote markers add no text. */
+function sliceProse(
+  runs: readonly InlineRun[],
+  from: number,
+  to = Infinity,
+): string {
+  let at = 0;
+  let text = "";
+  for (const run of runs) {
+    if (!isFootnote(run))
+      text += run.text.slice(Math.max(0, from - at), Math.max(0, to - at));
+    at += sizeOf(run);
+  }
+  return text;
 }
 
 /**
  * Resolve a range against canonical content. Returns undefined when either
  * end is missing, out of bounds, outside a text block, or the range is
- * reversed. Offsets count UTF-16 code units, as the editor does.
+ * reversed. Offsets count UTF-16 code units plus one position for each
+ * footnote marker, as the editor does.
  */
 export function resolvePassage(
   document: ManuscriptDocument,
@@ -59,25 +87,29 @@ export function resolvePassage(
 ): ResolvedPassage | undefined {
   const start = document.blocks.findIndex((block) => block.id === from.blockId);
   const end = document.blocks.findIndex((block) => block.id === to.blockId);
-  const first = blockText(document, start);
-  const last = blockText(document, end);
+  const first = blockRuns(document, start);
+  const last = blockRuns(document, end);
   if (first === undefined || last === undefined || start > end) return;
-  if (from.offset > first.length || to.offset > last.length) return;
+  if (from.offset > lengthOf(first) || to.offset > lengthOf(last)) return;
   if (start === end && from.offset > to.offset) return;
   const slices: string[] = [];
   for (let index = start; index <= end; index++) {
-    const text = blockText(document, index);
-    if (text === undefined) continue;
+    const runs = blockRuns(document, index);
+    if (runs === undefined) continue;
     slices.push(
-      text.slice(
+      sliceProse(
+        runs,
         index === start ? from.offset : 0,
-        index === end ? to.offset : text.length,
+        index === end ? to.offset : Infinity,
       ),
     );
   }
   return {
     text: slices.join(PASSAGE_BLOCK_SEPARATOR),
     hasContent: slices.some((slice) => slice.length > 0),
-    context: contextOf(first.slice(0, from.offset), last.slice(to.offset)),
+    context: contextOf(
+      sliceProse(first, 0, from.offset),
+      sliceProse(last, to.offset),
+    ),
   };
 }

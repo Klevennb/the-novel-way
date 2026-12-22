@@ -3,7 +3,7 @@ import type { EditingWorkspace } from "./editing-workspace";
 import { mountRichWritingView } from "./rich-writing-view";
 import type { ManuscriptDocument } from "../manuscript/content";
 import type { TrackedAnchor } from "../manuscript";
-import { countWords } from "../manuscript/content";
+import { countWords, proseOf } from "../manuscript/content";
 import { mountWritingDialogs } from "./writing-dialogs";
 import { mountChapterNotesView } from "../notes";
 import { mountChapterOrganizationView } from "./chapter-organization-view";
@@ -223,7 +223,10 @@ export function mountWritingView(
                     unprocessedBookId: rawDraft.bookId,
                   }),
               ...(richEditor?.hasUnsafeWork()
-                ? { unprocessedPicture: richEditor.pictureDraft() }
+                ? {
+                    unprocessedPicture: richEditor.pictureDraft(),
+                    unprocessedFootnote: richEditor.footnoteDraft(),
+                  }
                 : {}),
               ...(notes.hasUnsafeWork()
                 ? { unprocessedNotes: notes.recoveryDraft() }
@@ -373,13 +376,7 @@ export function mountWritingView(
           rawDraft = {
             bookId: session.state.book.id,
             chapterId: session.activeChapter.id,
-            text: document.blocks
-              .map((block) =>
-                "runs" in block
-                  ? block.runs.map((run) => run.text).join("")
-                  : "",
-              )
-              .join("\n"),
+            text: document.blocks.map(proseOf).join("\n"),
             document,
             anchors,
             base: JSON.stringify(session.activeChapter.document),

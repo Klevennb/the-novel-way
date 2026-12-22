@@ -34,6 +34,23 @@ import {
   selectMedia,
 } from "./picture-commands";
 import { pictureNodeView, type PictureSource } from "./picture-view";
+import {
+  canInsertFootnote,
+  editFootnote,
+  editorFootnotes,
+  FootnoteError,
+  insertFootnote,
+  removeFootnote,
+  returnToFootnote,
+  selectedFootnote,
+  uniqueFootnoteIds,
+  type Footnote,
+} from "./footnote-commands";
+import {
+  footnoteClick,
+  footnoteNodeView,
+  footnoteNumbers,
+} from "./footnote-view";
 import { EditorView } from "prosemirror-view";
 import { keymap } from "prosemirror-keymap";
 import {
@@ -42,6 +59,11 @@ import {
   selectTextblockStart,
   selectTextblockEnd,
 } from "prosemirror-commands";
+
+const footnoteReadOnly = () =>
+  new FootnoteError(
+    "Take editing control to change footnotes. Your text is kept.",
+  );
 
 /** Marks a transaction that only places anchors decided outside the editor. */
 const PLACEMENT = "the-novel-way/anchor-placement";
@@ -75,6 +97,7 @@ export class EditorSession<T extends AnchoredItem> {
   private onChange?: () => void;
   private editable = true;
   private onError?: (error: unknown) => void;
+  private onFootnote?: (id: string) => void;
 
   constructor(
     document: ManuscriptDocument,
@@ -90,7 +113,9 @@ export class EditorSession<T extends AnchoredItem> {
       doc,
       plugins: [
         history(),
+        footnoteNumbers(),
         keymap({
+          Enter: () => this.activateSelectedFootnote(),
           Home: selectTextblockStart,
           End: selectTextblockEnd,
           "Mod-z": () => this.undo(),
@@ -217,10 +242,55 @@ export class EditorSession<T extends AnchoredItem> {
     this.moveMedia(block.id, direction);
     return true;
   }
-  /** Commit one undoable picture change, refusing read-only views. */
-  private edit(transaction: Transaction): void {
-    if (!this.editable) throw new Error("This chapter is read-only.");
+  /** Commit one undoable picture or footnote change, refusing read-only views. */
+  private edit(
+    transaction: Transaction,
+    readOnly = () => new Error("This chapter is read-only."),
+  ): void {
+    if (!this.editable) throw readOnly();
     this.dispatch(closeHistory(transaction));
+  }
+
+  /** Footnotes in chapter reading order, numbered from 1. */
+  footnotes(): Footnote[] {
+    return editorFootnotes(this.state.doc);
+  }
+  /** The footnote whose marker is selected, if any. */
+  selectedFootnote(): Footnote | undefined {
+    return selectedFootnote(this.state);
+  }
+  /** Whether a footnote can be added where the selection ends. */
+  canInsertFootnote(): boolean {
+    return this.editable && canInsertFootnote(this.state);
+  }
+  /** Add a footnote after the selection as one undoable step; returns its ID. */
+  insertFootnote(body: string): string {
+    const id = crypto.randomUUID();
+    this.edit(insertFootnote(this.state, body, id), footnoteReadOnly);
+    return id;
+  }
+  /** Change a footnote's text; false when the text was already the same. */
+  editFootnote(id: string, body: string): boolean {
+    const transaction = editFootnote(this.state, id, body);
+    if (transaction) this.edit(transaction, footnoteReadOnly);
+    return !!transaction;
+  }
+  /** Remove a footnote marker and its text; undo restores both. */
+  removeFootnote(id: string): void {
+    this.edit(removeFootnote(this.state, id), footnoteReadOnly);
+  }
+  /** Put the cursor back beside a footnote's marker and focus the editor. */
+  returnToFootnote(id: string): void {
+    const transaction = returnToFootnote(this.state, id);
+    if (transaction) this.dispatch(transaction);
+    if (this.editable) this.view?.focus();
+    else this.view?.dom.focus({ preventScroll: true });
+  }
+  private activateSelectedFootnote(): boolean {
+    const footnote = selectedFootnote(this.state);
+    if (!footnote || !this.onFootnote) return false;
+    this.onFootnote(footnote.id);
+    return true;
   }
 
   recoveryData(): unknown {
@@ -313,7 +383,8 @@ export class EditorSession<T extends AnchoredItem> {
     if (
       !document.blocks.some(
         (block) =>
-          !("runs" in block) || block.runs.some((run) => run.text.length > 0),
+          !("runs" in block) ||
+          block.runs.some((run) => !("text" in run) || run.text.length > 0),
       )
     )
       return;
@@ -337,11 +408,14 @@ export class EditorSession<T extends AnchoredItem> {
       onError?: (error: unknown) => void;
       /** Local display URLs for picture blocks. */
       pictureSource?: PictureSource;
+      /** Open a footnote activated by pointer or by Enter on its marker. */
+      onFootnote?: (id: string) => void;
     } = {},
   ): () => void {
     this.view?.destroy();
     this.onChange = onChange;
     this.onError = options.onError;
+    this.onFootnote = options.onFootnote;
     this.view = new EditorView(element, {
       state: this.state,
       dispatchTransaction: (transaction) => {
@@ -353,9 +427,13 @@ export class EditorSession<T extends AnchoredItem> {
         }
       },
       editable: () => this.editable,
-      nodeViews: options.pictureSource
-        ? { picture: pictureNodeView(options.pictureSource) }
-        : {},
+      nodeViews: {
+        footnote: footnoteNodeView,
+        ...(options.pictureSource
+          ? { picture: pictureNodeView(options.pictureSource) }
+          : {}),
+      },
+      handleClickOn: footnoteClick(() => this.onFootnote),
       handleDOMEvents: {
         blur: syncSelectionOnBlur,
         paste: (_view, event) => {
@@ -388,6 +466,7 @@ export class EditorSession<T extends AnchoredItem> {
       this.view?.destroy();
       this.view = undefined;
       this.onChange = undefined;
+      this.onFootnote = undefined;
     };
   }
 
@@ -402,6 +481,7 @@ export class EditorSession<T extends AnchoredItem> {
         }
         if (typeof id === "string") seen.add(id);
       });
+      uniqueFootnoteIds(transaction, () => crypto.randomUUID());
     }
     // Undo/redo also passes through here so later-placed anchors survive.
     // Placements set the attribute themselves and change no content.

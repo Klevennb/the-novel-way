@@ -7,6 +7,7 @@ import {
   mebibytes,
   recoveryRecordSchema,
   snapshotAssetIds,
+  snapshotDocumentVersion,
   hasCover,
 } from "./backup-model";
 
@@ -32,6 +33,11 @@ const SUPPORTED_FORMAT_VERSIONS = [
  * import.
  */
 export const TRANSFER_SCHEMA_VERSION = 14;
+/**
+ * Document version 2 adds footnote markers. The header names the newest
+ * version any chapter uses, so footnote-free transfers still declare 1.
+ */
+export const TRANSFER_DOCUMENT_VERSION = 2;
 const SUPPORTED_SCHEMA_VERSIONS = [
   8,
   9,
@@ -79,7 +85,7 @@ export const bookTransferSchema = z
       z.literal(12),
       z.literal(13),
     ]),
-    documentVersion: z.literal(1),
+    documentVersion: z.union([z.literal(1), z.literal(2)]),
     countVersion: z.literal(1),
     exportedAt: z.iso.datetime(),
     mediaPolicy: z.literal("omitted"),
@@ -112,6 +118,8 @@ export const bookTransferSchema = z
       hasCover(transfer)
     )
       issue("Transfer cover settings do not match the format.");
+    if (transfer.documentVersion !== snapshotDocumentVersion(transfer))
+      issue("Transfer document version does not match its chapters.");
     if (snapshotAssetIds(transfer).size)
       issue("A transferred picture refers to a stored file.");
   });
@@ -121,6 +129,7 @@ const headerSchema = z.object({
   format: z.unknown(),
   formatVersion: z.number(),
   schemaVersion: z.number(),
+  documentVersion: z.number(),
   active: z.object({ book: z.object({ schemaVersion: z.number() }) }),
 });
 
@@ -188,12 +197,13 @@ export function decodeTransfer(input: Uint8Array): BookTransfer {
     return reject(
       "This file is not a book transfer from The Novel Way. Restore a .novelway full backup with Choose full backup.",
     );
-  const { formatVersion, schemaVersion, active } = header.data;
+  const { formatVersion, schemaVersion, documentVersion, active } = header.data;
   // Compare the raw header with the raw book: normalization would hide a
   // schema 8 book declared as schema 9.
   const schemas = [schemaVersion, active.book.schemaVersion];
   if (
     formatVersion > TRANSFER_FORMAT_VERSION ||
+    documentVersion > TRANSFER_DOCUMENT_VERSION ||
     schemas.some((version) => version > TRANSFER_SCHEMA_VERSION)
   )
     reject(

@@ -12,6 +12,8 @@ export type {
   PictureBlock,
   PlaceholderBlock,
   TextRun,
+  FootnoteMarker,
+  InlineRun,
 } from "./document";
 export type {
   Note,
@@ -23,9 +25,17 @@ export type {
 } from "./notes";
 export type { PictureSource } from "./picture-view";
 export type { EditorCommand } from "./commands";
+export type { Footnote } from "./footnote-commands";
+export { FootnoteError } from "./footnote-commands";
 export type { EditorSession } from "./session";
 export { documentSchema, omittedPictureSourceSchema } from "./validation";
-export { isOmittedPicture } from "./document";
+export {
+  documentFootnotes,
+  isFootnote,
+  isOmittedPicture,
+  proseOf,
+  proseRuns,
+} from "./document";
 export { notesSchema, noteAnchorSchema, trackedAnchorsSchema } from "./notes";
 export { countWords, WORD_COUNT_VERSION } from "./word-count";
 

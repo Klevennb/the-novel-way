@@ -1,15 +1,30 @@
 import { z } from "zod";
-import type { ManuscriptDocument, OmittedPictureSource } from "./document";
+import {
+  documentFootnotes,
+  documentVersionFor,
+  type ManuscriptDocument,
+  type OmittedPictureSource,
+} from "./document";
 
+/** Longest footnote body, in UTF-16 code units. */
+export const FOOTNOTE_BODY_LIMIT = 10000;
 const id = z.string().min(1);
-const runs = z.array(
-  z.strictObject({
-    text: z.string().min(1),
-    marks: z
-      .array(z.enum(["bold", "italic"]))
-      .refine((marks) => new Set(marks).size === marks.length),
-  }),
-);
+const textRun = z.strictObject({
+  text: z.string().min(1),
+  marks: z
+    .array(z.enum(["bold", "italic"]))
+    .refine((marks) => new Set(marks).size === marks.length),
+});
+const footnoteMarker = z.strictObject({
+  kind: z.literal("footnote"),
+  id,
+  body: z
+    .string()
+    .max(FOOTNOTE_BODY_LIMIT)
+    .refine((body) => body.trim().length > 0, "A footnote needs text.")
+    .refine((body) => body === body.trim(), "Footnote text is not trimmed."),
+});
+const runs = z.array(z.union([textRun, footnoteMarker]));
 /** Longest kept original file name, matching stored picture metadata. */
 const MAX_SOURCE_NAME = 255;
 export const omittedPictureSourceSchema: z.ZodType<OmittedPictureSource> =
@@ -53,11 +68,19 @@ const otherBlock = z.discriminatedUnion("kind", [
 const block = z.union([otherBlock, picture]);
 export const documentSchema: z.ZodType<ManuscriptDocument> = z
   .strictObject({
-    version: z.literal(1),
+    version: z.union([z.literal(1), z.literal(2)]),
     blocks: z.array(block),
   })
   .refine(
     (doc) =>
       new Set(doc.blocks.map((block) => block.id)).size === doc.blocks.length,
     "Block IDs must be unique",
+  )
+  .refine((doc) => {
+    const ids = documentFootnotes(doc).map((marker) => marker.id);
+    return new Set(ids).size === ids.length;
+  }, "Footnote IDs must be unique")
+  .refine(
+    (doc) => doc.version === documentVersionFor(doc.blocks),
+    "Document version 2 is used exactly when a footnote is present",
   );

@@ -11,7 +11,8 @@ and technical debt.
   - [ ] Support external URLs, books, articles, and other sources.
   - [ ] Allow citations to be referenced from within chapters.
   - [ ] Add inline footnote markers (*, †, ‡, §) and
-        numbered superscripts (¹, ², ³).
+        numbered superscripts (¹, ², ³). Numbered superscripts are
+        done; symbol markers remain.
   - [ ] Make footnote markers clickable, linking to their
         corresponding citation or footnote.
   - [ ] Allow navigation back to the original reference.

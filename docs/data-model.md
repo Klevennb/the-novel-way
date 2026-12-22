@@ -22,6 +22,16 @@ generation with no owner. Datasets, history, stages, reading and print rows,
 closed. The database version is unchanged. See
 [ADR 0035](adr/0035-book-trash.md).
 
+Document version 2 adds inline footnote markers `{ kind: "footnote", id,
+body }` among a text block's runs. `body` is trimmed, nonblank plain text of
+at most 10,000 code units; marker IDs are unique within the chapter. A
+chapter uses version 2 exactly when it has a marker, so existing chapters
+stay version 1 and the book schema is unchanged. Markers count as one
+position in passage offsets and add no words. JSON transfers declare the
+newest `documentVersion` (1 or 2) among all chapters, trash and retained
+copies. `STORAGE_VERSIONS.document` is 2. See
+[ADR 0038](adr/0038-inline-footnotes.md).
+
 Book schema 14 adds a non-empty `citations` array of `{ id, kind, title,
 creators, publication, published, url, details }` with an optional cover.
 `kind` is `website`, `book`, `article` or `other`; text is trimmed and

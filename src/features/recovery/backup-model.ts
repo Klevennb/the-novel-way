@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   savedWritingBookSchema,
+  allChapters,
   bookAssetIds,
   type SavedWritingBook,
   type WritingObservation,
@@ -95,6 +96,21 @@ export function hasCover(
     !!snapshot.active.book.cover ||
     snapshot.recovery.some((record) => !!record.saved.book.cover)
   );
+}
+
+/**
+ * The newest document version in the active book and every retained copy,
+ * including trash: 2 when any chapter has a footnote, otherwise 1.
+ */
+export function snapshotDocumentVersion(
+  snapshot: Pick<BackupSnapshot, "active" | "recovery">,
+): 1 | 2 {
+  return [snapshot.active, ...snapshot.recovery.map((item) => item.saved)].some(
+    (saved) =>
+      allChapters(saved.book).some((chapter) => chapter.document.version === 2),
+  )
+    ? 2
+    : 1;
 }
 
 /** Pictures referenced by the active book and every retained copy. */

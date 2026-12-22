@@ -2,6 +2,7 @@ import {
   countWords,
   WORD_COUNT_VERSION,
   documentSchema,
+  proseOf,
   type ManuscriptDocument,
   type OmittedPictureSource,
 } from "../manuscript/content";
@@ -216,7 +217,7 @@ export function editWritingBook(
     chapter.document.blocks.some(
       (block) =>
         block.kind !== "paragraph" ||
-        block.runs.some((run) => run.marks.length),
+        block.runs.some((run) => !("marks" in run) || run.marks.length),
     )
   )
     throw new Error(
@@ -283,11 +284,7 @@ export function chapterText(
 ): string {
   const chapter = orderedChapters(book).find((item) => item.id === chapterId);
   if (!chapter) return "";
-  return chapter.document.blocks
-    .map((block) =>
-      "runs" in block ? block.runs.map((run) => run.text).join("") : "",
-    )
-    .join("\n");
+  return chapter.document.blocks.map(proseOf).join("\n");
 }
 
 /**

@@ -54,6 +54,10 @@ _Avoid_: Page (when referring to a chapter rather than a printed or displayed pa
 Author-only material associated with a whole chapter or a specific passage or picture, excluded from the reader view. A note remains part of the author's material even if its attached content is removed.
 _Avoid_: Footnote (which suggests reader-facing content)
 
+**Footnote**:
+Reader-facing text attached to one point in a chapter's prose and shown there as a numbered marker. Footnotes are numbered from 1 in reading order within each chapter and never count as words.
+_Avoid_: Note (which is author-only)
+
 **Editor view**:
 The author-facing presentation of a chapter, where manuscript content and notes can be worked on.
 

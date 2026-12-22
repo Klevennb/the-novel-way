@@ -111,7 +111,9 @@ test("restore stages without replacement, retains the previous book and fences o
         item.saved.book.chapter?.document.blocks.some(
           (block) =>
             "runs" in block &&
-            block.runs.some((run) => run.text === "Original chapter"),
+            block.runs.some(
+              (run) => "text" in run && run.text === "Original chapter",
+            ),
         ),
       ),
       ownHistoryExcludesReplacedBook: !restored?.recovery.some(

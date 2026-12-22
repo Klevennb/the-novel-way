@@ -19,8 +19,9 @@ There are no accounts or cloud synchronization. Exports are full backups
 ## Contents
 
 - [Start a book](#start-a-book)
-- [Organize chapters](#organize-chapters)
 - [Keep citations and references](#keep-citations-and-references)
+- [Add footnotes](#add-footnotes)
+- [Organize chapters](#organize-chapters)
 - [Write and format](#write-and-format)
 - [Add pictures](#add-pictures)
 - [Keep private notes](#keep-private-notes)
@@ -118,6 +119,20 @@ and offers **Undo delete**. **Back to writing** returns to the editor with
 your writing as you left it. Citations save with the book, need editing
 control, never change word counts, and are kept in restore points, backups
 and transfers.
+
+## Add footnotes
+
+Place the cursor where the footnote belongs and choose **Insert footnote**
+in the formatting controls. Type the footnote text and choose **Save
+footnote**. A numbered superscript appears; numbers follow reading order in
+each chapter and update as you add or remove footnotes.
+
+To read or change a footnote, click its number, or move onto it with the
+arrow keys and press Enter. **Remove footnote** deletes it; **Undo** brings it
+back. Escape keeps any text you typed; choose **Cancel** to discard it.
+Footnotes never change word counts. They are saved with the chapter and kept
+in restore points, backups and transfers. The reader and PDF do not show
+footnotes yet.
 
 ## Organize chapters
 

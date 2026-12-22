@@ -1,7 +1,20 @@
 import type { Node } from "prosemirror-model";
-import type { ManuscriptDocument } from "./document";
+import {
+  isFootnote,
+  type InlineRun,
+  type ManuscriptDocument,
+} from "./document";
 import { documentSchema } from "./validation";
 import { editorSchema } from "./editor-schema";
+
+function inlineNode(run: InlineRun): Node {
+  if (isFootnote(run))
+    return editorSchema.node("footnote", { id: run.id, body: run.body });
+  return editorSchema.text(
+    run.text,
+    run.marks.map((mark) => editorSchema.mark(mark)),
+  );
+}
 
 /** `notes` is the adapter-owned anchor attribute, never canonical content. */
 export function toEditor(
@@ -13,12 +26,7 @@ export function toEditor(
       return editorSchema.node(
         block.kind,
         { id: block.id, ...("level" in block ? { level: block.level } : {}) },
-        block.runs.map((run) =>
-          editorSchema.text(
-            run.text,
-            run.marks.map((mark) => editorSchema.mark(mark)),
-          ),
-        ),
+        block.runs.map(inlineNode),
       );
     }
     const { kind, ...attrs } = block;
@@ -45,19 +53,28 @@ export function atomBlock(node: Node): Record<string, unknown> {
 
 export function fromEditor(document: Node): ManuscriptDocument {
   const blocks: unknown[] = [];
+  let hasFootnote = false;
   document.forEach((block) => {
     if (block.isTextblock) {
       const runs: unknown[] = [];
-      block.forEach((run) =>
-        runs.push({
-          text: run.text,
-          marks: run.marks.map((mark) => mark.type.name),
-        }),
-      );
+      block.forEach((run) => {
+        if (run.type.name === "footnote") hasFootnote = true;
+        runs.push(
+          run.type.name === "footnote"
+            ? { kind: "footnote", id: run.attrs.id, body: run.attrs.body }
+            : {
+                text: run.text,
+                marks: run.marks.map((mark) => mark.type.name),
+              },
+        );
+      });
       blocks.push({ kind: block.type.name, ...block.attrs, runs });
     } else {
       blocks.push(atomBlock(block));
     }
   });
-  return documentSchema.parse({ version: 1, blocks });
+  return documentSchema.parse({
+    version: hasFootnote ? 2 : 1,
+    blocks,
+  });
 }
