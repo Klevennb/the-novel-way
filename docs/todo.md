@@ -12,9 +12,9 @@ and technical debt.
   - [x] Allow citations to be referenced from within chapters.
   - [x] Add inline footnote markers (*, †, ‡, §) and
         numbered superscripts (¹, ², ³).
-  - [ ] Make footnote markers clickable, linking to their
+  - [x] Make footnote markers clickable, linking to their
         corresponding citation or footnote.
-  - [ ] Allow navigation back to the original reference.
+  - [x] Allow navigation back to the original reference.
   - [x] Automatically manage footnote numbering and ordering.
   - [ ] Preserve citations and footnotes when exporting
         the manuscript.

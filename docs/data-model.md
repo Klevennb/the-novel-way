@@ -43,6 +43,13 @@ brings missing cited citations back from the restore point. Transfers
 declare a `documentVersion` of 1, 2 or 3. `STORAGE_VERSIONS.document` is 3.
 See [ADR 0039](adr/0039-citation-references.md).
 
+The reader projection carries each marker as `{ id, number, label, kind }`
+with either the footnote `body` or a `citation` copy of the cited source's
+reader-facing fields (null when the source is missing). Uncited sources and
+private notes are never projected. Reading offsets and stored reading
+positions count only text runs, so markers never shift them and no reading
+state migration is needed. See [ADR 0041](adr/0041-reader-markers.md).
+
 Book schema 15 adds `markerStyle: "symbols"`, with an optional cover and
 optional non-empty `citations`. Books using numbered markers, the default,
 keep schema 12, 13 or 14, and switching back to numbers returns to the older

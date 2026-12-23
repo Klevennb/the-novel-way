@@ -142,7 +142,10 @@ describe("citation references in a book", () => {
     const writing = book.activity.filter((entry) => entry.chapterId === first);
     expect(writing.at(-1)?.after).toBe(3);
     expect(writing.slice(1).every((entry) => entry.after === 3)).toBe(true);
-    expect(JSON.stringify(readerBook(book))).not.toContain("Tide tables");
+    // Readers see the current details wherever the source is cited.
+    const reader = JSON.stringify(readerBook(book));
+    expect(reader).toContain("Tide tables, revised");
+    expect(reader).not.toContain('"Tide tables"');
   });
 
   test("deleting a cited citation is refused, naming active and trashed chapters", () => {

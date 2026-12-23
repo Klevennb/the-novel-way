@@ -18,7 +18,7 @@ import {
   storageUpgradeState,
   transferHistory,
 } from "../../src/features/recovery";
-import { readerBook } from "../../src/features/reader";
+import { readerBook, readingText } from "../../src/features/reader";
 import { NOW, richSnapshot } from "./transfer-fixtures";
 
 const SECRET = "Harbour ledger SECRET";
@@ -215,11 +215,27 @@ describe("footnotes in a book", () => {
     });
   });
 
-  test("the reader keeps the prose and leaves footnotes for a later view", async () => {
+  test("the reader shows footnotes without changing the reading text", async () => {
     const { snapshot } = await richSnapshot();
     const book = footnoted(snapshot.active.book);
-    expect(readerBook(book)).toEqual(readerBook(snapshot.active.book));
-    expect(JSON.stringify(readerBook(book))).not.toContain("SECRET");
+    const texts = (reader: ReturnType<typeof readerBook>) =>
+      reader.chapters.map((chapter) => chapter.blocks.map(readingText));
+    expect(texts(readerBook(book))).toEqual(
+      texts(readerBook(snapshot.active.book)),
+    );
+    const markers = readerBook(book)
+      .chapters.flatMap((chapter) => chapter.blocks)
+      .flatMap((block) => ("runs" in block ? block.runs : []))
+      .filter((run) => "kind" in run);
+    expect(markers).toEqual([
+      {
+        id: "footnote-fixed",
+        number: 1,
+        label: "1",
+        kind: "footnote",
+        body: SECRET,
+      },
+    ]);
   });
 });
 
