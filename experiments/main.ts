@@ -13,7 +13,7 @@ import {
   openPdf,
   type GenerateOptions,
 } from "../src/features/print";
-import { printFixture, sha256 } from "./fixtures/print";
+import { notesFixture, printFixture, sha256 } from "./fixtures/print";
 import {
   currentArtifact,
   currentViewerBytes,
@@ -33,6 +33,7 @@ export const experiments = {
   createRepository: (name: string, options?: RepositoryOptions) =>
     new BrowserBookRepository(name, options),
   printFixture,
+  notesFixture,
   sha256,
   generatePdf,
   openPdf,

@@ -1,4 +1,10 @@
-import { FOOTER_SIZE, printGeometry, type PrintLayout } from "./print-layout";
+import {
+  FOOTER_SIZE,
+  NOTE_LINE_HEIGHT,
+  NOTE_RULE,
+  printGeometry,
+  type PrintLayout,
+} from "./print-layout";
 import { fontFamilies } from "./fonts";
 
 const HEADING_SCALE = { 1: 1.45, 2: 1.25, 3: 1.1 } as const;
@@ -84,6 +90,19 @@ export function stylesFor(layout: PrintLayout) {
       textAlign: "center" as const,
     },
     footerText: { ...body, fontSize: FOOTER_SIZE, lineHeight: 1.1 },
+    noteRule: {
+      width: geometry.text.width * NOTE_RULE.share,
+      height: NOTE_RULE.thickness,
+      backgroundColor: "#4a4a4a",
+      marginTop: geometry.note.separator.above,
+      marginBottom: geometry.note.separator.below,
+    },
+    noteEntry: { flexDirection: "row" as const },
+    noteText: {
+      ...body,
+      fontSize: geometry.note.size,
+      lineHeight: NOTE_LINE_HEIGHT,
+    },
   };
 }
 export type Styles = ReturnType<typeof stylesFor>;

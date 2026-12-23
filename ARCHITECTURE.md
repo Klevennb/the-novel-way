@@ -46,6 +46,16 @@ dialog uses the citations feature's shared details view, and a separate
 navigation module returns focus and scroll to the opening occurrence. See
 [ADR 0041](docs/adr/0041-reader-markers.md).
 
+Citation ticket 06 prints markers and their entries in the PDF, which fixed
+pages also show. The print feature's `printManuscript` builds each chapter's
+entries from the manuscript feature's `markerLabel` and the book's cited
+sources. In the worker, chapter pages use React-PDF's page template, which
+reserves room for each page's entries. Pure modules break entry text into
+measured lines (`note-lines`) and plan entries onto pages (`note-plan`) from
+marker positions that PDF.js reads back after each pass. `settleLayout` repeats
+passes until the plan and contents page numbers stop changing. See
+[ADR 0042](docs/adr/0042-pdf-footnotes.md).
+
 Citation ticket 01 adds the citations feature: a pure source model,
 validation and commands, plus the Citations and references view. The book
 feature attaches the collection to the snapshot and mounts the view inside

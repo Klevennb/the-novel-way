@@ -66,3 +66,50 @@ test("the prepared print page makes and downloads PDFs offline with bundled font
   ).toBeChecked();
   await expect(status).toContainText("PDF ready", { timeout: 90_000 });
 });
+
+test("footnotes and citations print offline with embedded marker symbols", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(180_000);
+  await openBook(page);
+  await expect(page.locator("#offline-message")).toContainText(
+    "Ready to reopen offline",
+  );
+  await page.getByRole("button", { name: "Create book" }).click();
+  await prose(page).fill("The tide turned early.");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByRole("button", { name: "Citations and references" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Harbour tables");
+  await page.getByRole("button", { name: "Add citation" }).click();
+  await page.getByRole("button", { name: "Back to writing" }).click();
+  await prose(page).focus();
+  await page.keyboard.press("End");
+  await page.locator("#footnote-button").click();
+  await page.getByLabel("Footnote text", { exact: true }).fill("Low water");
+  await page.getByRole("button", { name: "Save footnote" }).click();
+  await page.locator("#cite-button").click();
+  await page.getByRole("button", { name: "Insert citation" }).click();
+  // The second marker prints as a dagger, which only the marker font draws.
+  await page.getByRole("radio", { name: "Symbols (*, †, ‡, §)" }).check();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Print and PDF" }).click();
+  await expect(page.locator(".print-activity")).toContainText("PDF ready", {
+    timeout: 90_000,
+  });
+  const button = page.getByRole("button", {
+    name: "Download PDF",
+    exact: true,
+  });
+  await expect(button).toBeEnabled();
+  const downloading = page.waitForEvent("download");
+  await button.click();
+  const path = await (await downloading).path();
+  if (!path) throw new Error("The PDF download is unavailable.");
+  const bytes = (await readFile(path)).toString("latin1");
+  expect(bytes.startsWith("%PDF-")).toBe(true);
+  expect(bytes).toContain("NotoSerif");
+  expect(bytes).toContain("LiberationSans");
+});

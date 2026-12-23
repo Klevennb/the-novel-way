@@ -108,6 +108,32 @@ const CAPTION_RESERVE_LINES = 3;
 /** Pictures never take more of the text block's height than this. */
 const MAX_PICTURE_SHARE = 0.8;
 
+/** Footnote and source entries: text size and leading, as in most books. */
+const NOTE_SCALE = 0.8;
+const MIN_NOTE_SIZE = 7;
+export const NOTE_LINE_HEIGHT = 1.25;
+/** Entries share the text block's foot, up to this much of its height. */
+const MAX_NOTE_SHARE = 0.5;
+/** The rule above the entries: its thickness and share of the text width. */
+export const NOTE_RULE = { thickness: 0.5, share: 0.3 };
+
+/**
+ * The entries at a page's foot, in points: each entry line has a fixed
+ * height, so the space a set of lines needs is known before rendering.
+ */
+export interface NoteGeometry {
+  size: number;
+  line: number;
+  /** Space above the rule, the rule, and space below it. */
+  separator: { above: number; below: number; height: number };
+  /** Space between two entries. */
+  gap: number;
+  /** The most of a page with text that entries normally take. */
+  maxArea: number;
+  /** One body line, for estimating where a marker's line ends. */
+  bodyLine: number;
+}
+
 export interface PrintGeometry {
   page: { width: number; height: number };
   margin: { vertical: number; horizontal: number };
@@ -115,6 +141,28 @@ export interface PrintGeometry {
   footer: { top: number; height: number };
   captionSize: number;
   maxPictureHeight: number;
+  note: NoteGeometry;
+}
+
+function noteGeometry(layout: PrintLayout, textHeight: number): NoteGeometry {
+  const size = Math.max(
+    MIN_NOTE_SIZE,
+    Math.round(layout.fontSize * NOTE_SCALE * 10) / 10,
+  );
+  const above = layout.fontSize * 0.75;
+  const below = size * 0.4;
+  return {
+    size,
+    line: size * NOTE_LINE_HEIGHT,
+    separator: {
+      above,
+      below,
+      height: above + NOTE_RULE.thickness + below,
+    },
+    gap: size * 0.25,
+    maxArea: textHeight * MAX_NOTE_SHARE,
+    bodyLine: layout.fontSize * layout.lineHeight,
+  };
 }
 
 export function printGeometry(layout: PrintLayout): PrintGeometry {
@@ -137,6 +185,7 @@ export function printGeometry(layout: PrintLayout): PrintGeometry {
       text.height - CAPTION_RESERVE_LINES * captionLine,
       text.height * MAX_PICTURE_SHARE,
     ),
+    note: noteGeometry(layout, text.height),
   };
 }
 

@@ -6,8 +6,10 @@ import type { PrintInput, PrintPicture } from "./print-input";
 import { pictureSize, type PrintLayout } from "./print-layout";
 import type { ChapterStarts } from "./print-passes";
 import { stylesFor, type Styles } from "./print-styles";
-import { footer, plain, prose } from "./render-text";
+import { pageTemplate, plain, prose, type MarkerContext } from "./render-text";
 import { frontMatterPages } from "./render-front-matter";
+import type { NotePlan } from "./note-plan";
+import { noteFoot, type NoteLayout } from "./render-notes";
 
 /** Fixed dates keep identical inputs producing identical bytes. */
 const PRINT_EPOCH = new Date("2026-01-01T00:00:00Z");
@@ -16,10 +18,13 @@ interface RenderContext {
   layout: PrintLayout;
   styles: Styles;
   sources: ReadonlyMap<string, { src: string; picture: PrintPicture }>;
+  plan: NotePlan;
+  notes: NoteLayout;
 }
 
 interface ChapterContext extends RenderContext {
   chapterId: string;
+  markers: MarkerContext;
 }
 
 function renderPicture(
@@ -88,11 +93,12 @@ function renderBlock(
           widows={2}
           minPresenceAhead={block.kind === "heading" ? layout.fontSize * 3 : 0}
         >
-          {block.runs.some((run) => run.text)
+          {block.runs.some((run) => "marker" in run || run.text)
             ? prose(
                 block.runs,
                 layout,
                 indented ? layout.indent * layout.fontSize : 0,
+                context.markers,
               )
             : " "}
         </Text>
@@ -123,11 +129,27 @@ function renderBlock(
   }
 }
 
+/**
+ * A chapter's pages. Entries continuing past its last line of text get
+ * pages of their own, started by a minimal spacer at the chapter's end.
+ */
 function chapterPage(chapter: PrintChapter, context: RenderContext) {
-  const { styles, layout } = context;
+  const { styles, layout, plan, notes } = context;
   const { width, height } = styles.geometry.page;
+  const markers: MarkerContext = {
+    chapterId: chapter.id,
+    labels: new Map((chapter.notes ?? []).map((note) => [note.id, note.label])),
+  };
+  const extra = plan.extraPages[chapter.id] ?? 0;
   return (
-    <Page key={chapter.id} size={[width, height]} style={styles.page}>
+    <Page
+      key={chapter.id}
+      size={[width, height]}
+      style={styles.page}
+      layout={pageTemplate(styles, true, (page) =>
+        noteFoot(chapter.id, page, plan, notes, styles, layout),
+      )}
+    >
       <Text id={chapterDestination(chapter.id)} style={styles.title}>
         {plain(chapter.title, layout)}
       </Text>
@@ -135,9 +157,12 @@ function chapterPage(chapter: PrintChapter, context: RenderContext) {
         renderBlock(block, chapter.blocks[index - 1], {
           ...context,
           chapterId: chapter.id,
+          markers,
         }),
       )}
-      {footer(styles)}
+      {Array.from({ length: extra }, (_, index) => (
+        <View key={`continued-${index}`} break style={{ height: 1 }} />
+      ))}
     </Page>
   );
 }
@@ -153,12 +178,16 @@ function base64(bytes: Uint8Array): string {
 export async function renderBook(
   input: PrintInput,
   starts: ChapterStarts,
+  plan: NotePlan,
+  notes: NoteLayout,
 ): Promise<ArrayBuffer> {
   const { manuscript, layout } = input;
   const styles = stylesFor(layout);
   const context: RenderContext = {
     layout,
     styles,
+    plan,
+    notes,
     sources: new Map(
       input.pictures.map((picture) => [
         picture.id,

@@ -127,6 +127,10 @@ _Avoid_: Citation (which is the source record itself)
 How a book labels its footnotes and citation references: numbers (1, 2, 3) or symbols (\*, †, ‡, §, then doubled). Labels come from each marker's position in its chapter, so they are never stored and update as the chapter changes.
 _Avoid_: Footnote numbering (which suggests numbers only)
 
+**Page entry**:
+The text printed at the foot of a PDF page for one marker on that page: the footnote's text or the cited citation's details. Each occurrence has its own entry, and a long entry may continue onto the next page.
+_Avoid_: Endnote (which collects entries at the end of a chapter or book)
+
 **Picture**:
 A reader-facing image placed between manuscript paragraphs, with an optional caption and an accessibility description.
 _Avoid_: Plate (which implies a specific publishing treatment)

@@ -1,5 +1,6 @@
 import { openWritingBook, type SavedWritingBook } from "../book";
 import { printManuscript, printPictureIds } from "./print-content";
+import { MissingCitationError } from "./print-notes";
 import {
   buildPrintInput,
   printKey,
@@ -152,7 +153,15 @@ export class PrintWorkspace {
     delay: number,
   ): Promise<void> {
     const { service } = this.ports;
-    const manuscript = printManuscript(saved.book);
+    let manuscript;
+    try {
+      manuscript = printManuscript(saved.book);
+    } catch (error) {
+      if (!(error instanceof MissingCitationError)) throw error;
+      // Nothing to retry: the book must change, and its save refreshes us.
+      service.unavailable(error.message);
+      return;
+    }
     if (!manuscript) {
       service.unavailable(
         "The book has no chapters to print. Add a chapter in the writing app.",

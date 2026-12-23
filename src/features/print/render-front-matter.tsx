@@ -4,7 +4,7 @@ import type { PrintManuscript } from "./print-content";
 import type { PrintLayout } from "./print-layout";
 import type { ChapterStarts } from "./print-passes";
 import type { Styles } from "./print-styles";
-import { footer, plain } from "./render-text";
+import { pageTemplate, plain } from "./render-text";
 
 /** Where the book title sits on the title page, as a share of text height. */
 const TITLE_PAGE_DROP = 0.25;
@@ -16,7 +16,12 @@ const TITLE_PAGE_DROP = 0.25;
 function titlePage(title: string, layout: PrintLayout, styles: Styles) {
   const { width, height } = styles.geometry.page;
   return (
-    <Page key="title-page" size={[width, height]} style={styles.page}>
+    <Page
+      key="title-page"
+      size={[width, height]}
+      style={styles.page}
+      layout={pageTemplate(styles, false)}
+    >
       <Text
         style={[
           styles.title,
@@ -43,7 +48,12 @@ function contentsPages(
 ) {
   const { width, height } = styles.geometry.page;
   return (
-    <Page key="contents" size={[width, height]} style={styles.page}>
+    <Page
+      key="contents"
+      size={[width, height]}
+      style={styles.page}
+      layout={pageTemplate(styles)}
+    >
       <Text style={styles.title}>{plain("Contents", layout)}</Text>
       {manuscript.chapters.map((chapter) => (
         <Link
@@ -61,7 +71,6 @@ function contentsPages(
           </Text>
         </Link>
       ))}
-      {footer(styles)}
     </Page>
   );
 }

@@ -175,6 +175,7 @@ describe("printable manuscript", () => {
         id: chapter.id,
         title: "Untitled chapter 1",
         blocks: expect.any(Array),
+        notes: [],
       },
     ]);
     expect(printManuscript({ ...book, chapter: null })).toBeUndefined();
@@ -273,7 +274,7 @@ describe("print input and key", () => {
       dependencies: Record<string, string>;
     };
     expect(PRINT_FONT_VERSION).toBe(
-      `noto-serif@${pkg.dependencies["@fontsource/noto-serif"]}+noto-sans@${pkg.dependencies["@fontsource/noto-sans"]}`,
+      `noto-serif@${pkg.dependencies["@fontsource/noto-serif"]}+noto-sans@${pkg.dependencies["@fontsource/noto-sans"]}+liberation-sans@pdfjs-dist@${pkg.dependencies["pdfjs-dist"]}`,
     );
   });
 });

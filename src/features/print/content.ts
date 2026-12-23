@@ -18,4 +18,9 @@ export type {
   PrintLayoutStore,
 } from "./print-layout";
 
-export { chapterDestination, blockDestination } from "./print-destinations";
+export {
+  chapterDestination,
+  blockDestination,
+  markerDestination,
+  noteDestination,
+} from "./print-destinations";

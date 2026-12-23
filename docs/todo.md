@@ -16,7 +16,7 @@ and technical debt.
         corresponding citation or footnote.
   - [x] Allow navigation back to the original reference.
   - [x] Automatically manage footnote numbering and ordering.
-  - [ ] Preserve citations and footnotes when exporting
+  - [x] Preserve citations and footnotes when exporting
         the manuscript.
 
 - [ ] **[Beta reading and reader feedback](design/beta-reading.md)**
