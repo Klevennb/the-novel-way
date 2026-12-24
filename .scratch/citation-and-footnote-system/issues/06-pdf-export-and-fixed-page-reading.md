@@ -6,9 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Render both styles in chapter order with legible superscripts and symbols. Include the relevant source details or footnote text for each occurrence. Exclude private notes, unused citations and trashed chapters.
-- [ ] Reserve space for footnotes on the marker’s page. Reflow prose as necessary. Clearly indicate continuations for oversized entries and preserve all text without clipping, overlapping the footer or duplicating content.
-- [ ] Link each marker to its entry and back to that exact occurrence in the PDF and fixed-page reader, including repeated citations. Verify keyboard navigation in the viewer.
-- [ ] Use the same PDF for download and fixed pages. Changes to cited details, footnotes, markers or style invalidate stale output. Keep chapter ranges, contents links and estimated page counts consistent with the resulting pagination.
-- [ ] Generate offline. If a reference cannot be rendered, explain the problem and offer recovery or retry without presenting incomplete or stale output as current.
-- [ ] Inspect generated PDF text, destinations and links in automated tests. Cover page boundaries, long entries, both styles, privacy, layout changes and repeated references. Verify fixed-page navigation and download in a browser.
+**Completed:** 2026-12-22
+
+- [x] Render both styles in chapter order with legible superscripts and symbols. Include the relevant source details or footnote text for each occurrence. Exclude private notes, unused citations and trashed chapters.
+- [x] Reserve space for footnotes on the marker’s page. Reflow prose as necessary. Clearly indicate continuations for oversized entries and preserve all text without clipping, overlapping the footer or duplicating content.
+- [x] Link each marker to its entry and back to that exact occurrence in the PDF and fixed-page reader, including repeated citations. Verify keyboard navigation in the viewer.
+- [x] Use the same PDF for download and fixed pages. Changes to cited details, footnotes, markers or style invalidate stale output. Keep chapter ranges, contents links and estimated page counts consistent with the resulting pagination.
+- [x] Generate offline. If a reference cannot be rendered, explain the problem and offer recovery or retry without presenting incomplete or stale output as current.
+- [x] Inspect generated PDF text, destinations and links in automated tests. Cover page boundaries, long entries, both styles, privacy, layout changes and repeated references. Verify fixed-page navigation and download in a browser.

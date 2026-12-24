@@ -3,8 +3,38 @@ import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import PdfWorker from "pdfjs-dist/build/pdf.worker.mjs?worker&inline";
 import { z } from "zod";
 import { chapterRanges } from "./artifact";
+import type { MarkerPlace } from "./note-plan";
 
 const pageReference = z.object({ num: z.number(), gen: z.number() });
+const noteLink = z.object({
+  subtype: z.literal("Link"),
+  dest: z.string().startsWith("note:"),
+  rect: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+});
+type PdfDocument = Awaited<ReturnType<typeof openPdf>>["document"];
+
+/**
+ * Where each marker printed, from its link to its entry: the page, and the
+ * top left of the link's box measured from the page's top left corner.
+ */
+async function markerPlaces(
+  document: PdfDocument,
+): Promise<Record<string, MarkerPlace>> {
+  const places: Record<string, MarkerPlace> = {};
+  for (let number = 1; number <= document.numPages; number++) {
+    const page = await document.getPage(number);
+    const [, , , height = 0] = page.view;
+    const annotations: unknown[] = await page.getAnnotations();
+    for (const annotation of annotations) {
+      const link = noteLink.safeParse(annotation);
+      if (!link.success || link.data.dest in places) continue;
+      const [x, , , top] = link.data.rect;
+      places[link.data.dest] = { page: number, x, top: height - top };
+    }
+    page.cleanup();
+  }
+  return places;
+}
 
 export async function openPdf(
   bytes: Uint8Array<ArrayBuffer>,
@@ -46,6 +76,7 @@ export async function inspectPdf(
   bytes: Uint8Array<ArrayBuffer>,
   chapters: readonly { id: string; title: string }[],
   diagnostics = false,
+  markers = false,
 ) {
   const reader = await openPdf(bytes);
   try {
@@ -65,7 +96,8 @@ export async function inspectPdf(
     }
     const ranges = chapterRanges(starts, reader.document.numPages);
     const totalPages = reader.document.numPages;
-    if (!diagnostics) return { totalPages, ...ranges };
+    const places = markers ? await markerPlaces(reader.document) : {};
+    if (!diagnostics) return { totalPages, ...ranges, markers: places };
     const texts: string[] = [];
     let contentLinks = 0;
     for (let number = 1; number <= reader.document.numPages; number++) {
@@ -86,6 +118,7 @@ export async function inspectPdf(
     return {
       totalPages,
       ...ranges,
+      markers: places,
       diagnostics: { text: texts.join("\n"), tagged, contentLinks },
     };
   } finally {

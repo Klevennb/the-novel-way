@@ -134,8 +134,8 @@ To read or change a footnote, click its number, or move onto it with the
 arrow keys and press Enter. **Remove footnote** deletes it; **Undo** brings it
 back. Escape keeps any text you typed; choose **Cancel** to discard it.
 Footnotes never change word counts. They are saved with the chapter and kept
-in restore points, backups and transfers. The reader shows them; fixed pages
-and the PDF do not show footnotes yet.
+in restore points, backups and transfers. The reader, fixed pages and the
+PDF show them.
 
 ## Choose numbers or symbols for markers
 
@@ -170,8 +170,8 @@ different source** and **Use this source** to change this one place, or
 **Remove citation reference** to remove it. Other places and the source itself
 stay as they are, and **Undo** brings back what you changed. Citations never
 change word counts. Recovering a chapter from a restore point also brings
-back any source it cites that you deleted since. The reader shows citations;
-fixed pages and the PDF do not show them yet.
+back any source it cites that you deleted since. The reader, fixed pages and
+the PDF show citations.
 
 ## Organize chapters
 
@@ -393,6 +393,20 @@ number. Every chapter starts on a new page, even if it contains only a title.
 Private notes, starting guidance, statuses, placeholders, and picture filenames
 never appear in the PDF. Pictures left out of a transfer print only their captions.
 Missing or damaged stored picture files stop generation with instructions to fix them.
+
+### Footnotes and citations in the PDF
+
+Markers print as raised numbers or symbols, as you chose for the book. Each
+marker's footnote text, or its cited source's details, prints at the foot of the
+same page below a short rule, so a source cited twice prints twice. The text
+moves to make room. An entry too long for its page ends with "(continued on the
+next page)" and carries on under "(continued)". In fixed pages or a PDF viewer,
+select a marker to jump to its entry, and select the entry's label to return to
+that marker. Changing a footnote, a cited source or the marker style makes a new
+PDF. If a reference points to a source that is no longer among your citations,
+no PDF is made. The print page names the chapter so you can choose a source
+or remove the reference. If the entries keep moving between pages, the print
+page suggests changing text size, line spacing or page size.
 
 ### PDF limitations
 

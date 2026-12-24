@@ -11,9 +11,10 @@ import {
  * Bump when rendering changes what a given input prints, so artifacts made
  * by an earlier renderer are never mistaken for current ones.
  */
-export const PRINT_RENDERER_VERSION = 3;
+export const PRINT_RENDERER_VERSION = 4;
 /** The bundled print fonts; a unit test keeps this in step with packages. */
-export const PRINT_FONT_VERSION = "noto-serif@5.3.0+noto-sans@5.3.1";
+export const PRINT_FONT_VERSION =
+  "noto-serif@5.3.0+noto-sans@5.3.1+liberation-sans@pdfjs-dist@6.5.438";
 
 const dimension = z.number().int().positive();
 /** A stored picture's display copy, the bytes print embeds. */

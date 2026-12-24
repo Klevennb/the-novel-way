@@ -7,6 +7,80 @@ import {
   type ChapterStarts,
 } from "../../src/features/print/print-passes";
 import { PageRangeError } from "../../src/features/print/artifact";
+import {
+  MAX_NOTE_PASSES,
+  NotesNotSettledError,
+  settleLayout,
+  type PassInput,
+} from "../../src/features/print/print-passes";
+import {
+  emptyNotePlan,
+  type NotePlan,
+} from "../../src/features/print/note-plan";
+
+/** A plan placing entry `key` on `page` of chapter "c". */
+const planOn = (page: number, key = "a"): NotePlan => ({
+  ...emptyNotePlan(),
+  pages: {
+    c: { [page]: { segments: [{ note: key, from: 0, to: 1 }], minHeight: 0 } },
+  },
+});
+
+/** A layout whose derived plans follow a script, one per pass. */
+function plans(...outcomes: NotePlan[]) {
+  const printed: PassInput[] = [];
+  const layOut = (input: PassInput, pass: number) => {
+    printed.push(input);
+    const plan = outcomes[pass - 1];
+    if (!plan) throw new Error(`No outcome for pass ${pass}`);
+    return Promise.resolve({ starts: { c: 1 }, plan });
+  };
+  return { printed, layOut };
+}
+
+describe("settling footnote and citation entries", () => {
+  test("prints each pass's plan until a pass reproduces the plan it used", async () => {
+    const { printed, layOut } = plans(planOn(2), planOn(3), planOn(3));
+    const settled = await settleLayout(
+      { contents: false, notes: true },
+      layOut,
+    );
+    expect(settled.passes).toBe(3);
+    expect(printed.map((input) => input.plan)).toEqual([
+      emptyNotePlan(),
+      planOn(2),
+      planOn(3),
+    ]);
+  });
+
+  test("needs both the contents and the entries to agree", async () => {
+    let pass = 0;
+    const layOut = (input: PassInput) => {
+      pass++;
+      // Entries settle at once; the contents only on the third pass.
+      return Promise.resolve({
+        starts: { c: pass < 3 ? pass : 3 },
+        plan: input.plan.pages.c ? input.plan : planOn(1),
+      });
+    };
+    const settled = await settleLayout({ contents: true, notes: true }, layOut);
+    expect(settled.passes).toBe(4);
+  });
+
+  test("entries that never settle stop with a way forward", async () => {
+    expect(MAX_NOTE_PASSES).toBe(8);
+    const flipping = (input: PassInput) =>
+      Promise.resolve({
+        starts: {},
+        plan: input.plan.pages.c?.["1"] ? planOn(2) : planOn(1),
+      });
+    const failure = settleLayout({ contents: false, notes: true }, flipping);
+    await expect(failure).rejects.toBeInstanceOf(NotesNotSettledError);
+    await expect(failure).rejects.toThrow(
+      /moved after 8 layout passes, so no PDF was made\. Change the text size, line spacing or page size/,
+    );
+  });
+});
 
 /** A layout whose chapter starts follow a script, one entry per pass. */
 function scripted(...outcomes: ChapterStarts[]) {

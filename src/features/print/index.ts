@@ -16,6 +16,8 @@ export {
   printPictureIds,
 } from "./print-content";
 export type { PrintBlock, PrintManuscript } from "./print-content";
+export { MissingCitationError } from "./print-notes";
+export type { PrintNote, PrintRun } from "./print-notes";
 export {
   buildPrintInput,
   printInputSchema,
@@ -48,7 +50,10 @@ export { generatePdf } from "./generate";
 export {
   checkFrontMatter,
   ContentsNotSettledError,
+  MAX_NOTE_PASSES,
   MAX_PRINT_PASSES,
+  NotesNotSettledError,
+  settleLayout,
   settlePages,
 } from "./print-passes";
 export type { GenerateOptions } from "./generate";

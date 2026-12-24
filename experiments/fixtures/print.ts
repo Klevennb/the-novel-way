@@ -3,6 +3,7 @@ import {
   type PrintInput,
   type PrintBlock,
 } from "../../src/features/print";
+import type { PrintNote, PrintRun } from "../../src/features/print/print-notes";
 
 /** A tall PNG with known dimensions; its hash is filled in asynchronously. */
 function pictureBytes(): Uint8Array<ArrayBuffer> {
@@ -97,6 +98,119 @@ export async function printFixture(wordCount: number): Promise<PrintInput> {
       indent: 0,
       paragraphSpacing: 0.8,
       frontMatter: { titlePage: true, contents: true },
+    },
+  };
+}
+
+/** A paragraph of `count` fixture words, offset so paragraphs differ. */
+function prose(count: number, offset: number): string {
+  const words =
+    "Rain moved across the estuary while the archivist copied each ledger by lamplight and the tide turned twice".split(
+      " ",
+    );
+  return Array.from(
+    { length: count },
+    (_, index) => words[(index + offset) % words.length],
+  ).join(" ");
+}
+
+const label = (number: number, symbols: boolean) =>
+  symbols
+    ? (["*", "†", "‡", "§"][(number - 1) % 4] ?? "*").repeat(
+        Math.floor((number - 1) / 4) + 1,
+      )
+    : String(number);
+
+/**
+ * Two chapters of prose with footnotes and citation references: a short
+ * note, one source cited twice in a row in each of three paragraphs, a note
+ * holding
+ * a long web address, and optionally one entry longer than half a page.
+ * Each chapter numbers its own markers.
+ */
+export function notesFixture(
+  options: { symbols?: boolean; longEntry?: boolean } = {},
+): PrintInput {
+  const symbols = options.symbols ?? false;
+  const source = [
+    { text: "Tide tables, revised.", marks: ["italic" as const] },
+    {
+      text: " Harbour Office. Port Press, 1911. Volume 3, pages 12–19.",
+      marks: [],
+    },
+  ];
+  const chapters: PrintInput["manuscript"]["chapters"] = [];
+  const kinds: {
+    kind: "footnote" | "citation";
+    paragraphs: PrintNote["paragraphs"];
+  }[] = [
+    {
+      kind: "footnote",
+      paragraphs: [[{ text: "The ledger is now lost.", marks: [] }]],
+    },
+    { kind: "citation", paragraphs: [source] },
+    { kind: "citation", paragraphs: [source] },
+    {
+      kind: "footnote",
+      paragraphs: [
+        [
+          {
+            text: "Copied from https://archive.example.org/harbour/ledgers/1911/volume-three/page-twelve-through-nineteen?format=transcript&lang=en",
+            marks: [],
+          },
+        ],
+      ],
+    },
+    { kind: "citation", paragraphs: [source] },
+  ];
+  if (options.longEntry)
+    kinds.splice(1, 0, {
+      kind: "footnote",
+      paragraphs: Array.from({ length: 6 }, (_, index) => [
+        {
+          text: `Long entry part ${index + 1}. ${prose(90, index)}.`,
+          marks: [],
+        },
+      ]),
+    });
+  for (let chapter = 0; chapter < 2; chapter++) {
+    const blocks: PrintBlock[] = [];
+    const notes: PrintNote[] = [];
+    const list = chapter === 0 ? kinds : kinds.slice(0, 2);
+    for (let index = 0; index < 14; index++) {
+      const runs: PrintRun[] = [{ text: prose(120, index), marks: [] }];
+      const note = list[index % 3 === 1 ? Math.floor(index / 3) : -1];
+      if (note) {
+        const id = `n-${chapter}-${index}`;
+        runs.push({ marker: id });
+        notes.push({ id, label: label(notes.length + 1, symbols), ...note });
+        // A second reference to the same source, a word later.
+        if (note.kind === "citation") {
+          const again = `${id}-again`;
+          runs.push({ text: " and", marks: [] }, { marker: again });
+          notes.push({
+            id: again,
+            label: label(notes.length + 1, symbols),
+            ...note,
+          });
+        }
+        runs.push({ text: ` ${prose(20, index + 3)}.`, marks: [] });
+      }
+      blocks.push({ id: `p-${chapter}-${index}`, kind: "paragraph", runs });
+    }
+    chapters.push({
+      id: `chapter-${chapter}`,
+      title: `Chapter ${chapter + 1}`,
+      blocks,
+      notes,
+    });
+  }
+  return {
+    manuscript: { title: "The Harbour Ledgers", chapters },
+    pictures: [],
+    layout: {
+      ...defaultPrintLayout,
+      frontMatter: { titlePage: false, contents: true },
     },
   };
 }

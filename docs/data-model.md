@@ -50,6 +50,15 @@ private notes are never projected. Reading offsets and stored reading
 positions count only text runs, so markers never shift them and no reading
 state migration is needed. See [ADR 0041](adr/0041-reader-markers.md).
 
+The print input gives each chapter `notes: [{ id, label, kind:
+"footnote" | "citation", paragraphs }]`, one per marker in reading order.
+Text runs may be `{ marker: id }`. Notes are derived on each generation and
+never persisted; because they enter the print key, changing a footnote, a
+cited source, a marker or the marker style makes earlier PDFs stale. The
+print renderer version in every print key is now 4, which marks all earlier
+PDFs stale. The database, book schema, backups and transfers are unchanged.
+See [ADR 0042](adr/0042-pdf-footnotes.md).
+
 Book schema 15 adds `markerStyle: "symbols"`, with an optional cover and
 optional non-empty `citations`. Books using numbered markers, the default,
 keep schema 12, 13 or 14, and switching back to numbers returns to the older
