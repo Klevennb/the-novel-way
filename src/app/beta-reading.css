@@ -1,0 +1,203 @@
+@import "../shared/ui/tokens.css";
+@import "./reader-content.css";
+
+body {
+  font-family: var(--control-font);
+}
+#beta-reading {
+  /* The preview uses the reader's default typography, not saved settings. */
+  --reading-measure: 36em;
+  --reading-paragraph-spacing: 1em;
+  min-height: 100vh;
+}
+.round-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem var(--space);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.round-book-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.round-bar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.round-main {
+  width: var(--page-width);
+  margin: 0 auto 4rem;
+}
+.round-main h1,
+.round-main h2,
+.round-main h3,
+.round-main p,
+.round-main label,
+.round-main dd {
+  overflow-wrap: anywhere;
+}
+.round-bar nav a,
+.round-main button,
+#round-message a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--accent);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.round-main input:not([type]),
+.round-main select {
+  min-height: var(--touch-target);
+  max-width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+}
+#round-name {
+  width: min(32rem, 100%);
+}
+.round-field label {
+  display: block;
+  font-weight: 600;
+}
+.round-error {
+  display: block;
+  color: var(--error);
+}
+#round-selection {
+  margin-block: 1.5rem;
+  padding: var(--space);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+#round-selection legend {
+  font-weight: 600;
+}
+.round-option label,
+.round-chapter-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch-target);
+}
+.round-option input,
+.round-chapter-list input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+.round-hint {
+  display: block;
+  margin-inline-start: 1.75rem;
+  color: var(--muted);
+}
+.round-chapter-list {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.round-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+.round-range-field {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+}
+.round-defaults dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+}
+.round-defaults dt {
+  font-weight: 600;
+}
+.round-defaults dd {
+  margin: 0;
+}
+.round-local,
+.round-notice {
+  color: var(--muted);
+}
+#round-preview {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.round-preview-contents ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.round-preview-contents button {
+  max-width: 100%;
+  text-align: start;
+}
+.round-preview-contents button[aria-current="true"] {
+  font-weight: 700;
+  border-color: var(--accent);
+  border-width: 2px;
+}
+.round-chapter {
+  margin-top: 1.5rem;
+  padding: var(--space);
+  font-family: Georgia, serif;
+  font-size: 1.15rem;
+  line-height: 1.6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+#round-chapter-title {
+  max-width: var(--reading-measure);
+  margin: 0.5rem auto 1rem;
+  font-size: 1.5em;
+}
+.round-markers {
+  max-width: var(--reading-measure);
+  margin: 2rem auto 0;
+  padding-top: 1rem;
+  font-size: 0.9em;
+  border-top: 1px solid var(--border);
+}
+.round-markers li {
+  margin-bottom: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.round-marker-name {
+  margin: 0;
+  font-weight: 600;
+}
+.round-markers .citation-kind,
+.round-markers dd {
+  margin: 0;
+}
+@media (max-width: 40rem) {
+  .round-defaults dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .round-chapter {
+    padding: 0.5rem;
+  }
+}

@@ -18,5 +18,8 @@ else {
     case "/print.html":
       void import("./print");
       break;
+    case "/beta-reading.html":
+      void import("./beta-reading");
+      break;
   }
 }

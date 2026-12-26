@@ -16,7 +16,7 @@ function detail(list: HTMLElement, term: string, value: string): void {
  */
 export function citationDetails(
   citation: Citation,
-  headingTag: "h3" | "h4",
+  headingTag: "h3" | "h4" | "h5",
 ): HTMLElement[] {
   const heading = document.createElement(headingTag);
   heading.textContent = citation.title;

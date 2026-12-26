@@ -20,7 +20,9 @@ export function bindBookLinks(root: HTMLElement, selected = entryId) {
     const url = new URL(link.href);
     if (
       url.origin !== location.origin ||
-      !/^\/(writing|reader|print|progress)\.html$/.test(url.pathname)
+      !/^\/(writing|reader|print|progress|beta-reading)\.html$/.test(
+        url.pathname,
+      )
     )
       continue;
     url.searchParams.set("entry", selected);

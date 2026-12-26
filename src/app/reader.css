@@ -1,4 +1,5 @@
 @import "../shared/ui/tokens.css";
+@import "./reader-content.css";
 
 /* Typography comes from reading settings; see applyReadingPreferences. */
 #reader {
@@ -99,74 +100,6 @@
   overflow-wrap: anywhere;
   scroll-margin-top: var(--bar-height);
 }
-.reader-text {
-  max-width: var(--reading-measure);
-  margin-inline: auto;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-.reader-text > * {
-  margin: 0 0 var(--reading-paragraph-spacing);
-  overflow-wrap: anywhere;
-}
-.reader-text p:empty {
-  min-height: 1lh;
-}
-.reader-text h3,
-.reader-text h4,
-.reader-text h5 {
-  line-height: 1.3;
-  margin-top: 1.5em;
-}
-.reader-text blockquote {
-  margin-inline: 1.5em;
-  font-style: italic;
-}
-.reader-text .scene-break {
-  height: 0;
-  margin-block: 2em;
-  border: 0;
-  overflow: visible;
-  text-align: center;
-}
-.reader-text .scene-break::after {
-  content: "⁂";
-  position: relative;
-  top: -0.8em;
-  color: var(--muted);
-}
-.reader-picture {
-  margin-inline: auto;
-  text-align: center;
-}
-.reader-picture img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin-inline: auto;
-}
-.reader-picture--small {
-  max-width: min(100%, 16rem);
-}
-.reader-picture--medium {
-  max-width: min(100%, 28rem);
-}
-.reader-picture--full {
-  max-width: 100%;
-}
-.reader-picture figcaption {
-  margin-top: 0.5em;
-  font-size: 0.85em;
-  color: var(--muted);
-}
-.reader-picture-error {
-  padding: var(--space);
-  font-family: var(--control-font);
-  font-size: 0.9rem;
-  color: var(--error);
-  border: 1px dashed var(--error);
-  border-radius: var(--radius);
-}
 .reader-chapter-nav {
   display: flex;
   flex-wrap: wrap;
@@ -249,18 +182,6 @@ dialog::backdrop {
   font: inherit;
   border: 1px solid var(--border);
   border-radius: 0.3rem;
-}
-/* Footnote and citation markers: inline controls inside reading text. */
-.reader-marker button {
-  padding: 0 0.15em;
-  font: inherit;
-  line-height: 1;
-  color: var(--accent);
-  background: none;
-  border: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 #reader .visually-hidden {
   position: absolute;
@@ -369,6 +290,12 @@ dialog::backdrop {
   .reader-bar a {
     flex-shrink: 0;
   }
+}
+/* The longest bar label wraps rather than widening the page at large text. */
+.reader-bar .reader-share-link {
+  flex-shrink: 1;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .fixed-reader button:disabled {
   color: var(--muted);

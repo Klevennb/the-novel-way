@@ -13,8 +13,21 @@ export type {
   ReadingState,
   ReadingStore,
 } from "./reading-state";
-export { readerBook, readingText, isTitleOnly } from "./reader-content";
-export type { ReaderBlock, ReaderBook, ReaderChapter } from "./reader-content";
+export {
+  readerBook,
+  readingText,
+  isReaderMarker,
+  isTitleOnly,
+} from "./reader-content";
+export type {
+  ReaderBlock,
+  ReaderBook,
+  ReaderChapter,
+  ReaderMarker,
+} from "./reader-content";
+export { chapterLabel } from "./reader-contents-view";
+export { markerName, renderChapter } from "./reader-render";
+export type { PictureDisplay, PictureProblem } from "./reader-render";
 export { firstReached, positionIn, resolvePosition } from "./reading-position";
 export type { ResolvedPosition } from "./reading-position";
 export { ReadingSession, READING_SAVE_DELAY_MS } from "./reading-session";
