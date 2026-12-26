@@ -352,6 +352,29 @@ A picture left out by a transfer shows only its caption. A stored picture with
 a missing or damaged file shows recovery instructions. Reading works offline
 once prepared and never takes editing control.
 
+### Preview a beta reading round
+
+Choose **Share with beta readers** in the reader, or **Beta Reading** on the
+writing page, to prepare a beta reading round. Name the round, then share the
+**Whole manuscript** or **Choose chapters**. Tick single chapters, or pick
+**From** and **To** and choose **Add these chapters** for a range. Choices
+combine, and a chapter is never included twice.
+
+A whole-manuscript round includes chapters you add later. Chosen chapters
+stay chosen when you reorder the book, and a chapter you insert between them
+is not added. If a chosen chapter goes to the trash, the page says it will not
+be shared. Restore it and it is chosen again.
+
+The **Preview** shows exactly what readers would receive: the chosen
+chapters' text, formatting, pictures, captions, footnotes and cited sources.
+Private notes, placeholders, uncited sources, brainstorming, goals and history
+are left out. A picture whose file is missing or damaged is flagged. New
+rounds start with private feedback and PDFs turned off.
+
+Sharing is not available yet. Preparing, previewing and **Cancel** never upload
+anything, change your book or take editing control. They work offline. The
+round is not saved: Cancel or leaving the page discards it.
+
 ### Read fixed pages
 
 Choose **Fixed pages** to read the PDF for your print layout, including enabled

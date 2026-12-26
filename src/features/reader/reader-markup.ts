@@ -24,6 +24,7 @@ export const readerMarkup = `<header class="reader-bar">
   <button type="button" id="reader-contents-toggle" hidden>Contents</button>
   <p id="reader-book-title" class="reader-book-title"></p>
   <button type="button" id="reader-settings-toggle" aria-haspopup="dialog">Reading settings</button>
+  <a href="/beta-reading.html?from=reader" class="reader-share-link">Share with beta readers</a>
   <a href="/writing.html" class="reader-write-link">Write</a>
 </header>
 <div class="reader-layout">

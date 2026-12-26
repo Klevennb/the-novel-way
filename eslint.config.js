@@ -100,6 +100,8 @@ export default ts.config(
       "src/features/print/print-layout.ts",
       "src/features/print/print-service.ts",
       "src/features/print/print-workspace.ts",
+      "src/features/beta-reading/round-selection.ts",
+      "src/features/beta-reading/prepared-round.ts",
     ],
     rules: {
       "no-restricted-imports": [

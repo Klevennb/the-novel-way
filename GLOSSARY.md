@@ -137,6 +137,14 @@ _Avoid_: Footnote numbering (which suggests numbers only)
 The text printed at the foot of a PDF page for one marker on that page: the footnote's text or the cited citation's details. Each occurrence has its own entry, and a long entry may continue onto the next page.
 _Avoid_: Endnote (which collects entries at the end of a chapter or book)
 
+**Beta reading round**:
+One book's invitation to a group of beta readers. It groups their invitations, the shared versions of the chosen chapters, questions and feedback. A round shares either the whole manuscript, which includes chapters added later, or chapters chosen by identity.
+_Avoid_: Share, campaign
+
+**Prepared copy**:
+Exactly what a beta reading round's readers would receive: the chosen chapters' reader-facing text, formatting, pictures, captions, footnotes and cited sources, built from the same projection as the Reader view. It never contains notes, placeholders, uncited sources, brainstorming, goals or history.
+_Avoid_: Export (which is a PDF or file the author downloads)
+
 **Picture**:
 A reader-facing image placed between manuscript paragraphs, with an optional caption and an accessibility description.
 _Avoid_: Plate (which implies a specific publishing treatment)

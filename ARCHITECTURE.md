@@ -20,6 +20,17 @@ See [release verification](docs/reviews/bookshelf-release.md).
 Version numbers below describe the changes at each step. The
 [data model](docs/data-model.md) lists the current contracts.
 
+Beta reading ticket 02 adds the beta-reading feature and
+`/beta-reading.html`. The page opens from the reader bar's **Share with beta
+readers** and the writing navigation's **Beta Reading**, both bound to the
+selected entry. The page holds pure selection rules (`round-selection`) and
+the prepared copy (`prepared-round`). The copy narrows the reader feature's
+`readerBook` projection to the chosen chapters and the stored pictures they
+show. The preview reuses the reader's `renderChapter` and the shared
+`reader-content.css`. The draft is page state only: the page loads the book
+read-only, never claims editing control and sends nothing. See
+[ADR 0043](docs/adr/0043-local-round-preview.md).
+
 Bookshelf ticket 11 adds permanent removal. The library feature holds the
 30-day retention rule and the confirmation dialog; `BrowserBookTrash.remove`
 rechecks eligibility and editing control in one transaction, then
@@ -247,6 +258,7 @@ src/
     progress/              # Word counts, activity, goals, chapter summaries
     recovery/              # Backups, JSON transfer, restore points and trash
     library/               # Local library entries and record associations
+    beta-reading/          # Beta reading rounds: selection and prepared copy
   platform/
     browser/               # IndexedDB adapters, files, workers, lifecycle
   shared/
@@ -273,7 +285,7 @@ UI components never call IndexedDB or the filesystem. Editor transaction events 
 
 Shared modules must not import feature modules. Infrastructure is not a catch-all shared domain layer. Enforce feature public imports and forbidden dependencies using lint rules. Dependency cycles fail validation.
 
-Book and manuscript are upstream capabilities. Notes and brainstorming reference stable chapter/block IDs; progress consumes public manuscript/book change data. Print consumes the reader-facing manuscript projection. Reader consumes manuscript and print APIs; progress reads print artifact counts. Print never imports reader or progress. Recovery composes public snapshots; features do not import recovery internals.
+Book and manuscript are upstream capabilities. Notes and brainstorming reference stable chapter/block IDs; progress consumes public manuscript/book change data. Print consumes the reader-facing manuscript projection. Reader consumes manuscript and print APIs; progress reads print artifact counts. Print never imports reader or progress. Beta reading consumes the book and reader APIs, and nothing imports it. Recovery composes public snapshots; features do not import recovery internals.
 
 For an edit affecting manuscript, note anchors, and activity, the app workflow prepares validated changes and commits them using one injected transaction boundary. Database adapters share that transaction. Successive unrelated repository writes cannot guarantee atomicity.
 
