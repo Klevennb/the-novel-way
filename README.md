@@ -6,9 +6,10 @@ Write chapters, keep private notes beside your prose, organize ideas, and read
 your work as a book. Your writing stays in your browser, and PDF generation runs
 on your computer. Core features work offline after preparation.
 
-**Current status:** browser release verification for **Chrome and Firefox**. There are
-no accounts or cloud sync. A Windows app is a future direction;
-the current release runs in the browser.
+**[Stable development baseline v0.1.0](CHANGELOG.md)** targets Chrome and
+Firefox. The app runs locally in the browser without accounts or cloud sync.
+Public release sign-off still requires the
+[Firefox screen-reader check](docs/reviews/bookshelf-release.md#outstanding-manual-check).
 
 ## What you can do
 
