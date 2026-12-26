@@ -181,8 +181,8 @@ Ticket 16 adds the reader feature and `/reader.html`. `readerBook` narrows
 the book's `manuscriptProjection` to reader-facing blocks; omitted pictures
 become captions. The scrolling reader view renders it as DOM text, resolves
 semantic positions (`resolvePosition`) and remembers reading state through an
-injected `ReadingStore`. The browser adapter keeps that state in database
-version 5's `reading` store, keyed by book ID and outside the book snapshot,
+injected `ReadingStore`. The browser adapter keeps that state in the
+`reading` store, keyed by entry and portable book ID outside the book snapshot,
 so the reader only loads the book and never claims editing control. Recovery
 composes reading state into full backups (format 3) and transfers (format
 2). Shared design tokens live in `src/shared/ui/tokens.css`. See [the reader
@@ -197,8 +197,8 @@ ranges from named destinations). `PrintService` coalesces, supersedes,
 cancels and retries generation and publishes only results for the current
 key; the previous artifact stays available, labeled with its saved revision.
 `PrintWorkspace` loads the book read-only and the layout through an injected
-`PrintLayoutStore`, kept in database version 6's `print` store, keyed by book
-ID. The feature's `content` entry exposes the layout schema and store
+`PrintLayoutStore`, kept in the `print` store, keyed by entry and portable
+book ID. The feature's `content` entry exposes the layout schema and store
 contract without the renderer, so recovery (backup format 4, transfer format
 3) and platform adapters do not bundle PDF code. See [the print
 decision](docs/adr/0016-print-layout-and-pdf-artifacts.md).

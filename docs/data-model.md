@@ -226,7 +226,7 @@ backups carry the active book's layout as a hashed `print.json`; a package
 with one is format 4 (which may also hold `reading.json`), otherwise format 3
 or 2 as before, and formats 1–3 may not contain it. Transfer format 3 adds
 optional `print`; formats 1–2 still import without it. Activation writes the
-incoming layout for the incoming book ID and otherwise leaves the
+incoming layout for the selected entry and incoming book ID and otherwise leaves the
 destination's. PDF artifacts are derived data kept in memory only and are
 never persisted or backed up. Book schema 8, document version 1 and
 word-count version 1 are unchanged. See
@@ -245,7 +245,7 @@ defaults and is never treated as valid. Full backups carry the active book's
 reading state as a hashed `reading.json`; a package with one is format 3,
 otherwise format 2 as before, and formats 1–2 may not contain it. Transfer
 format 2 adds optional `reading`; format 1 still imports without it.
-Activation writes incoming reading state for the incoming book ID and
+Activation writes incoming reading state for the selected entry and incoming book ID and
 otherwise leaves the destination's. Book schema 8, document version 1 and
 word-count version 1 are unchanged. See
 [ADR 0015](adr/0015-scrolling-reader-and-reading-state.md).
@@ -352,7 +352,10 @@ Use opaque stable identifiers for books, chapters, groups, blocks, notes, assets
 
 Keep database schema version, document schema version, backup format version, JSON transfer format version, and word-count algorithm version distinct. Maintain a monotonic book revision for atomic updates and a manuscript/print-input revision for derived artifacts. Any field influencing printed content must invalidate the print-input key.
 
-A storage dataset identifies one coherent book state. An active pointer selects the one dataset exposed to the author. Other datasets exist only for staging/recovery, not as a user-facing book library. Replacing or restoring the active book changes the pointer atomically after validation.
+A dataset holds one coherent book state. Each library entry has its own
+head pointing to its current dataset. Restoration switches only that
+entry's head after validation in the committing transaction. Retained
+datasets and interrupted stages remain separate from the shelf.
 
 ## Proposed records
 

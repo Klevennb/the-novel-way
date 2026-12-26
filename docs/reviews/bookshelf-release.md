@@ -42,6 +42,13 @@ for the copy, edits it, then checks both books after reopening.
 | `npm run coverage:merge`                                                                               | Overall lines 94.10%. Critical lines 94.03%, functions 92.30%, branches 89.38% |
 | `npm run build`                                                                                        | TypeScript and Vite passed with a large bundle warning                         |
 
+The final `npm run test:offline -- --workers=2` run passed all 72 cases
+(36 per browser) in 5.1 minutes. Formatting, lint, feature boundaries,
+cycle detection and strict TypeScript checks passed.
+After review, the test now rejects failed IndexedDB reads explicitly and
+closes the connection on error. All 12 cases in `offline-storage-update.spec.ts`
+passed again in both browsers combined.
+
 The development runs preceded the production-only worker correction.
 Smoke cases overlap the full matrix. The first offline pass had three
 test failures. The JSON test matched both the cover and its caption in

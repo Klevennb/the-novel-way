@@ -109,14 +109,20 @@ for (const contract of [
       );
       const retained = await page.evaluate(async (table) => {
         const request = indexedDB.open("the-novel-way-writing");
-        const db = await new Promise<IDBDatabase>((resolve) => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
           request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
         });
-        const rows = await new Promise<unknown[]>((resolve) => {
-          const get = db.transaction(table).objectStore(table).getAll();
-          get.onsuccess = () => resolve(get.result);
-        });
-        db.close();
+        let rows: unknown[];
+        try {
+          rows = await new Promise<unknown[]>((resolve, reject) => {
+            const get = db.transaction(table).objectStore(table).getAll();
+            get.onsuccess = () => resolve(get.result);
+            get.onerror = () => reject(get.error);
+          });
+        } finally {
+          db.close();
+        }
         const registration = await navigator.serviceWorker.getRegistration();
         return {
           raw: JSON.stringify(rows[0]),
