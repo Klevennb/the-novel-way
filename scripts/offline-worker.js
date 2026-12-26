@@ -6,6 +6,12 @@ const cacheName = `novel-way-assets-${version}`;
 const PREPARATION_TIMEOUT_MS = 120_000;
 const STARTUP_REPAIR_TIMEOUT_MS = 15_000;
 
+// Chapters use the oldest format that can hold their content. Plain prose,
+// footnotes and citations can therefore coexist in one supported book.
+function supportedVersion(value, latest) {
+  return Number.isInteger(value) && value >= 1 && value <= latest;
+}
+
 // This preflight never requests a database version or writes book records.
 // Full content validation belongs to the application before editing.
 function compatibleStorage() {
@@ -46,9 +52,7 @@ function compatibleStorage() {
         const book = saved?.book;
         if (
           !book ||
-          !Number.isInteger(book.schemaVersion) ||
-          book.schemaVersion < 1 ||
-          book.schemaVersion > storageVersions.book ||
+          !supportedVersion(book.schemaVersion, storageVersions.book) ||
           book.countVersion !== storageVersions.wordCount
         ) {
           compatible = false;
@@ -62,7 +66,11 @@ function compatibleStorage() {
         if (
           chapters.some(
             (chapter) =>
-              chapter && chapter.document?.version !== storageVersions.document,
+              chapter &&
+              !supportedVersion(
+                chapter.document?.version,
+                storageVersions.document,
+              ),
           )
         )
           compatible = false;
@@ -74,10 +82,7 @@ function compatibleStorage() {
           try {
             const payload = cursor.result.value.payload;
             if (name === "library") {
-              if (
-                !Number.isInteger(payload.version) ||
-                payload.version > storageVersions.library
-              )
+              if (!supportedVersion(payload.version, storageVersions.library))
                 compatible = false;
             } else if (name === "books") check(payload);
             else if (name === "recovery") check(payload.saved);

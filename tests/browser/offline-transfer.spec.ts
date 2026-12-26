@@ -26,7 +26,9 @@ test("the prepared bookshelf imports a separate JSON copy offline", async ({
   await page.locator("#import-dialog input").setInputFiles(file);
   await page.getByText("Import as a separate copy").click();
   await expect(page.locator("#shelf strong")).toHaveCount(2);
-  await expect(page.getByText(/imported copy/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /^My book \(imported copy\)/ }),
+  ).toBeVisible();
 });
 
 test("a JSON transfer is exported, imported over the book and reattached without a network", async ({

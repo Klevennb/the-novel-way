@@ -1,5 +1,25 @@
 # The Novel Way architecture
 
+## Current browser architecture
+
+The bookshelf at `/` lists local library entries. Each book page captures
+one entry ID at startup. Tabs can edit different entries concurrently, and
+only one tab controls a given entry at a time. The setup page creates an
+entry without replacing another one. Each entry owns its history, editing
+control and presentation settings, even when copies share a portable book ID.
+
+The production build caches the shelf, setup, Trash, all four book views
+and their assets together. Before installing or activating an update, the
+worker checks the stored version envelopes. A plain chapter, one with
+footnotes and one with cited sources can use different supported document
+versions in the same book. The worker never upgrades stored content.
+See [release verification](docs/reviews/bookshelf-release.md).
+
+## Implementation history
+
+Version numbers below describe the changes at each step. The
+[data model](docs/data-model.md) lists the current contracts.
+
 Bookshelf ticket 11 adds permanent removal. The library feature holds the
 30-day retention rule and the confirmation dialog; `BrowserBookTrash.remove`
 rechecks eligibility and editing control in one transaction, then
@@ -108,7 +128,9 @@ outside the domain. The offline worker checks stored version compatibility and
 re-verifies assets before cache cleanup. No schema versions change. See
 [ADR 0025](docs/adr/0025-storage-upgrades-and-compatible-cache-updates.md).
 
-Status: Production target architecture, updated December 2, 2026. The fixture-based experiments for tickets 01–03 now exercise the editor, PDF, and browser storage boundaries; see [measured evidence and limits](docs/experiments/phase-0.md). The remaining system below is planned. Product scope and delivery gates are in [the implementation plan](docs/implementation-plan.md).
+The original experiments exercised editor, PDF and browser storage boundaries.
+See [measured evidence and limits](docs/experiments/phase-0.md) and the
+[implementation plan](docs/implementation-plan.md).
 
 ## Shape and priorities
 
@@ -189,13 +211,13 @@ destinations measured from the PDF, within three passes, and
 `checkFrontMatter` checks the settled page count. See [the front matter
 decision](docs/adr/0017-optional-front-matter.md).
 
-A local-first, browser-delivered modular monolith for one active book. React handles presentation; TypeScript domain rules describe the book independently of React, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
+The application is a local-first modular monolith with one active book per tab. TypeScript domain rules describe the book independently of presentation, the editor, storage, and PDF libraries. Static hosting distributes application assets only. Core writing, recovery, and print generation run locally after offline preparation.
 
-The browser implementation targets Chrome and Firefox. A later Windows application replaces platform integrations while retaining domain rules, application workflows, and most presentation code. There is no server-side manuscript store, synchronization service, account system, or multi-book library.
+The browser implementation targets Chrome and Firefox. A future Windows application could replace platform integrations while retaining domain rules and application workflows. There is no server-side manuscript store, synchronization service or account system.
 
 Ticket 10 adds pure validated chapter commands and a committed-snapshot transition validator, shared by the existing fenced repository. Structural changes, trash, private note relationships and labeled activity commit in the same snapshot transaction. Chapter organization presentation calls the session and preserves unprocessed form drafts through existing recovery guards. Book schema 4 permits an empty manuscript; legacy normalization remains non-destructive. See [the chapter recovery decision](docs/adr/0009-chapter-organization-and-trash.md).
 
-## Proposed organization
+## Organization
 
 Ticket 09 adds validated starting templates, metadata editing, a nullable writing goal and one-level act groups in book schema 3. The first chapter and ordered remaining chapters have one canonical representation exposed by `orderedChapters`. The existing fenced session saves all chapters and guidance in one snapshot; temporary onboarding drafts use an injected session-storage adapter. Existing books never enter onboarding. See [the onboarding decision](docs/adr/0008-starting-template-onboarding.md).
 
@@ -203,14 +225,11 @@ Ticket 08 adds the notes feature's strict chapter-note contract and injected pre
 
 Ticket 06 adds the recovery feature's validated portable snapshot/ZIP codec and injected backup presentation, plus browser file and staged-restore adapters. Production database version 3 adds an active dataset pointer, pinned recovery copies and durable staging without rewriting existing book content. Restore fences prior writers and retains both the old book and interrupted candidates. See [the backup and restore decision](docs/adr/0005-portable-backups-and-staged-restore.md) for the implemented subset, limits and preservation protocol.
 
-Bookshelf ticket 01 adds `src/features/library/`. It is a pure contract for
-local library entries, kept distinct from portable book identity, and for
-entry or legacy ownership of retained records. It does not depend on other
-features. `src/platform/browser/library-records.ts` holds the shared
-registration and association logic, used by both the database 7 upgrade and
-the compatibility writers. `BrowserBookLibrary` is the read-only adapter. No UI
-consumes it yet. The first entry reuses the `"active"` head and control rows,
-so existing single-book entry points remain authoritative. See
+The library feature owns the shelf, search, imports and book Trash.
+`src/platform/browser/library-records.ts` handles registration and associations
+for database upgrades and writes. `BrowserBookLibrary` lists summaries and
+rebuilds missing ones from their own datasets. The migrated entry keeps its
+`"active"` storage key. Only an explicit entry selects a book page. See
 [ADR 0027](docs/adr/0027-local-library-entries.md).
 
 ```text
@@ -218,6 +237,7 @@ src/
   app/                     # Composition, routes, cross-feature workflows
   features/
     book/                  # Metadata, onboarding, templates, chapter order/groups
+    citations/             # Source records and reader-facing source details
     manuscript/            # Canonical chapter documents, transforms, editing
     notes/                 # Chapter/range/picture notes and anchor state
     media/                 # Assets, validation, derivatives, reference queries
@@ -227,16 +247,14 @@ src/
     progress/              # Word counts, activity, goals, chapter summaries
     recovery/              # Backups, JSON transfer, restore points and trash
     library/               # Local library entries and record associations
-    preferences/           # Writing, reading, print and local app preferences
   platform/
     browser/               # IndexedDB adapters, files, workers, lifecycle
   shared/
     ui/                    # Domain-neutral controls and design tokens
     primitives/            # IDs, result types, clock interfaces
 tests/
-  fixtures/
-  integration/
-  e2e/
+  unit/
+  browser/                 # Real persistence, browser journeys and offline checks
 ```
 
 Inside a feature, use `domain/`, `application/`, `ui/`, and an adapter directory only when actual complexity warrants them. Its `index.ts` exposes intentional types, queries, and commands. Avoid empty scaffolding or a class for each operation.
@@ -257,7 +275,7 @@ Shared modules must not import feature modules. Infrastructure is not a catch-al
 
 Book and manuscript are upstream capabilities. Notes and brainstorming reference stable chapter/block IDs; progress consumes public manuscript/book change data. Print consumes the reader-facing manuscript projection. Reader consumes manuscript and print APIs; progress reads print artifact counts. Print never imports reader or progress. Recovery composes public snapshots; features do not import recovery internals.
 
-For an edit affecting manuscript, note anchors, and activity, the app workflow prepares validated changes and commits them using one injected transaction boundary. Database adapters share that transaction; do not simulate atomicity with successive unrelated repository writes. Avoid a generic event bus or event-sourced architecture for this single-book application.
+For an edit affecting manuscript, note anchors, and activity, the app workflow prepares validated changes and commits them using one injected transaction boundary. Database adapters share that transaction. Successive unrelated repository writes cannot guarantee atomicity.
 
 ## Canonical content and projections
 

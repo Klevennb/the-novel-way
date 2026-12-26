@@ -1,5 +1,20 @@
 # The Novel Way data model and recovery
 
+## Current storage contracts
+
+Database 7 holds a library of independently editable entries. The supported
+maximum versions are library entry 2, book 15, chapter document 3, word
+count 1, backup 6 and transfer 5. See
+[`STORAGE_VERSIONS`](../src/shared/primitives/storage-versions.ts).
+Older supported records keep their original representation. Each chapter
+uses document 1 for prose, 2 for footnotes without citations, or 3 for
+citation references. These versions can coexist in chapters, chapter trash,
+restore points and staged snapshots. The offline worker checks version
+ranges before changing caches. An invalid or newer version blocks the
+update and leaves the installed cache and records in place.
+
+## Format history
+
 Bookshelf ticket 11 adds permanent removal without a version change. After at
 least 30 days of elapsed time since `trashedAt`, a confirmed removal deletes,
 in one transaction: the entry's `library` row, its `heads` and `control` rows
@@ -147,10 +162,8 @@ resolve the same rows. Every retained dataset, restore point and stage is then
 associated by its portable book ID, without rewriting a payload. Interrupted
 or failed upgrades leave database 6 unchanged and retry whole. Creation,
 activation and restore-point commands keep associations current in their own
-transactions. Available behavior: the catalog and read-only
-`BrowserBookLibrary` contract. Ticket 02 implements authoring/recovery scope,
-backup reminders and summaries. Planned: multiple-book creation, entry-scoped
-reader/print consumers and the bookshelf UI. See
+transactions. The catalog, writing and recovery views, reader, print
+settings and backup reminders all use local entry identity. See
 [ADR 0027](adr/0027-local-library-entries.md).
 
 Ticket 27 leaves database 6, book 12, document 1, word-count 1, backup 5 and
@@ -163,7 +176,8 @@ Unknown versions remain untouched. Native diagnostic downloads include all
 stores and binary data, separately from importable backups. See
 [ADR 0025](adr/0025-storage-upgrades-and-compatible-cache-updates.md).
 
-Status: Proposed production schema v1 and persistence design, updated December 2, 2026. Tickets 01–03 add a validated canonical fixture document and a disposable IndexedDB experiment with transactional saves and staged dataset activation. Those contracts validate the approach; they are not the complete records below or production migrations. See [experiment evidence](experiments/phase-0.md) and [the plan](implementation-plan.md).
+The initial fixture contracts and storage experiment are documented in
+[experiment evidence](experiments/phase-0.md) and [the plan](implementation-plan.md).
 
 ## Identity and versions
 
@@ -470,7 +484,7 @@ Include fixtures for every supported prior version, interrupted conversion, futu
 
 ## Required integrity assertions
 
-- Exactly one active book pointer; unique stable IDs and valid chapter order/group membership.
+- Each available library entry has one head pointing to its own dataset. Chapter IDs are stable and order and group membership must be valid within the book.
 - Every available picture resolves to retained bytes; a picture omitted by JSON transfer has explicit metadata/state without a live asset reference. Every active note has a valid owner and valid or explicitly detached anchor.
 - Map parents form valid trees; board connections reference existing cards; copied cards have independent identities.
 - A save's content, anchor changes, activity, and revision either all commit or none do.
@@ -576,7 +590,7 @@ Recovery records are `{ id, createdAt, saved, reason? }`, where `reason` is
 Every non-automatic record is pinned until the author removes it.
 Automatic points are added after committed saves, at most every five
 minutes, and only when the book changed since its newest automatic point.
-For each book ID, the newest 20 automatic points are kept, plus the newest
+For each library entry, the newest 20 automatic points are kept, plus the newest
 point of each of the last 30 reporting days in the book's timezone. Others
 are deleted in the checkpoint transaction. Checkpoints never exceed the
 254-record backup limit; they skip and report instead. Rows need no

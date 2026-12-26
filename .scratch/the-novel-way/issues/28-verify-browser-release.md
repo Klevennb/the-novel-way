@@ -27,3 +27,9 @@ overflow at doubled text size and the date-field focus ring. One item stays
 open before release: a Firefox content-process crash seen only through a
 Playwright label locator after a JSON import. It needs a manual check in stock
 Firefox with a screen reader. Completion is left for the maintainer to mark.
+
+2026-12-26: The [follow-up report](../../../docs/reviews/bookshelf-release.md)
+records a fresh reproduction with exact and partial labels, successful
+role and keyboard checks, and a synthetic transfer for manual testing.
+The desktop inspection timed out before Narrator could start. Keep open
+for stock Firefox verification and maintainer sign-off.

@@ -6,7 +6,7 @@ Write chapters, keep private notes beside your prose, organize ideas, and read
 your work as a book. Your writing stays in your browser, and PDF generation runs
 on your computer. Core features work offline after preparation.
 
-**Current status:** first browser release for **Chrome and Firefox**. There are
+**Current status:** browser release verification for **Chrome and Firefox**. There are
 no accounts or cloud sync. A Windows app is a future direction;
 the current release runs in the browser.
 
@@ -32,6 +32,7 @@ check the shelf and select the file again if the card is missing.
 
 - Start with a blank book, a light outline, or a guided three-act outline.
 - Write formatted chapters with pictures and private chapter, passage, and picture notes.
+- Cite sources and add footnotes that follow the text into the reader and PDF.
 - Reorder chapters, track their status, and restore removed chapters from trash.
 - Explore characters, places, and scenes on an idea board or in separate mind maps.
 - Read scrolling chapters or fixed pages, and export a PDF with your chosen print layout.
@@ -96,16 +97,16 @@ if something goes wrong.
 
 ## Find your way around
 
-| I want to…                                     | Start here                                           |
-| ---------------------------------------------- | ---------------------------------------------------- |
-| Learn the writing, reading, and planning tools | [User guide](docs/user-guide.md)                     |
-| Recover writing or move to another browser     | [Recovery checklist](docs/recovery-checklist.md)     |
-| Develop, test, or contribute                   | [Development guide](docs/development.md)             |
-| Understand the system and its boundaries       | [Architecture](ARCHITECTURE.md)                      |
-| Understand saved data and migrations           | [Data model and recovery design](docs/data-model.md) |
-| Look up the book's terminology                 | [Domain glossary](GLOSSARY.md)                       |
-| Read the product and delivery plan             | [Implementation plan](docs/implementation-plan.md)   |
-| Review measured release limits and checks      | [Release verification](docs/reviews/ticket-28.md)    |
+| I want to…                                     | Start here                                                |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| Learn the writing, reading, and planning tools | [User guide](docs/user-guide.md)                          |
+| Recover writing or move to another browser     | [Recovery checklist](docs/recovery-checklist.md)          |
+| Develop, test, or contribute                   | [Development guide](docs/development.md)                  |
+| Understand the system and its boundaries       | [Architecture](ARCHITECTURE.md)                           |
+| Understand saved data and migrations           | [Data model and recovery design](docs/data-model.md)      |
+| Look up the book's terminology                 | [Domain glossary](GLOSSARY.md)                            |
+| Read the product and delivery plan             | [Implementation plan](docs/implementation-plan.md)        |
+| Review measured release limits and checks      | [Release verification](docs/reviews/bookshelf-release.md) |
 
 For engineering standards, read [AGENTS.md](AGENTS.md). Technical decisions and
 earlier experiment results are linked from the development guide.

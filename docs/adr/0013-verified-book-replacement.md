@@ -1,5 +1,10 @@
 # Start another book only from a verified external backup
 
+[ADR 0031](0031-additive-creation.md) supersedes the requirement to replace a
+novel when starting another. [ADR 0033](0033-additive-import.md) also permits
+adding a separate copy. Existing replacement safeguards still apply when
+replacing the contents of a selected entry.
+
 Accepted December 9, 2026 for ticket 14. No database, book schema, document,
 count or backup format version changes.
 

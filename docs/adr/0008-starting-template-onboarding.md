@@ -1,5 +1,8 @@
 # Starting templates and book metadata
 
+The single-book restriction was superseded by [ADR 0027](0027-local-library-entries.md)
+and [ADR 0031](0031-additive-creation.md). Setup now adds a library entry.
+
 Accepted December 4, 2026. Book schema 3 adds optional-author text (`author`, empty
 when omitted), ordered `remainingChapters`, one-level `groups` with stable IDs and
 chapter membership, and a nullable `goal` containing a positive whole `target`

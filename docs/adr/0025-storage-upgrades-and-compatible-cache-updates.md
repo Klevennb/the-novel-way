@@ -1,5 +1,12 @@
 # Preserve the old book before explicit storage upgrades
 
+The library and marker changes in [ADR 0027](0027-local-library-entries.md),
+[ADR 0038](0038-inline-footnotes.md) and [ADR 0039](0039-citation-references.md)
+extend the version checks below. The worker accepts supported positive integer
+versions up to each book, library and document maximum. A chapter without
+markers still uses version 1. Requiring the newest version would block
+updates for books that never needed a content migration.
+
 Accepted December 11, 2026 for ticket 27.
 
 **Loading is read-only.** Known older schemas still normalize in memory through

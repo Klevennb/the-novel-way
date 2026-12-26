@@ -221,6 +221,11 @@ no test assertions, fixture sizes, or timeouts change between profiles.
   books, then measures opening, typing while another tab paginates, backup size,
   and viewer memory against recorded budgets. Measurements are attached to the
   Playwright report.
+- `bookshelf-performance.spec.ts` imports 100 novels with 20 custom covers.
+  It records listing and search latency, checks the displayed image sizes and
+  checks that filtering the loaded shelf adds no manuscript or asset lookups.
+  The [bookshelf release report](reviews/bookshelf-release.md) records the
+  cross-browser results and the remaining manual check.
 
 Maintainers can refresh checked-in evidence immediately after a successful
 `npm run test:browser:release` (the complete matrix, without filters):

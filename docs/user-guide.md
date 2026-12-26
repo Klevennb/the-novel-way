@@ -470,8 +470,9 @@ remain reachable if the editor's presentation fails. Browser unload warnings
 are best effort: unsaved in-memory writing cannot be guaranteed to survive every
 crash or forced shutdown.
 
-Only one tab controls editing. Other tabs are read-only and refresh committed
-text. Save and choose **Release editing control**, then **Take editing control**
+One tab at a time can edit each novel. Other tabs showing that novel are
+read-only and refresh saved text. Different novels can be edited at the same
+time. Save and choose **Release editing control**, then **Take editing control**
 in the other tab to move editing there. Explicit takeover is available if a
 closed or crashed tab still owns editing.
 
@@ -494,14 +495,28 @@ restore points and persistent storage are not external backups.
 | Restore point                     | Recover an earlier book or chapter state within this browser             | Can be lost with browser data                                      |
 | Storage diagnostic                | Preserve a read-only diagnostic copy when the database cannot open       | Includes picture bytes but is not an importable full backup        |
 
+### Import a novel or a separate copy
+
+On **My Novels**, choose **Import novel** and select a full backup or JSON
+transfer. Check the title, chapter count and picture information, then choose
+**Add novel**. If the book is already here, open the existing novel or choose
+**Import as a separate copy**. The new copy gets its own edits, restore points
+and settings. Search for “imported copy” to find it. If the original is in
+Trash, restoring it returns its existing history.
+
+Keep the file until you have opened the new card and checked the contents.
+After an interruption, check the shelf before trying again. Import also works
+offline once the app is prepared.
+
 ### Download or restore a full backup
 
 Wait for **Saved**, then choose **Download full backup**. Keep the downloaded
 file outside the browser. Requesting a download does not prove it was durably
 stored; keep and check the external copy.
 
-Choose **Choose full backup** to preview and explicitly restore a `.novelway`
-package, including on a fresh installation. Backups can move supported data
+To replace an existing novel, open that novel and use **Choose full backup**
+under **Book backup**. Check the preview before confirming. To keep both
+novels on the shelf, use **Import novel** instead. Backups can move supported data
 between Chrome and Firefox. They preserve chapters, act groups, formatting,
 private notes, pictures, book details, goals, preferences, brainstorming,
 identities, reporting timezone, activity, trash, and retained restore points,
@@ -524,8 +539,8 @@ formatting, notes, writing history, goals, preferences, brainstorming, trash,
 and retained recovery copies. Picture positions, captions, descriptions, and
 notes remain, but picture files are excluded.
 
-On a fresh installation, choose **Import JSON** to preview and import it. Over
-an existing book, import continues through **Transfer backup check** and requires a
+On **My Novels**, choose **Import novel** to add the transfer. **Import JSON**
+inside an existing book goes through **Transfer backup check** and requires a
 checked full backup first. Imported history is not counted as new writing.
 Reattach picture files in the Pictures panel when needed. Keep full backups to
 preserve the files themselves.

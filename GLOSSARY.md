@@ -23,6 +23,12 @@ The book currently open in a tab. Each tab can open a different library entry, w
 A book kept in this browser's local library, with its own stable local identity, editing control, history and settings. Two entries can hold copies of the same portable book independently. The bookshelf presents library entries as "novels".
 _Avoid_: Slot, dataset (which are storage details)
 
+**Bookshelf**:
+The **My Novels** page, where authors find, open, create or import novels. It lists library entries outside book Trash, most recently opened first. Opening a novel resumes its last edited chapter independently of the reader's place.
+
+**Import novel**:
+Add a full backup or a book transfer to the bookshelf as an independent library entry. If the same portable book is already present, the author can choose a separate copy. Restoring over an open novel is a different action.
+
 **Book Trash**:
 Where a library entry waits after **Move to Trash**, off the bookshelf but complete with its writing, history, settings and cover. Restoring returns the same entry. Every command for a trashed book is refused until it is restored.
 _Avoid_: Chapter trash (which holds removed chapters inside one book), deleting

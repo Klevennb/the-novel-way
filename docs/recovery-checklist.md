@@ -23,15 +23,16 @@ only omitted file details. If the image is unavailable, keep your original
 backup and choose **Change cover** in **Book details** to supply the file.
 
 Do this before upgrading a saved book, changing browsers, computers or hosting
-origin, clearing site data, or starting another book.
+origin, clearing site data, or replacing an existing novel. Starting another
+novel leaves existing books on the shelf.
 
 1. Writing saves automatically: wait until the status reads **Saved**. Close
    other app tabs, or choose **Release editing control** in them.
 2. Choose **Download full backup**. Keep the `.novelway` file outside the
    browser, for example on another drive or a cloud folder you control.
-3. Optionally check the file: on a fresh browser profile, choose **Choose full
-   backup**. The preview names the book and chapter count. Cancel or restore it
-   there. Your original profile is unchanged.
+3. To check the file in a fresh browser profile, choose **Import novel** on
+   **My Novels**. Verify the preview, choose **Add novel**, then inspect the
+   writing, notes and pictures. Your original profile stays unchanged.
 4. A **JSON transfer** is not a backup: it leaves out picture files.
 
 ## A save failed or the status stays "Save failed"
@@ -50,7 +51,7 @@ origin, clearing site data, or starting another book.
    committed chapter.
 2. Choose **Download draft and use saved version**. Keep the downloaded draft
    and copy anything you need back into the chapter.
-3. Only one tab can edit. To write elsewhere, use **Release editing control**
+3. Only one tab can edit a particular novel. To write elsewhere, use **Release editing control**
    in the first tab and **Take editing control** in the second.
 
 ## Something was removed by mistake
@@ -62,8 +63,9 @@ origin, clearing site data, or starting another book.
 3. Earlier versions of a chapter or the whole book are under **Restore
    points** (**Restore whole book**, or recover one chapter). The current book
    is pinned first, so the restore itself can be undone.
-4. A full backup restore replaces the book, but the previous book stays pinned
-   and can be restored from **Book backup**.
+4. Importing a full backup on **My Novels** adds an independent copy for
+   comparison. A restore inside **Book backup** replaces only the open
+   novel and pins its previous state first.
 
 ## The book opens read-only, upgrades, or needs a newer app
 
@@ -97,7 +99,7 @@ origin, clearing site data, or starting another book.
 ## Moving to another browser, computer or host
 
 1. In the old place, save, then download a full backup.
-2. In the new place (a fresh profile or origin), choose **Choose full backup**
-   and restore. Check the chapters, notes, pictures and the PDF.
+2. On the new **My Novels** page, use **Import novel** to add the backup.
+   Check the chapters, notes, pictures and the PDF.
 3. Keep the old profile until you have checked the new copy. Browser storage
    belongs to one browser profile and one exact origin (scheme, host and port).

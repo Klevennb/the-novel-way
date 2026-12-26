@@ -1,5 +1,8 @@
 # Keep reading, print and progress with their local library entry
 
+[ADR 0030](0030-bookshelf.md) supersedes the omitted-selection fallback.
+Book pages now require an explicit entry.
+
 Accepted December 18, 2026 for bookshelf ticket 03. This supersedes the
 temporary presentation keys in ADR 0028.
 
