@@ -11,6 +11,8 @@ export default ts.config(
       "reference/**",
       "test-results/**",
       "playwright-report/**",
+      // Wrangler's local bundles and state, from the pilot and the service.
+      "**/.wrangler/**",
     ],
   },
   js.configs.recommended,

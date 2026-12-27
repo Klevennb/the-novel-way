@@ -126,8 +126,9 @@ export async function seedBook(
   saved: SavedWritingBook,
   assets: PictureAsset[] = [],
   reading?: ReadingState,
+  base?: string,
 ) {
-  await openBook(page);
+  await openBook(page, "writing", base);
   await page.getByRole("button", { name: "Create book" }).waitFor();
   await page.evaluate(
     async ({ saved, assets, reading }) => {

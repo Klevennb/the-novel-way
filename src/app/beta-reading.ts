@@ -1,5 +1,8 @@
-import { mountBetaReadingView } from "../features/beta-reading";
+import { mountBetaReadingView, SharingAccess } from "../features/beta-reading";
 import { BrowserPictureLibrary } from "../platform/browser/picture-library";
+import { downloadRecoveryKey } from "../platform/browser/recovery-key-download";
+import { HttpSharingService } from "../platform/browser/sharing-client";
+import { BrowserSharingStore } from "../platform/browser/sharing-store";
 import { bindBookLinks, entryId, openBookPage } from "./book-page";
 import { mountOffline } from "./offline";
 import "./beta-reading.css";
@@ -23,10 +26,25 @@ function originHref() {
 // Preparing a round only loads the book: it never claims editing control.
 const books = openBookPage(root);
 const pictures = new BrowserPictureLibrary(undefined, entryId);
+// Sharing exists only in builds given a service address. Without one, the
+// page sends nothing and asks nothing.
+const serviceUrl = import.meta.env.VITE_SHARING_SERVICE_URL;
+const sharingStore = serviceUrl ? new BrowserSharingStore() : undefined;
 const view = mountBetaReadingView(root, {
   load: () => books.load(),
   pictures,
   cancel: () => location.assign(originHref()),
+  sharing:
+    serviceUrl && sharingStore
+      ? {
+          access: new SharingAccess(
+            sharingStore,
+            new HttpSharingService(serviceUrl),
+          ),
+          download: downloadRecoveryKey,
+          entryId: books.entryId,
+        }
+      : undefined,
 });
 bindBookLinks(root);
 let unwatch = books.watch(() => {
@@ -37,6 +55,7 @@ addEventListener("pagehide", (event) => {
   if (!event.persisted) {
     pictures.dispose();
     books.close();
+    sharingStore?.close();
   }
 });
 addEventListener("pageshow", (event) => {

@@ -13,6 +13,11 @@ restore points and staged snapshots. The offline worker checks version
 ranges before changing caches. An invalid or newer version blocks the
 update and leaves the installed cache and records in place.
 
+A separate database, `the-novel-way-sharing` version 1, holds beta reading
+sharing credentials. It is described under
+[Sharing access](#sharing-access-beta-reading-ticket-03). No backup, transfer,
+restore point or diagnostic reads it.
+
 ## Format history
 
 Bookshelf ticket 11 adds permanent removal without a version change. After at
@@ -619,3 +624,31 @@ may include `reading.json` and `print.json`. Formats 1–4 must not carry
 reasons. Transfer format 4 likewise, with formats 1–3 still importable.
 Manifests accept book schemas 1–12; transfers accept schemas 8–12 and export
 12. See [ADR 0024](adr/0024-restore-points-and-explicit-retention.md).
+
+### Sharing access (beta reading ticket 03)
+
+Only builds given a sharing service address create the
+`the-novel-way-sharing` database. It has two stores, and each row's
+`payload` is validated on every read; an unreadable row is reported and kept,
+never replaced:
+
+| Store          | Key                          | Payload                                                                                     |
+| -------------- | ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `installation` | `"this"`                     | `{ credential, state: "pending" \| "active", activatedAt? }`                                |
+| `bindings`     | `[entryId, portableBookId]`  | `{ entryId, portableBookId, bookId, grant, source: "enabled" \| "recovered", state, keySaved }` |
+
+`credential` and `grant` are 32 random bytes in base64url. `bookId` is the
+book's identity on the service, not its portable identity. `pending` marks a
+request that was sent but whose answer has not been seen. The page asks the
+service whether it took effect, then marks it `active` or removes it. The
+recovery key is never stored.
+
+A book recovery key file (`.novelway-key`) is JSON with `format`
+`"the-novel-way-book-recovery-key"`, `formatVersion` 1, `service`, `bookId`,
+`portableBookId`, `bookTitle`, `createdAt` and `key`. Unknown fields, a
+newer version or a malformed value are refused. See
+[ADR 0045](adr/0045-author-access-and-recovery.md).
+
+The service's D1 schema is `service/migrations/0001_access.sql`. It has
+`activation_codes`, `installations`, `books`, `book_grants` and `rounds`.
+Every secret in it is a hex SHA-256 hash.

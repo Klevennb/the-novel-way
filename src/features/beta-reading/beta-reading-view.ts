@@ -12,6 +12,7 @@ import { roundMarkup, roundMessages } from "./round-markup";
 import { mountRoundPreview } from "./round-preview-view";
 import { WHOLE_MANUSCRIPT } from "./round-selection";
 import { mountRoundSelection } from "./round-selection-view";
+import { mountSharingPanel, type SharingPanelPorts } from "./sharing-view";
 
 export interface BetaReadingPorts {
   /** The selected library entry's stored book, unvalidated; null when none. */
@@ -19,6 +20,11 @@ export interface BetaReadingPorts {
   pictures: PictureDisplay;
   /** Leave the workflow. The draft was never stored, so it is discarded. */
   cancel(): void;
+  /** Present only when the app has a sharing service; otherwise nothing is sent. */
+  sharing?: SharingPanelPorts & {
+    /** The selected library entry's ID, or null when none is selected. */
+    entryId(): Promise<string | null>;
+  };
 }
 export interface BetaReadingView {
   /** Reload the book, keeping the draft's name and chapter choices. */
@@ -49,6 +55,12 @@ export function mountBetaReadingView(
   let loading: Promise<void> | undefined;
 
   const preview = mountRoundPreview(find("#round-preview"), ports.pictures);
+  const sharingRoot = find<HTMLElement>("#sharing-access");
+  const sharing = ports.sharing && {
+    entryId: ports.sharing.entryId,
+    panel: mountSharingPanel(sharingRoot, ports.sharing),
+  };
+  find<HTMLElement>(".round-local").hidden = !!sharing;
   const selection = mountRoundSelection(find("#round-selection"), {
     change: (next) => {
       draft = { ...draft, selection: next };
@@ -114,6 +126,22 @@ export function mountBetaReadingView(
     message.hidden = true;
     workflow.hidden = false;
     update();
+    if (sharing) await showSharing(sharing, opened.saved.book.id, next.title);
+  }
+
+  async function showSharing(
+    { entryId, panel }: NonNullable<typeof sharing>,
+    portableBookId: string,
+    title: string,
+  ) {
+    const entry = await entryId();
+    sharingRoot.hidden = !entry;
+    if (entry)
+      await panel.show({
+        entryId: entry,
+        portableBookId,
+        title: title.trim() || "Untitled book",
+      });
   }
 
   const attempt = async () => {

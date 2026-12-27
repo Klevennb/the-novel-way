@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:service": "vitest run --config service/vitest.config.ts",
     "test:coverage": "vitest run --coverage",
     "coverage:merge": "node scripts/merge-coverage.mjs",
     "test:browser": "node scripts/browser-tests.mjs",
@@ -21,7 +22,9 @@
     "lint": "eslint . && node scripts/check-boundaries.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "pilot": "vitest run --config experiments/beta-pilot/vitest.config.ts"
+    "pilot": "vitest run --config experiments/beta-pilot/vitest.config.ts",
+    "sharing:codes": "node service/cli/issue-codes.mjs",
+    "sharing:dev": "node service/dev.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "5.3.1",

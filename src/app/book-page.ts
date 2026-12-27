@@ -55,6 +55,8 @@ export function openBookPage(root: HTMLElement) {
     },
     watch: (refresh: () => void) =>
       watchWritingChanges(WRITING_DATABASE_NAME, refresh, repository.context),
+    /** The selected library entry's ID, or null when there is none. */
+    entryId: async () => (await repository.context.entry())?.id ?? null,
     close: () => repository.close(),
   };
 }
