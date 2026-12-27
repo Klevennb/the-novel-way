@@ -139,6 +139,13 @@ outside the domain. The offline worker checks stored version compatibility and
 re-verifies assets before cache cleanup. No schema versions change. See
 [ADR 0025](docs/adr/0025-storage-upgrades-and-compatible-cache-updates.md).
 
+Beta reading ticket 01 tests whether an optional hosted service for beta
+reading can run on Cloudflare's Free plan. The prototype in
+`experiments/beta-pilot/` is outside `src/`. The app does not import it, and
+local writing, reading, export, backup and transfer never depend on it. See
+[ADR 0044](docs/adr/0044-free-tier-pilot.md) and the
+[pilot experiment](docs/experiments/beta-pilot.md).
+
 The original experiments exercised editor, PDF and browser storage boundaries.
 See [measured evidence and limits](docs/experiments/phase-0.md) and the
 [implementation plan](docs/implementation-plan.md).

@@ -90,15 +90,16 @@ For everyday feedback, run the relevant unit tests and focused browser checks.
 Browser profiles separate ordinary behavior from coverage and expensive release
 measurements:
 
-| Command                         | Cases                                                                                             | Instrumentation                            |
-| ------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `npm run test:smoke`            | Four essential journeys in Chromium and Firefox (eight cases)                                     | Coverage forced off; traces off by default |
-| `npm run test:browser`          | Everyday behavior in Chromium and Firefox; excludes `@release` and `@stress`                      | Coverage and traces off by default         |
-| `npm run test:browser:coverage` | All non-stress Chromium cases, including release journeys and accessibility                       | V8 coverage on; traces off                 |
-| `npm run test:browser:stress`   | PDF stress, large-book performance, and viewer memory in both browsers                            | Coverage and traces off                    |
-| `npm run test:browser:release`  | Complete Chromium/Firefox development matrix, including release and stress cases                  | Coverage and traces off by default         |
-| `npm run test:offline`          | Production offline journeys in both browsers                                                      | Coverage and traces off                    |
-| `npm run test:browser:check`    | Discovery only; verifies profile membership and every browser spec's inclusion in a required gate | Does not launch browsers                   |
+| Command                         | Cases                                                                                                  | Instrumentation                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| `npm run test:smoke`            | Four essential journeys in Chromium and Firefox (eight cases)                                          | Coverage forced off; traces off by default |
+| `npm run test:browser`          | Everyday behavior in Chromium and Firefox; excludes `@release` and `@stress`                           | Coverage and traces off by default         |
+| `npm run test:browser:coverage` | All non-stress Chromium cases, including release journeys and accessibility                            | V8 coverage on; traces off                 |
+| `npm run test:browser:stress`   | PDF stress, large-book performance, and viewer memory in both browsers                                 | Coverage and traces off                    |
+| `npm run test:browser:release`  | Complete Chromium/Firefox development matrix, including release and stress cases                       | Coverage and traces off by default         |
+| `npm run test:offline`          | Production offline journeys in both browsers                                                           | Coverage and traces off                    |
+| `npm run test:browser:check`    | Discovery only; verifies profile membership and every browser spec's inclusion in a required gate      | Does not launch browsers                   |
+| `npm run pilot`                 | The beta reading pilot harness against a local Miniflare Worker, or a deployment if `PILOT_URL` is set | No browsers; see the pilot experiment      |
 
 Run `npm run test:smoke` for an early check of creating/saving Unicode prose,
 reopening in a fresh context, surviving a real browser restart, retaining and
@@ -322,5 +323,6 @@ drafting tickets.
 - [Optional front matter decision](adr/0017-optional-front-matter.md)
 - [Shared frozen session snapshots decision](adr/0026-shared-frozen-session-snapshots.md)
 - [Experiment results and known limits](experiments/phase-0.md)
+- [Beta reading pilot experiment](experiments/beta-pilot.md) and its [decision](adr/0044-free-tier-pilot.md)
 - [Implementation review and resolved findings](reviews/phase-0.md)
 - [Release verification: evidence, measured limits, and findings](reviews/ticket-28.md)
