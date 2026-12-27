@@ -20,6 +20,17 @@ See [release verification](docs/reviews/bookshelf-release.md).
 Version numbers below describe the changes at each step. The
 [data model](docs/data-model.md) lists the current contracts.
 
+Beta reading ticket 03 adds author access to an optional sharing service in
+`service/`, a Worker outside `src/`. Its request and response shapes live in
+the beta-reading feature's dependency-free `sharing-contract` module. The
+feature's `SharingAccess` holds the access rules behind two ports. Its
+browser adapters are `BrowserSharingStore`, a separate
+`the-novel-way-sharing` database that no backup, transfer or diagnostic
+reads, and `HttpSharingService`. The beta reading page mounts the sharing
+panel only when the build sets `VITE_SHARING_SERVICE_URL`; otherwise nothing
+can contact a service. See
+[ADR 0045](docs/adr/0045-author-access-and-recovery.md).
+
 Beta reading ticket 02 adds the beta-reading feature and
 `/beta-reading.html`. The page opens from the reader bar's **Share with beta
 readers** and the writing navigation's **Beta Reading**, both bound to the

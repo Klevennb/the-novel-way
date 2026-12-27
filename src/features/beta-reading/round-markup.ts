@@ -82,6 +82,7 @@ export const roundMarkup = `<header class="round-bar">
       <p class="round-local">Sharing is not available in this browser yet. This preview is prepared locally and nothing has been sent.</p>
       <p class="round-actions"><button type="button" id="round-cancel">Cancel</button></p>
     </form>
+    <section id="sharing-access" class="round-sharing" aria-labelledby="sharing-title" hidden></section>
     <section id="round-preview" aria-labelledby="round-preview-title">
       <h2 id="round-preview-title">Preview</h2>
       <p id="round-summary" class="round-summary" aria-live="polite"></p>

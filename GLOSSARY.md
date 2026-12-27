@@ -141,6 +141,14 @@ _Avoid_: Endnote (which collects entries at the end of a chapter or book)
 One book's invitation to a group of beta readers. It groups their invitations, the shared versions of the chosen chapters, questions and feedback. A round shares either the whole manuscript, which includes chapters added later, or chapters chosen by identity.
 _Avoid_: Share, campaign
 
+**Activation code**:
+A one-time code that lets one browser start sharing books with beta readers. An operator issues it from the command line, and it works once.
+_Avoid_: Invite code, license
+
+**Book recovery key**:
+A downloadable file that restores control of one shared book and its beta reading rounds in any browser. It cannot start sharing other books, and backups and transfers never include it.
+_Avoid_: Password, account
+
 **Prepared copy**:
 Exactly what a beta reading round's readers would receive: the chosen chapters' reader-facing text, formatting, pictures, captions, footnotes and cited sources, built from the same projection as the Reader view. It never contains notes, placeholders, uncited sources, brainstorming, goals or history.
 _Avoid_: Export (which is a PDF or file the author downloads)

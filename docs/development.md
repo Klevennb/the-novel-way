@@ -53,6 +53,7 @@ Vitest and Playwright cover domain behavior and real browser integrations.
 | `src/features/book/`       | Writing model, validation, save session, and screen; separate storage experiment contracts |
 | `src/features/print/`      | Print layout, print input, bundled fonts, worker generation, artifacts, and print page     |
 | `src/platform/browser/`    | IndexedDB persistence, revision checks, and staged restore activation                      |
+| `service/`                 | The optional beta reading sharing service: Worker, D1 migrations, code-issuing CLI, tests  |
 | `experiments/`             | Runnable demonstrations and deterministic sample data                                      |
 | `tests/unit/`              | Domain, application, and adapter tests                                                     |
 | `tests/browser/`           | Authoring, reading, PDF, persistence, recovery, and offline browser checks                 |
@@ -100,6 +101,23 @@ measurements:
 | `npm run test:offline`          | Production offline journeys in both browsers                                                           | Coverage and traces off                    |
 | `npm run test:browser:check`    | Discovery only; verifies profile membership and every browser spec's inclusion in a required gate      | Does not launch browsers                   |
 | `npm run pilot`                 | The beta reading pilot harness against a local Miniflare Worker, or a deployment if `PILOT_URL` is set | No browsers; see the pilot experiment      |
+| `npm run test:service`          | The sharing service under Miniflare, including the app's access rules against it                       | No browsers; codes issued by the real CLI  |
+
+Browser runs other than `test:offline` also start a local sharing service on
+port 8788 and a second dev server on port 4174 built with its address. Only
+`sharing-access.spec.ts` uses them; every other journey uses the app on port
+4173, which has no service.
+
+### The sharing service locally
+
+`npm run sharing:dev` migrates and serves the service on port 8788, with its
+state in `.wrangler/sharing-dev`. To try it, start the app with
+`VITE_SHARING_SERVICE_URL=http://127.0.0.1:8788/ npm run dev -- --port 4174`.
+Then issue a code with
+`npm run sharing:codes -- --local --persist-to .wrangler/sharing-dev`. Each
+code is printed once and only its hash is stored. With `--remote`, codes go to
+a deployed database, once `service/wrangler.jsonc` names one. See
+[ADR 0045](adr/0045-author-access-and-recovery.md).
 
 Run `npm run test:smoke` for an early check of creating/saving Unicode prose,
 reopening in a fresh context, surviving a real browser restart, retaining and
@@ -324,5 +342,6 @@ drafting tickets.
 - [Shared frozen session snapshots decision](adr/0026-shared-frozen-session-snapshots.md)
 - [Experiment results and known limits](experiments/phase-0.md)
 - [Beta reading pilot experiment](experiments/beta-pilot.md) and its [decision](adr/0044-free-tier-pilot.md)
+- [Author access and book recovery](adr/0045-author-access-and-recovery.md) for the sharing service
 - [Implementation review and resolved findings](reviews/phase-0.md)
 - [Release verification: evidence, measured limits, and findings](reviews/ticket-28.md)

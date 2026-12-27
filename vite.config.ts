@@ -6,6 +6,8 @@ export default defineConfig({
   // import a different module instance from the one the page is using.
   server:
     process.env.BROWSER_TEST_SERVER === "1" ? { hmr: false, watch: null } : {},
+  // The sharing journeys run a second dev server; it keeps its own cache.
+  cacheDir: process.env.VITE_CACHE_DIR ?? "node_modules/.vite",
   plugins: [offlineBuild()],
   build: {
     rollupOptions: {
