@@ -1,0 +1,361 @@
+{
+  "target": "local",
+  "ranAt": "2026-12-27T03:49:53.842Z",
+  "node": "v22.16.0",
+  "freeTier": {
+    "readOn": "2026-12-26",
+    "pages": {
+      "Workers limits (updated 2026-12-22)": "https://developers.cloudflare.com/workers/platform/limits/",
+      "Workers pricing (updated 2026-12-21)": "https://developers.cloudflare.com/workers/platform/pricing/",
+      "D1 limits (updated 2026-12-23)": "https://developers.cloudflare.com/d1/platform/limits/",
+      "D1 pricing (updated 2026-10-30)": "https://developers.cloudflare.com/d1/platform/pricing/",
+      "KV limits (updated 2026-10-30)": "https://developers.cloudflare.com/kv/platform/limits/",
+      "Pages limits (updated 2026-11-28)": "https://developers.cloudflare.com/pages/platform/limits/",
+      "Static assets billing (updated 2026-11-12)": "https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/",
+      "R2 pricing (updated 2026-12-15)": "https://developers.cloudflare.com/r2/pricing/"
+    }
+  },
+  "assumptions": {
+    "authors": 25,
+    "readersPerAuthor": 20,
+    "chapters": 50,
+    "pictures": 24,
+    "versionsPerRound": 3,
+    "submissionsPerReaderPerVersion": 51,
+    "storedRoundsPerAuthor": 2,
+    "authorSyncsPerDay": 48,
+    "busyDay": {
+      "visits": 3,
+      "chapters": 10,
+      "newRounds": 5,
+      "revisions": 25,
+      "archives": 2
+    }
+  },
+  "fixture": {
+    "words": 150000,
+    "chapters": 50,
+    "pictures": 24,
+    "picture": {
+      "width": 400,
+      "height": 300
+    }
+  },
+  "measured": {
+    "units": {
+      "createRound": {
+        "requests": 1,
+        "d1RowsRead": 0,
+        "d1RowsWritten": 1,
+        "kvReads": 0,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 25,
+        "responseBytes": 108,
+        "msMax": 26.871900000000096,
+        "msMedian": 26.871900000000096
+      },
+      "inviteReader": {
+        "requests": 1,
+        "d1RowsRead": 1,
+        "d1RowsWritten": 1,
+        "kvReads": 0,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 19.55,
+        "responseBytes": 55,
+        "msMax": 16.386999999999716,
+        "msMedian": 10.304399999999987
+      },
+      "shareFirstVersion": {
+        "requests": 75,
+        "d1RowsRead": 297,
+        "d1RowsWritten": 149,
+        "kvReads": 0,
+        "kvWrites": 24,
+        "kvDeletes": 0,
+        "kvBytesWritten": 11532312,
+        "requestBytes": 12521683,
+        "responseBytes": 6119,
+        "msMax": 147.39890000000014,
+        "msMedian": 41.68549999999959
+      },
+      "openRound": {
+        "requests": 1,
+        "d1RowsRead": 3,
+        "d1RowsWritten": 0,
+        "kvReads": 0,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 0,
+        "responseBytes": 10756.55,
+        "msMax": 111.41699999999946,
+        "msMedian": 98.97209999999995
+      },
+      "readChapter": {
+        "requests": 1,
+        "d1RowsRead": 4,
+        "d1RowsWritten": 0,
+        "kvReads": 0,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 0,
+        "responseBytes": 19573.2,
+        "msMax": 199.7085999999981,
+        "msMedian": 95.32250000000022
+      },
+      "readPicture": {
+        "requests": 1,
+        "d1RowsRead": 4,
+        "d1RowsWritten": 0,
+        "kvReads": 1,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 0,
+        "responseBytes": 480513,
+        "msMax": 214.66099999999824,
+        "msMedian": 117.03839999999946
+      },
+      "submitFeedback": {
+        "requests": 1.0058823529411764,
+        "d1RowsRead": 5.0058823529411764,
+        "d1RowsWritten": 3,
+        "kvReads": 0,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 189.66666666666666,
+        "responseBytes": 346.67745098039217,
+        "msMax": 282.41090000000077,
+        "msMedian": 123.0619000000006
+      },
+      "authorSync": {
+        "requests": 1,
+        "d1RowsRead": 2,
+        "d1RowsWritten": 0,
+        "kvReads": 0,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 0,
+        "responseBytes": 31,
+        "msMax": 15.225500000000466,
+        "msMedian": 15.225500000000466
+      },
+      "shareRevision": {
+        "requests": 76,
+        "d1RowsRead": 331,
+        "d1RowsWritten": 13,
+        "kvReads": 0,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 12534871,
+        "responseBytes": 6172,
+        "msMax": 61.14229999999952,
+        "msMedian": 33.53759999999966
+      },
+      "shareQuestionnaire": {
+        "requests": 76,
+        "d1RowsRead": 331,
+        "d1RowsWritten": 1,
+        "kvReads": 0,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 12534947,
+        "responseBytes": 6172,
+        "msMax": 64.41110000000117,
+        "msMedian": 32.797600000001694
+      },
+      "archiveRound": {
+        "requests": 87,
+        "d1RowsRead": 1190,
+        "d1RowsWritten": 0,
+        "kvReads": 24,
+        "kvWrites": 0,
+        "kvDeletes": 0,
+        "kvBytesWritten": 0,
+        "requestBytes": 0,
+        "responseBytes": 12956472,
+        "msMax": 76.73040000000037,
+        "msMedian": 7.855600000002596
+      },
+      "removeRound": {
+        "requests": 1,
+        "d1RowsRead": 1229,
+        "d1RowsWritten": 1204,
+        "kvReads": 0,
+        "kvWrites": 0,
+        "kvDeletes": 24,
+        "kvBytesWritten": 0,
+        "requestBytes": 0,
+        "responseBytes": 16,
+        "msMax": 83.22080000000278,
+        "msMedian": 83.22080000000278
+      }
+    },
+    "firstVersion": {
+      "chapterBytes": 978660,
+      "pictureBytes": 11532312,
+      "largestChapterBytes": 19723,
+      "requests": 75
+    },
+    "busySession": {
+      "concurrentReaders": 20,
+      "requests": 2520,
+      "wallMs": 14636,
+      "p50Ms": 110,
+      "p95Ms": 175,
+      "maxMs": 282,
+      "failures": 0
+    },
+    "catchUp": {
+      "responses": 1020,
+      "requests": 6,
+      "d1RowsRead": 1026,
+      "d1RowsWritten": 0,
+      "kvReads": 0,
+      "kvWrites": 0,
+      "kvDeletes": 0,
+      "kvBytesWritten": 0,
+      "requestBytes": 0,
+      "responseBytes": 301678,
+      "msMax": 11.645599999999831,
+      "msMedian": 9.60570000000007
+    },
+    "revision": {
+      "changedChapters": 6
+    },
+    "storagePerRound": {
+      "d1Bytes": 1798144,
+      "kvBytes": 11532312
+    },
+    "backup": {
+      "bookOnlyBytes": 23089429,
+      "withRoundBytes": 23184110,
+      "roundIncrementBytes": 94681,
+      "packageLimitBytes": 268435456,
+      "roundsThatFitWithThisBook": 2591,
+      "removalKvDeletes": 24
+    }
+  },
+  "projected": {
+    "days": [
+      {
+        "name": "busy day",
+        "description": "All 500 readers visit 3 times and read 10 chapters, answering each; all 25 authors share a revision, 5 start rounds and 2 archive one.",
+        "counts": {
+          "createRound": 5,
+          "inviteReader": 100,
+          "shareFirstVersion": 5,
+          "shareRevision": 25,
+          "openRound": 1500,
+          "readChapter": 5000,
+          "readPicture": 2400,
+          "submitFeedback": 5500,
+          "authorSync": 1200,
+          "archiveRound": 2,
+          "removeRound": 2
+        },
+        "totals": {
+          "workerRequests": 18188.35294117647,
+          "d1RowsRead": 78730.35294117648,
+          "d1RowsWritten": 20083,
+          "kvReads": 2448,
+          "kvWrites": 120,
+          "kvDeletes": 48
+        },
+        "utilization": {
+          "workerRequests": 0.1818835294117647,
+          "d1RowsRead": 0.015746070588235295,
+          "d1RowsWritten": 0.20083,
+          "kvReads": 0.02448,
+          "kvWrites": 0.12,
+          "kvDeletes": 0.048
+        },
+        "limiting": "d1RowsWritten",
+        "headroom": 4.979335756610068
+      },
+      {
+        "name": "everyone starts at once",
+        "description": "All 25 authors share a first version on the same day and every reader reads the whole manuscript, answers everything and returns five times.",
+        "counts": {
+          "createRound": 25,
+          "inviteReader": 500,
+          "shareFirstVersion": 25,
+          "openRound": 3000,
+          "readChapter": 25000,
+          "readPicture": 12000,
+          "submitFeedback": 25500,
+          "authorSync": 1200
+        },
+        "totals": {
+          "workerRequests": 69250,
+          "d1RowsRead": 294975,
+          "d1RowsWritten": 80750,
+          "kvReads": 12000,
+          "kvWrites": 600,
+          "kvDeletes": 0
+        },
+        "utilization": {
+          "workerRequests": 0.6925,
+          "d1RowsRead": 0.058995,
+          "d1RowsWritten": 0.8075,
+          "kvReads": 0.12,
+          "kvWrites": 0.6,
+          "kvDeletes": 0
+        },
+        "limiting": "d1RowsWritten",
+        "headroom": 1.238390092879257
+      },
+      {
+        "name": "busy day without local copies",
+        "description": "The busy day if readers refetch every chapter and picture on each of their three visits.",
+        "counts": {
+          "createRound": 5,
+          "inviteReader": 100,
+          "shareFirstVersion": 5,
+          "shareRevision": 25,
+          "openRound": 1500,
+          "readChapter": 15000,
+          "readPicture": 7200,
+          "submitFeedback": 5500,
+          "authorSync": 1200,
+          "archiveRound": 2,
+          "removeRound": 2
+        },
+        "totals": {
+          "workerRequests": 32988.35294117647,
+          "d1RowsRead": 137930.35294117648,
+          "d1RowsWritten": 20083,
+          "kvReads": 7248,
+          "kvWrites": 120,
+          "kvDeletes": 48
+        },
+        "utilization": {
+          "workerRequests": 0.3298835294117647,
+          "d1RowsRead": 0.027586070588235295,
+          "d1RowsWritten": 0.20083,
+          "kvReads": 0.07248,
+          "kvWrites": 0.12,
+          "kvDeletes": 0.048
+        },
+        "limiting": "workerRequests",
+        "headroom": 3.0313729266300764
+      }
+    ],
+    "storage": {
+      "d1Bytes": 89907200,
+      "kvBytes": 576615600,
+      "d1DatabaseUse": 0.1798144,
+      "kvAccountUse": 0.5766156,
+      "roundsThatFit": 86
+    }
+  }
+}

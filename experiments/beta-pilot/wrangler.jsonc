@@ -1,0 +1,24 @@
+// The beta-reading pilot prototype (ticket 01). Synthetic data only.
+// PILOT_SECRET is never committed: locally the harness supplies one, and the
+// deployment receives it through `wrangler secret put PILOT_SECRET`.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "novelway-pilot",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Keep request details, and with them any content, out of Cloudflare logs.
+  "observability": { "enabled": false, "logs": { "enabled": false } },
+  "vars": { "FAULTS": "disabled", "BURN": "disabled" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "novelway-pilot",
+      "database_id": "1231b62f-e35a-4e0c-88f0-e184a26fdb1f",
+    },
+  ],
+  "kv_namespaces": [
+    { "binding": "PICTURES", "id": "9e3aad86cce34343bb59dc622c8141d4" },
+  ],
+}

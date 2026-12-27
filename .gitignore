@@ -4,3 +4,8 @@ coverage/
 test-results/
 playwright-report/
 *.local
+
+# Beta-reading pilot: the deployment secret and local Wrangler state.
+experiments/beta-pilot/.pilot-secret
+experiments/beta-pilot/.pilot-state.json
+.wrangler/

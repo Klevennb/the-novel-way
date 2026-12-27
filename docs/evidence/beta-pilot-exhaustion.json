@@ -1,0 +1,131 @@
+{
+  "note": "firstRun was recorded by hand from the first drill's test output, wrangler output and a probe loop (one ping, one 1-row D1 write and one 1-row D1 read every 2 minutes). whileRefused is written by the PILOT_EXHAUSTED=1 phase of experiments/beta-pilot/run/exhaustion.test.ts.",
+  "firstRun": {
+    "deployedVersion": "1c6aa96c",
+    "startedAt": "2026-12-27T02:04:45Z",
+    "kvWrites": {
+      "outcome": "refused once the 1,000 daily writes were spent",
+      "refusal": {
+        "status": 503,
+        "body": {
+          "error": "storage-refused",
+          "operation": "kv.write",
+          "reason": "limit",
+          "retryable": true,
+          "detail": "KV put() limit exceeded for the day."
+        }
+      },
+      "testNote": "The burn step timed out at 300 s: each put took about 0.3 s, so 500 puts per call was too many for the timeout. The refusal was confirmed by a probe immediately afterwards."
+    },
+    "d1Writes": {
+      "outcome": "not refused",
+      "rowsWrittenByBurn": 200000,
+      "burnTableRows": 200010,
+      "allowance": 100000,
+      "probe": "a 1-row write was accepted at every probe from 02:11:37 to 03:40:08 UTC",
+      "wranglerD1InfoRowsWritten24h": 4580,
+      "wranglerNote": "wrangler d1 info lagged far behind the rows actually written"
+    },
+    "d1Reads": {
+      "outcome": "refused about 25 minutes after the allowance was passed",
+      "rowsReadByBurnAtLeast": 29600000,
+      "allowance": 5000000,
+      "lastAcceptedProbe": "02:27:43 UTC",
+      "firstRefusedProbe": "02:29:43 UTC",
+      "refusal": {
+        "status": 503,
+        "body": {
+          "error": "storage-refused",
+          "operation": "d1.read",
+          "reason": "limit",
+          "retryable": true,
+          "detailStartsWith": "D1_ERROR: Your account has exceeded D1's free tier daily row read limit. Upgrade to a paid plan or wait unt"
+        }
+      },
+      "probe": "refused at every probe from 02:29:43 to 03:40:08 UTC",
+      "selectivity": {
+        "checkedAt": "2026-12-27T03:45:19Z",
+        "finding": "While refused, only queries that read existing rows fail. Creating a round (inserts only) answered 201; a lookup of an unknown reader credential found no rows and answered 404 invitation-not-found; inviting a reader with a real author key, and uploading a chapter, failed at the author-key lookup with 503 storage-refused (d1.read, limit).",
+        "createRound": 201,
+        "inviteReader": 503,
+        "uploadChapter": 503,
+        "unknownReaderCredential": 404
+      }
+    },
+    "requests": {
+      "outcome": "not refused",
+      "sentByThisRun": 120000,
+      "sentEarlierThatUtcDay": "about 3,000",
+      "allowance": 100000,
+      "probe": "a ping answered 200 at every probe from 02:11:37 to 03:40:08 UTC"
+    },
+    "cpu": {
+      "outcome": "not enforced per request",
+      "observed": "kv-write burn calls used 65 ms of CPU and finished with outcome ok, against a 10 ms Free plan limit",
+      "source": "wrangler tail capture, 489 events, summarized by experiments/beta-pilot/run/summarize-tail.mjs"
+    },
+    "tailLeaks": {
+      "secret": 0,
+      "authorizationValues": 0,
+      "manuscriptText": 0,
+      "logLines": 0,
+      "exceptions": 0
+    }
+  },
+  "whileRefused": {
+    "at": "2026-12-27T03:45:51.261Z",
+    "probes": {
+      "requests": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      },
+      "kvWrites": {
+        "status": 503,
+        "body": {
+          "error": "storage-refused",
+          "operation": "kv.write",
+          "reason": "limit",
+          "retryable": true,
+          "detail": "KV put() limit exceeded for the day."
+        }
+      },
+      "d1Writes": {
+        "status": 200,
+        "body": {
+          "kind": "d1-write",
+          "count": 1
+        }
+      },
+      "d1Reads": {
+        "status": 503,
+        "body": {
+          "error": "storage-refused",
+          "operation": "d1.read",
+          "reason": "limit",
+          "retryable": true,
+          "detail": "D1_ERROR: Your account has exceeded D1's free tier daily row read limit. Upgrade to a paid plan or wait until tomorrow (midnight UTC) to continue. See https://developers.cloudflare.com/d1/platform/lim"
+        }
+      }
+    },
+    "roundFromBurnPhase": false,
+    "readerRefusal": {
+      "status": 404,
+      "cacheControl": "private, no-store",
+      "body": "{\"error\":\"invitation-not-found\"}"
+    },
+    "refusedFeedback": {
+      "state": "unsent",
+      "submission": {
+        "clientId": "6757265d-b61a-482c-a05f-64af5a539609",
+        "version": 1,
+        "chapterId": "chapter-0",
+        "text": "Notes on chapter-0: the pacing held, the harbour felt real.",
+        "answers": []
+      },
+      "problem": "Not sent. Your draft is saved on this device. The service did not accept it (invitation-not-found).",
+      "retryable": false
+    }
+  }
+}
