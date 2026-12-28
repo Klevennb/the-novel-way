@@ -9,24 +9,58 @@ import {
 } from "./access-routes";
 import type { Env } from "./bindings";
 import { Refusal, refusal } from "./http";
+import type { RoundParams } from "./round-records";
+import {
+  closeRound,
+  discardRound,
+  readPart,
+  roundRecord,
+} from "./round-routes";
+import { createRound, publishRound, putPart } from "./round-upload-routes";
 
-type Route = (context: Context, bookId: string) => Promise<Response>;
-const BOOK_PATH =
-  /^\/v1\/books\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/grants|\/recovery-key)?$/;
+type Route = (context: Context, params: RoundParams) => Promise<Response>;
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const BOOK_PATH = new RegExp(
+  `^/v1/books/(${UUID})(?:(/grants|/recovery-key)|/rounds/(${UUID})(/parts/([0-9a-f]{64})|/publication|/closure)?)?$`,
+);
+const bookRoute =
+  (handler: (context: Context, bookId: string) => Promise<Response>): Route =>
+  (context, params) =>
+    handler(context, params.bookId);
 
-function route(method: string, path: string): [Route, string] | undefined {
-  if (method === "POST" && path === "/v1/activations") return [redeemCode, ""];
+const ROUND_ROUTES: Record<string, Route | undefined> = {
+  "PUT ": createRound,
+  "GET ": roundRecord,
+  "DELETE ": discardRound,
+  "POST /publication": publishRound,
+  "POST /closure": closeRound,
+  "PUT /parts": putPart,
+  "GET /parts": readPart,
+};
+const BOOK_ROUTES: Record<string, Route | undefined> = {
+  "GET ": bookRoute(bookStatus),
+  "POST /grants": bookRoute(recoverBook),
+  "PUT /recovery-key": bookRoute(replaceRecoveryKey),
+};
+const NO_PARAMS: RoundParams = { bookId: "", roundId: "", sha256: "" };
+
+function route(method: string, path: string): [Route, RoundParams] | undefined {
+  if (method === "POST" && path === "/v1/activations")
+    return [redeemCode, NO_PARAMS];
   if (method === "GET" && path === "/v1/installation")
-    return [installationStatus, ""];
-  if (method === "POST" && path === "/v1/books") return [enableBook, ""];
+    return [installationStatus, NO_PARAMS];
+  if (method === "POST" && path === "/v1/books") return [enableBook, NO_PARAMS];
   const match = BOOK_PATH.exec(path);
-  if (!match?.[1]) return undefined;
-  const rest = match[2] ?? "";
-  if (method === "GET" && rest === "") return [bookStatus, match[1]];
-  if (method === "POST" && rest === "/grants") return [recoverBook, match[1]];
-  if (method === "PUT" && rest === "/recovery-key")
-    return [replaceRecoveryKey, match[1]];
-  return undefined;
+  const bookId = match?.[1];
+  if (!match || !bookId) return undefined;
+  const [, , bookRest = "", roundId, roundRest = "", sha256 = ""] = match;
+  const params = { bookId, roundId: roundId ?? "", sha256 };
+  const routes = roundId ? ROUND_ROUTES : BOOK_ROUTES;
+  const rest = roundId
+    ? roundRest.replace(/^\/parts\/.*$/, "/parts")
+    : bookRest;
+  const handler = routes[`${method} ${rest}`];
+  return handler ? [handler, params] : undefined;
 }
 
 /** CORS for the configured app origins only; requests without Origin are not browsers. */
@@ -38,7 +72,7 @@ function corsHeaders(
   if (!env.APP_ORIGINS.split(/\s+/).includes(origin)) return undefined;
   return {
     "access-control-allow-origin": origin,
-    "access-control-allow-methods": "GET, POST, PUT",
+    "access-control-allow-methods": "GET, POST, PUT, DELETE",
     "access-control-allow-headers": "authorization, content-type",
     "access-control-max-age": "600",
     vary: "Origin",
@@ -48,11 +82,16 @@ function corsHeaders(
 async function handle(request: Request, env: Env): Promise<Response> {
   const found = route(request.method, new URL(request.url).pathname);
   if (!found) return refusal("not-found");
-  const [handler, bookId] = found;
+  const [handler, params] = found;
   try {
     return await handler(
-      { db: env.DB, request, now: new Date().toISOString() },
-      bookId,
+      {
+        db: env.DB,
+        pictures: env.PICTURES,
+        request,
+        now: new Date().toISOString(),
+      },
+      params,
     );
   } catch (error) {
     if (error instanceof Refusal) return refusal(error.code);

@@ -84,3 +84,83 @@ describe("talking to the sharing service", () => {
     });
   });
 });
+
+describe("a book's rounds on the sharing service", () => {
+  const ROUND = "5a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+  const SHA = "ab".repeat(32);
+  const at = { grant: SECRET, bookId: BOOK, roundId: ROUND };
+
+  test("a part travels as its own bytes and media type, under the book's grant", async () => {
+    const { sent, service } = answering(() => reply(201, { stored: SHA }));
+    const body = new Uint8Array([1, 2, 3]);
+    expect(
+      await service.rounds.putPart(at, {
+        sha256: SHA,
+        mediaType: "image/png",
+        body,
+      }),
+    ).toEqual({ ok: true, value: { stored: SHA } });
+    const [request] = sent;
+    expect(request?.url).toBe(
+      `https://sharing.example/api/v1/books/${BOOK}/rounds/${ROUND}/parts/${SHA}`,
+    );
+    expect(request?.init).toMatchObject({
+      method: "PUT",
+      credentials: "omit",
+      cache: "no-store",
+      headers: {
+        authorization: `Bearer ${SECRET}`,
+        "content-type": "image/png",
+      },
+    });
+    expect(request?.init.body).toEqual(body);
+  });
+
+  test("a stored part downloads as bytes; a refusal is passed on", async () => {
+    const bytes = new Uint8Array([9, 8, 7]);
+    const { service } = answering(() => new Response(bytes, { status: 200 }));
+    expect(await service.rounds.part(at, SHA)).toEqual({
+      ok: true,
+      value: bytes,
+    });
+    const refused = answering(() => reply(404, { error: "no-round" }));
+    expect(await refused.service.rounds.part(at, SHA)).toEqual({
+      ok: false,
+      error: "no-round",
+    });
+  });
+
+  test("closing, publishing and discarding use their own routes", async () => {
+    const round = {
+      id: ROUND,
+      name: "Spring",
+      state: "closed",
+      createdAt: "2026-12-27T10:00:00.000Z",
+      publishedAt: "2026-12-27T10:01:00.000Z",
+      closedAt: "2026-12-27T12:00:00.000Z",
+      chapters: 1,
+      words: 10,
+      pictures: 0,
+    };
+    const { sent, service } = answering(() => reply(200, { round }));
+    expect(await service.rounds.close(at)).toEqual({
+      ok: true,
+      value: { round },
+    });
+    expect(await service.rounds.publish(at)).toEqual({
+      ok: true,
+      value: { round },
+    });
+    const discarding = answering(() => reply(200, { discarded: ROUND }));
+    await discarding.service.rounds.discard(at);
+    expect(
+      [...sent, ...discarding.sent].map(
+        ({ url, init }) => `${init.method} ${new URL(url).pathname}`,
+      ),
+    ).toEqual([
+      `POST /api/v1/books/${BOOK}/rounds/${ROUND}/closure`,
+      `POST /api/v1/books/${BOOK}/rounds/${ROUND}/publication`,
+      `DELETE /api/v1/books/${BOOK}/rounds/${ROUND}`,
+    ]);
+  });
+});

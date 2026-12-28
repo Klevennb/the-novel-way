@@ -153,6 +153,14 @@ _Avoid_: Password, account
 Exactly what a beta reading round's readers would receive: the chosen chapters' reader-facing text, formatting, pictures, captions, footnotes and cited sources, built from the same projection as the Reader view. It never contains notes, placeholders, uncited sources, brainstorming, goals or history.
 _Avoid_: Export (which is a PDF or file the author downloads)
 
+**Published copy**:
+The prepared copy a beta reading round shares, as the sharing service holds it. It is the round's first version. Once published it never changes, whatever happens to the book afterwards.
+_Avoid_: Snapshot (which is a restore point of the whole book)
+
+**Closed round**:
+A beta reading round whose readers have lost all access, including withdrawing their feedback. The author keeps its online record.
+_Avoid_: Archived round (whose online copy has been removed)
+
 **Picture**:
 A reader-facing image placed between manuscript paragraphs, with an optional caption and an accessibility description.
 _Avoid_: Plate (which implies a specific publishing treatment)

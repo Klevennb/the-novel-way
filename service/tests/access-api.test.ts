@@ -180,13 +180,14 @@ describe("books and recovery keys", () => {
   });
 
   test("a key restores only its own book and that book's rounds", async () => {
+    const MINE = randomUUID();
     const installation = await activated();
     const mine = await enabled(installation, "portable-mine");
     const other = await enabled(installation, "portable-other");
     service.sql(
-      `INSERT INTO rounds (id, book_id, name, created_at) VALUES
-       ('r1', '${mine.bookId}', 'First readers', '2026-12-27T10:00:00.000Z'),
-       ('r2', '${other.bookId}', 'Not mine', '2026-12-27T11:00:00.000Z')`,
+      `INSERT INTO rounds (id, book_id, name, name_key, state, created_at) VALUES
+       ('${MINE}', '${mine.bookId}', 'First readers', 'first readers', 'open', '2026-12-27T10:00:00.000Z'),
+       ('${randomUUID()}', '${other.bookId}', 'Not mine', 'not mine', 'open', '2026-12-27T11:00:00.000Z')`,
     );
     const grant = secret();
     const restore = (body: Record<string, string>, bookId = mine.bookId) =>
@@ -219,9 +220,15 @@ describe("books and recovery keys", () => {
     expect(restored.status).toBe(201);
     expect(restored.body.rounds).toEqual([
       {
-        id: "r1",
+        id: MINE,
         name: "First readers",
+        state: "open",
         createdAt: "2026-12-27T10:00:00.000Z",
+        publishedAt: null,
+        closedAt: null,
+        chapters: 0,
+        words: 0,
+        pictures: 0,
       },
     ]);
     const repeat = await restore({

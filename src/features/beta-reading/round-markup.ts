@@ -49,6 +49,26 @@ export function summaryMessage(counts: RoundSummary): string {
   return `Readers would receive ${parts.join(", ")}.`;
 }
 
+/**
+ * A prepared copy's contents and one chapter, with IDs under `prefix` so the
+ * local preview and a published copy can be shown on one page.
+ */
+export const previewBody = (prefix: string, contentsLabel: string) =>
+  `<p id="${prefix}-summary" class="round-summary" aria-live="polite"></p>
+      <p id="${prefix}-absent" class="round-notice"></p>
+      <p id="${prefix}-unavailable" role="alert" hidden></p>
+      <nav class="round-preview-contents" aria-label="${contentsLabel}" hidden><ol></ol></nav>
+      <article id="${prefix}-chapter" class="round-chapter" aria-labelledby="${prefix}-chapter-title" hidden>
+        <h3 id="${prefix}-chapter-title" tabindex="-1"></h3>
+        <p id="${prefix}-chapter-problems" role="alert" hidden></p>
+        <div class="round-text"></div>
+        <p id="${prefix}-chapter-empty" hidden>This chapter has no text yet.</p>
+        <section class="round-markers" aria-labelledby="${prefix}-markers-title" hidden>
+          <h4 id="${prefix}-markers-title">Footnotes and sources in this chapter</h4>
+          <ol></ol>
+        </section>
+      </article>`;
+
 /** The workflow's static structure; all book content is added as text. */
 export const roundMarkup = `<header class="round-bar">
   <a class="bookshelf-link" href="/">Bookshelf</a>
@@ -80,25 +100,38 @@ export const roundMarkup = `<header class="round-bar">
         </dl>
       </section>
       <p class="round-local">Sharing is not available in this browser yet. This preview is prepared locally and nothing has been sent.</p>
-      <p class="round-actions"><button type="button" id="round-cancel">Cancel</button></p>
+      <p class="round-actions"><button type="button" id="round-review" hidden>Review and publish…</button> <button type="button" id="round-cancel">Cancel</button></p>
+      <p id="round-publish-status" class="sharing-status" role="status" aria-live="polite" tabindex="-1"></p>
+      <section id="round-confirm" class="round-confirm" aria-labelledby="round-confirm-title" hidden>
+        <h3 id="round-confirm-title" tabindex="-1">Confirm what you're publishing</h3>
+        <p>Nothing has been uploaded yet. Publishing sends exactly the copy described here to the sharing service. Later changes to your book don't change it.</p>
+        <dl>
+          <dt>Round</dt><dd id="round-confirm-name"></dd>
+          <dt>Copy</dt><dd id="round-confirm-copy"></dd>
+          <dt>Chapters</dt><dd><ol id="round-confirm-chapters"></ol></dd>
+          <dt>Readers</dt><dd>None yet. Nobody can read this round until you invite readers.</dd>
+          <dt>Permissions</dt><dd>Readers can only read: they can't change your copy. Feedback is private, so only you and each reader see that reader's responses. PDFs are disabled, so readers scroll through chapters with no fixed pages or downloads.</dd>
+        </dl>
+        <p class="round-actions"><button type="button" id="round-publish-button">Publish round</button> <button type="button" id="round-confirm-back">Back to editing</button></p>
+      </section>
     </form>
     <section id="sharing-access" class="round-sharing" aria-labelledby="sharing-title" hidden></section>
+    <section id="round-dashboard" class="round-dashboard" aria-labelledby="round-dashboard-title" hidden>
+      <h2 id="round-dashboard-title">Your rounds</h2>
+      <p id="round-dashboard-status" class="sharing-status" role="status" aria-live="polite" tabindex="-1"></p>
+      <p id="round-dashboard-empty">This book has no beta reading rounds yet. Prepare one above, then review and publish it.</p>
+      <ul id="round-list" class="round-list" hidden></ul>
+    </section>
     <section id="round-preview" aria-labelledby="round-preview-title">
       <h2 id="round-preview-title">Preview</h2>
-      <p id="round-summary" class="round-summary" aria-live="polite"></p>
-      <p id="round-absent" class="round-notice"></p>
-      <p id="round-unavailable" role="alert" hidden></p>
-      <nav class="round-preview-contents" aria-label="Chapters in the preview" hidden><ol></ol></nav>
-      <article id="round-chapter" class="round-chapter" aria-labelledby="round-chapter-title" hidden>
-        <h3 id="round-chapter-title" tabindex="-1"></h3>
-        <p id="round-chapter-problems" role="alert" hidden></p>
-        <div class="round-text"></div>
-        <p id="round-chapter-empty" hidden>This chapter has no text yet.</p>
-        <section class="round-markers" aria-labelledby="round-markers-title" hidden>
-          <h4 id="round-markers-title">Footnotes and sources in this chapter</h4>
-          <ol></ol>
-        </section>
-      </article>
+      ${previewBody("round", "Chapters in the preview")}
+    </section>
+    <section id="published-copy" class="round-published" aria-labelledby="published-title" hidden>
+      <h2 id="published-title" tabindex="-1">Published copy</h2>
+      <p id="published-about"></p>
+      <p id="published-status" class="sharing-status" role="status" aria-live="polite"></p>
+      <p><button type="button" id="published-back">Back to your preview</button></p>
+      <div id="published-body"></div>
     </section>
   </div>
 </main>`;

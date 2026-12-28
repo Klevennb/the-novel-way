@@ -1,8 +1,12 @@
 import type {
+  CreateRoundRequest,
   EnableBookRequest,
   RecoverBookRequest,
+  RoundRecord,
+  RoundUpload,
   ServiceError,
   SharedBook,
+  SharedRound,
 } from "./sharing-contract";
 
 /**
@@ -75,4 +79,29 @@ export interface SharingService {
     bookId: string,
     recoveryKey: string,
   ): Promise<Answer<{ replacedAt: string }>>;
+  rounds: RoundService;
+}
+
+/** Where a round lives on the service, and the grant that controls its book. */
+export interface RoundAddress {
+  grant: string;
+  bookId: string;
+  roundId: string;
+}
+
+/** A book's rounds on the sharing service, all authorized by a book grant. */
+export interface RoundService {
+  create(
+    at: RoundAddress,
+    request: CreateRoundRequest,
+  ): Promise<Answer<RoundUpload>>;
+  putPart(
+    at: RoundAddress,
+    part: { sha256: string; mediaType: string; body: Uint8Array },
+  ): Promise<Answer<{ stored: string }>>;
+  publish(at: RoundAddress): Promise<Answer<{ round: SharedRound }>>;
+  close(at: RoundAddress): Promise<Answer<{ round: SharedRound }>>;
+  discard(at: RoundAddress): Promise<Answer<{ discarded: string }>>;
+  record(at: RoundAddress): Promise<Answer<RoundRecord>>;
+  part(at: RoundAddress, sha256: string): Promise<Answer<Uint8Array>>;
 }

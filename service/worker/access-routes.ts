@@ -3,14 +3,15 @@ import {
   enableBookRequestSchema,
   recoverBookRequestSchema,
   replaceKeyRequestSchema,
-  type RoundSummary,
   type SharedBook,
 } from "../../src/features/beta-reading/sharing-contract";
-import type { D1Database } from "./bindings";
+import type { D1Database, KVNamespace } from "./bindings";
 import { bearer, body, json, Refusal, sha256Hex } from "./http";
+import { bookRounds } from "./round-records";
 
 export interface Context {
   db: D1Database;
+  pictures: KVNamespace;
   request: Request;
   now: string;
 }
@@ -36,17 +37,11 @@ async function sharedBook(
   bookId: string,
   enabledAt: string,
 ): Promise<SharedBook> {
-  const { results } = await db
-    .prepare(
-      "SELECT id, name, created_at AS createdAt FROM rounds WHERE book_id = ? ORDER BY created_at, id",
-    )
-    .bind(bookId)
-    .all<RoundSummary>();
-  return { bookId, enabledAt, rounds: results };
+  return { bookId, enabledAt, rounds: await bookRounds(db, bookId) };
 }
 
 /** The book this grant controls, or a refusal that names no book. */
-async function grantedBook(context: Context, bookId: string) {
+export async function grantedBook(context: Context, bookId: string) {
   const hash = await credentialHash(context.request, "no-access");
   const row = await context.db
     .prepare(

@@ -1,5 +1,6 @@
 @import "../shared/ui/tokens.css";
 @import "./reader-content.css";
+@import "./beta-reading-rounds.css";
 
 body {
   font-family: var(--control-font);
@@ -89,7 +90,7 @@ body {
   font-weight: 600;
 }
 .round-option label,
-.round-chapter-list li {
+.round-chapter-list label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -214,7 +215,8 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
-#round-chapter-title {
+#round-chapter-title,
+#published-chapter-title {
   max-width: var(--reading-measure);
   margin: 0.5rem auto 1rem;
   font-size: 1.5em;
@@ -239,7 +241,8 @@ body {
   margin: 0;
 }
 @media (max-width: 40rem) {
-  .round-defaults dl {
+  .round-defaults dl,
+  .round-confirm dl {
     grid-template-columns: minmax(0, 1fr);
   }
   .round-chapter {

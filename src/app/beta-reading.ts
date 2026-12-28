@@ -1,4 +1,8 @@
-import { mountBetaReadingView, SharingAccess } from "../features/beta-reading";
+import {
+  mountBetaReadingView,
+  SharingAccess,
+  SharingRounds,
+} from "../features/beta-reading";
 import { BrowserPictureLibrary } from "../platform/browser/picture-library";
 import { downloadRecoveryKey } from "../platform/browser/recovery-key-download";
 import { HttpSharingService } from "../platform/browser/sharing-client";
@@ -30,17 +34,19 @@ const pictures = new BrowserPictureLibrary(undefined, entryId);
 // page sends nothing and asks nothing.
 const serviceUrl = import.meta.env.VITE_SHARING_SERVICE_URL;
 const sharingStore = serviceUrl ? new BrowserSharingStore() : undefined;
+const sharingService = serviceUrl
+  ? new HttpSharingService(serviceUrl)
+  : undefined;
 const view = mountBetaReadingView(root, {
   load: () => books.load(),
   pictures,
   cancel: () => location.assign(originHref()),
   sharing:
-    serviceUrl && sharingStore
+    sharingService && sharingStore
       ? {
-          access: new SharingAccess(
-            sharingStore,
-            new HttpSharingService(serviceUrl),
-          ),
+          access: new SharingAccess(sharingStore, sharingService),
+          rounds: new SharingRounds(sharingStore, sharingService),
+          pictureFiles: { read: (assetId) => pictures.displayFile(assetId) },
           download: downloadRecoveryKey,
           entryId: books.entryId,
         }

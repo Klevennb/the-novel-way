@@ -25,6 +25,13 @@ export const STATUS: Record<ServiceError, number> = {
   "no-access": 401,
   "key-not-recognized": 401,
   "wrong-book": 409,
+  "no-round": 404,
+  "round-exists": 409,
+  "round-name-taken": 409,
+  "parts-missing": 409,
+  "round-unpublished": 409,
+  "round-published": 409,
+  "round-closed": 409,
   unavailable: 503,
 };
 
@@ -44,6 +51,22 @@ export function json(status: number, body: unknown): Response {
 export const refusal = (code: ServiceError) =>
   json(STATUS[code], { error: code });
 
+/**
+ * A stored part for its author. It is served as an inert download that no
+ * page can run or embed, and, like everything else, is never cached.
+ */
+export function partResponse(bytes: BodyInit, mediaType: string): Response {
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      ...PRIVATE_HEADERS,
+      "content-type": mediaType,
+      "content-security-policy": "default-src 'none'; sandbox",
+      "content-disposition": "attachment",
+    },
+  });
+}
+
 /** The bearer secret, or undefined when the header is absent or malformed. */
 export function bearer(request: Request): string | undefined {
   const match = /^Bearer (\S+)$/.exec(
@@ -53,15 +76,25 @@ export function bearer(request: Request): string | undefined {
   return secret && SECRET_PATTERN.test(secret) ? secret : undefined;
 }
 
-/** Read and validate a small JSON body, refusing oversized or malformed input. */
+/** The request's bytes, refusing a body larger than the limit. */
+export async function bytesBody(
+  request: Request,
+  limit: number,
+): Promise<Uint8Array> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (declared > limit) throw new Refusal("too-large");
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.byteLength > limit) throw new Refusal("too-large");
+  return bytes;
+}
+
+/** Read and validate a JSON body, refusing oversized or malformed input. */
 export async function body<T>(
   request: Request,
-  schema: z.ZodType<T>,
+  schema: z.ZodType<T, unknown>,
+  limit = MAX_REQUEST_BYTES,
 ): Promise<T> {
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_REQUEST_BYTES) throw new Refusal("too-large");
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > MAX_REQUEST_BYTES) throw new Refusal("too-large");
+  const bytes = await bytesBody(request, limit);
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder().decode(bytes));
@@ -74,10 +107,12 @@ export async function body<T>(
 }
 
 /** Hex SHA-256: the only form in which the service keeps any secret. */
-export async function sha256Hex(text: string): Promise<string> {
+export async function sha256Hex(input: string | Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(text),
+    typeof input === "string"
+      ? new TextEncoder().encode(input)
+      : new Uint8Array(input),
   );
   return [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, "0"))

@@ -21,6 +21,19 @@ export const problemMessages: Record<AccessProblem, string> = {
     "This recovery key belongs to a different book. A key only restores the book it was made for.",
   "already-shared":
     "This book already has sharing enabled in this browser, under a different key.",
+  "no-round":
+    "This round isn't on the sharing service. It may have been discarded in another browser.",
+  "round-exists":
+    "The round couldn't be published because of an identity clash. Nothing was shared. Review it and publish again.",
+  "round-name-taken":
+    "Another round of this book already has this name. Choose a different name so you can tell them apart.",
+  "parts-missing":
+    "Not all of the copy reached the sharing service. Readers can't see any of it. Try again.",
+  "round-unpublished":
+    "This round was never published, so there's nothing to close. Discard its unfinished upload instead.",
+  "round-published":
+    "This round has been published, so it can't be discarded. Close it instead.",
+  "round-closed": "This round is closed, so its copy can't change.",
   "other-service":
     "This recovery key belongs to a different sharing service, so it can't be used here.",
   "not-a-key":
@@ -68,7 +81,6 @@ export const sharingMarkup = `<h3 id="sharing-title">Sharing with readers</h3>
 </div>
 <div id="sharing-shared" hidden>
   <p id="sharing-shared-summary"></p>
-  <ul id="sharing-rounds"></ul>
   <div id="sharing-key-ready" class="sharing-key" hidden>
     <p><strong>Download this book's recovery key now.</strong> It is the only way to regain control of this book's rounds from another browser, or if this browser's data is cleared. It isn't kept in this browser or in your backups.</p>
     <p><button type="button" id="sharing-download">Download recovery key</button></p>

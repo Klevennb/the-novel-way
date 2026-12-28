@@ -20,6 +20,17 @@ See [release verification](docs/reviews/bookshelf-release.md).
 Version numbers below describe the changes at each step. The
 [data model](docs/data-model.md) lists the current contracts.
 
+Beta reading ticket 04 publishes and closes rounds. The feature's
+`planUpload` turns a confirmed prepared copy into content-addressed parts
+and a manifest. `SharingRounds` creates, uploads, publishes, closes and
+discards rounds, and reads their copies back, through a `RoundService` port
+whose adapter is `HttpRoundService`. The dashboard, confirmation and
+published-copy viewer are `round-dashboard-view`, `round-publish-view` and
+`published-copy-view`, coordinated by `round-sharing-view`. The published
+copy renders with the same preview as the draft. The service stores chapters
+in D1 and pictures in KV, scoped to their round. See
+[ADR 0046](docs/adr/0046-publish-and-close-rounds.md).
+
 Beta reading ticket 03 adds author access to an optional sharing service in
 `service/`, a Worker outside `src/`. Its request and response shapes live in
 the beta-reading feature's dependency-free `sharing-contract` module. The
@@ -276,7 +287,7 @@ src/
     progress/              # Word counts, activity, goals, chapter summaries
     recovery/              # Backups, JSON transfer, restore points and trash
     library/               # Local library entries and record associations
-    beta-reading/          # Beta reading rounds: selection and prepared copy
+    beta-reading/          # Beta reading rounds: preparing, publishing and closing them
   platform/
     browser/               # IndexedDB adapters, files, workers, lifecycle
   shared/

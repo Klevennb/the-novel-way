@@ -12,7 +12,14 @@ import { roundMarkup, roundMessages } from "./round-markup";
 import { mountRoundPreview } from "./round-preview-view";
 import { WHOLE_MANUSCRIPT } from "./round-selection";
 import { mountRoundSelection } from "./round-selection-view";
-import { mountSharingPanel, type SharingPanelPorts } from "./sharing-view";
+import { mountRoundSharing, type RoundSharing } from "./round-sharing-view";
+import type { PictureFiles } from "./round-upload";
+import type { SharingRounds } from "./sharing-rounds";
+import {
+  mountSharingPanel,
+  type SharingPanel,
+  type SharingPanelPorts,
+} from "./sharing-view";
 
 export interface BetaReadingPorts {
   /** The selected library entry's stored book, unvalidated; null when none. */
@@ -24,6 +31,9 @@ export interface BetaReadingPorts {
   sharing?: SharingPanelPorts & {
     /** The selected library entry's ID, or null when none is selected. */
     entryId(): Promise<string | null>;
+    rounds: SharingRounds;
+    /** The selected pictures' files, read only when the author publishes. */
+    pictureFiles: PictureFiles;
   };
 }
 export interface BetaReadingView {
@@ -31,9 +41,14 @@ export interface BetaReadingView {
   refresh(): Promise<void>;
 }
 
+const NAME_TAKEN =
+  "Another round of this book already has this name. Choose a different name so you can tell them apart.";
+
 /**
- * Prepare and preview a beta reading round. The book is only loaded: this
- * view never claims editing control, saves, or sends anything.
+ * Prepare and preview a beta reading round, and, once this browser controls
+ * the book's rounds, publish and manage them. The book is only loaded: this
+ * view never claims editing control or saves, and sends nothing until the
+ * author confirms.
  */
 export function mountBetaReadingView(
   root: HTMLElement,
@@ -56,14 +71,40 @@ export function mountBetaReadingView(
 
   const preview = mountRoundPreview(find("#round-preview"), ports.pictures);
   const sharingRoot = find<HTMLElement>("#sharing-access");
-  const sharing = ports.sharing && {
-    entryId: ports.sharing.entryId,
-    panel: mountSharingPanel(sharingRoot, ports.sharing),
-  };
+  let rounds: RoundSharing | undefined;
+  let panel: SharingPanel | undefined;
+  if (ports.sharing) {
+    const sharingPorts = ports.sharing;
+    rounds = mountRoundSharing(root, {
+      rounds: sharingPorts.rounds,
+      pictures: sharingPorts.pictureFiles,
+      prepared: () => (source ? selectRound(source, draft) : undefined),
+      reload: () => refresh(),
+      draftReady: () => {
+        showNameProblem();
+        if (name.getAttribute("aria-invalid") !== "true") return true;
+        name.focus();
+        return false;
+      },
+      refreshAccess: () => panel?.reload() ?? Promise.resolve(),
+      published: () => {
+        name.value = "";
+        draft = { ...draft, name: "" };
+      },
+    });
+    const shown = rounds;
+    panel = mountSharingPanel(sharingRoot, {
+      ...sharingPorts,
+      changed: (book, view) => shown.access(book, view),
+    });
+  }
+  const sharing = ports.sharing &&
+    panel && { entryId: ports.sharing.entryId, panel };
   find<HTMLElement>(".round-local").hidden = !!sharing;
   const selection = mountRoundSelection(find("#round-selection"), {
     change: (next) => {
       draft = { ...draft, selection: next };
+      rounds?.draftChanged();
       update();
     },
   });
@@ -75,13 +116,16 @@ export function mountBetaReadingView(
   }
 
   const showNameProblem = () => {
-    const problem = roundNameProblem(name.value);
+    const problem =
+      roundNameProblem(name.value) ??
+      (rounds?.nameTaken(name.value) ? NAME_TAKEN : undefined);
     nameError.textContent = problem ?? "";
     nameError.hidden = !problem;
     name.setAttribute("aria-invalid", String(!!problem));
   };
   name.addEventListener("input", () => {
     draft = { ...draft, name: name.value };
+    rounds?.draftChanged();
     if (!nameError.hidden) showNameProblem();
   });
   name.addEventListener("blur", showNameProblem);
