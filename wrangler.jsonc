@@ -1,0 +1,23 @@
+// Hosts the built browser app (`dist/`) as Cloudflare Workers static
+// assets. The beta reading service and the pilot have their own configs
+// under service/ and experiments/. See docs/adr/0048-app-hosting.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "the-novel-way",
+  "main": "hosting/worker.ts",
+  "compatibility_date": "2026-07-01",
+  // The app is static and private to each browser; nothing to log.
+  "observability": { "enabled": false, "logs": { "enabled": false } },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Serve every file at its exact path. The default,
+    // "auto-trailing-slash", redirects /setup.html to /setup: the app's
+    // routes then fail to match, and offline preparation refuses the
+    // redirected pages it must store.
+    "html_handling": "none",
+    // Only `/` needs the Worker, to answer with index.html. Every other
+    // request is a plain static file.
+    "run_worker_first": ["/"],
+  },
+}
