@@ -337,7 +337,7 @@ Ticket 07 implements complete-build asset manifests, integrity-checked versioned
 
 Bundle fonts, icons, codecs, workers, and required rendering assets. Cache application versions deliberately; offer safe updates after saving rather than forcing reload mid-session. Database migrations and asset-cache version changes are separate operations.
 
-A stable browser origin matters to local data continuity. Hosting changes require a planned backup-transfer path. Desktop migration uses the portable book backup instead of relying on access to another application's browser profile.
+A stable browser origin matters to local data continuity. Hosting changes require a planned backup-transfer path. Hosts must serve every built file at its exact path. The root `wrangler.jsonc` and `hosting/worker.ts` do this on Cloudflare, outside `src/` (see [the app hosting decision](docs/adr/0048-app-hosting.md)). Desktop migration uses the portable book backup instead of relying on access to another application's browser profile.
 
 Offer a versioned JSON transfer alongside the full backup for moving non-image authoring content between computers. Both codecs use the same validated snapshot and staged replacement services; JSON marks pictures as intentionally omitted while preserving their metadata and note anchors. Keep both formats platform-independent for the future Windows port.
 

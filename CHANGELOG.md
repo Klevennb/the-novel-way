@@ -1,5 +1,23 @@
 # The Novel Way releases
 
+## v0.1.1 — December 28, 2026
+
+This release hosts v0.1.0 on Cloudflare. The app itself is unchanged.
+
+- Fixed: on Cloudflare Workers, **Start New Novel** returned straight to the
+  bookshelf, and offline preparation always reported "Offline preparation is
+  incomplete". Cloudflare's default settings redirected `/setup.html` to
+  `/setup`, and the app needs every page at its exact path. The new
+  `wrangler.jsonc` and `hosting/worker.ts` serve files at their exact paths.
+  See the [app hosting decision](docs/adr/0048-app-hosting.md).
+- Deploy with `npm ci`, `npm run build` and `npx wrangler deploy`. Do not
+  deploy v0.1.0 to Cloudflare: it has no hosting config.
+- Wrangler 4.172.1 is now a pinned development dependency, as on `main`,
+  for deploying and for the hosting test. It is not part of the built app.
+- The built app is unchanged from v0.1.0. `dist/offline-worker.js` keeps the
+  verified manifest version listed below, and the v0.1.0 verification and
+  limits still apply.
+
 ## v0.1.0 — December 26, 2026
 
 This is the stable development baseline for the local-first browser app
