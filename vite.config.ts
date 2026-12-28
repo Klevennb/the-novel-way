@@ -21,6 +21,7 @@ export default defineConfig({
         print: "print.html",
         progress: "progress.html",
         betaReading: "beta-reading.html",
+        betaReader: "beta-reader.html",
       },
     },
   },

@@ -49,6 +49,8 @@ export function mountRoundSharing(
   ): Promise<T | typeof noAccess> => (book ? action(book) : noAccess);
 
   const dashboard = mountRoundDashboard(find("#round-dashboard"), {
+    invite: (id, invitation) =>
+      withBook((current) => ports.rounds.invite(current, id, invitation)),
     close: (id) => withBook((current) => ports.rounds.close(current, id)),
     discard: (id) => withBook((current) => ports.rounds.discard(current, id)),
     view: (round) => void viewer.show(round),

@@ -677,6 +677,19 @@ A manifest is `{ title, chapters, pictures, settings }`:
 - `settings` is `{ feedback: "private", pdf: "disabled" }`.
 
 A chapter part is the JSON `{ id, title, blocks }` of the chapter's reader
-blocks. The app validates it strictly on reading. Nothing about a round is
-stored in the browser: the page keeps an unfinished plan only in memory.
+blocks. The app validates it strictly on reading. The author page keeps
+an unfinished plan only in memory.
 See [ADR 0046](adr/0046-publish-and-close-rounds.md).
+
+### Personal links (beta reading ticket 05)
+
+`service/migrations/0003_readers.sql` adds `readers`. Each row holds a
+reader UUID, display name, invitation time, unique SHA-256 credential hash
+and a foreign key `(round_id, version)` to `versions`. The round index
+supports invitation counts. Reading makes no writes to the service.
+
+The reader uses `localStorage` under `beta-reading:<readerId>:<roundId>:<version>`
+for the validated scrolling reader's preferences and semantic place.
+The invitation secret, name, text and pictures are excluded. No writing
+database, backup or transfer version changes.
+See [ADR 0047](adr/0047-personal-links.md).

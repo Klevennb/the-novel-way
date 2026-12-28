@@ -1,0 +1,130 @@
+import { invitationSchema } from "../../src/features/beta-reading/sharing-contract";
+import { grantedBook, type Context } from "./access-routes";
+import { bearer, body, json, partResponse, Refusal, sha256Hex } from "./http";
+import { pictureKey, type RoundParams } from "./round-records";
+
+/** A retry after a lost answer must refer to the same reader and secret. */
+export async function inviteReader(
+  context: Context,
+  { bookId, roundId }: RoundParams,
+) {
+  const { db, request, now } = context;
+  await grantedBook(context, bookId);
+  const { readerId, name, credential } = await body(request, invitationSchema);
+  const hash = await sha256Hex(credential);
+  const [insert, check] = await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO readers
+        (id, round_id, version, name, credential_hash, invited_at)
+      SELECT ?1, r.id, v.number, ?2, ?3, ?4
+      FROM rounds r JOIN versions v ON r.id = v.round_id AND v.number = 1
+      WHERE r.id = ?5 AND r.book_id = ?6 AND r.state = 'open'
+        AND v.published_at IS NOT NULL`,
+      )
+      .bind(readerId, name, hash, now, roundId, bookId),
+    db
+      .prepare(
+        `SELECT r.state, i.id FROM rounds r LEFT JOIN readers i
+        ON i.round_id = r.id AND i.id = ?1 AND i.name = ?2 AND i.credential_hash = ?3
+      WHERE r.id = ?4 AND r.book_id = ?5`,
+      )
+      .bind(readerId, name, hash, roundId, bookId),
+  ]);
+  const result = check?.results[0];
+  if (!result || typeof result !== "object" || !("state" in result))
+    throw new Refusal("no-round");
+  if (result.state === "closed") throw new Refusal("round-closed");
+  if (result.state !== "open") throw new Refusal("round-unpublished");
+  if (!("id" in result) || result.id !== readerId)
+    throw new Refusal("invalid-request");
+  return json(insert?.meta.changes ? 201 : 200, { readerId, name });
+}
+
+async function readerHash(request: Request) {
+  const secret = bearer(request);
+  if (!secret) throw new Refusal("no-access");
+  return sha256Hex(secret);
+}
+
+/** The link alone selects the reader, round and published version. */
+const READER_VERSION = `FROM readers i JOIN rounds r ON i.round_id = r.id
+  JOIN versions v ON v.round_id = r.id AND v.number = i.version
+  AND v.published_at IS NOT NULL`;
+
+function requireOpen<T extends { state: string }>(row: T | null): T {
+  if (row?.state === "closed") throw new Refusal("round-closed");
+  if (row?.state !== "open") throw new Refusal("no-access");
+  return row;
+}
+
+export async function openReading({ db, request }: Context) {
+  const row = await db
+    .prepare(
+      `SELECT r.state, i.id AS readerId, i.name,
+      r.id AS roundId, r.name AS roundName, v.number AS version, v.manifest
+      ${READER_VERSION} WHERE i.credential_hash = ?`,
+    )
+    .bind(await readerHash(request))
+    .first<{
+      state: string;
+      readerId: string;
+      name: string;
+      roundId: string;
+      roundName: string;
+      version: number;
+      manifest: string;
+    }>();
+  const reader = requireOpen(row);
+  return json(200, {
+    readerId: reader.readerId,
+    name: reader.name,
+    roundId: reader.roundId,
+    roundName: reader.roundName,
+    version: reader.version,
+    closesAt: null,
+    manifest: JSON.parse(reader.manifest) as unknown,
+  });
+}
+
+/** Unknown parts give the same answer whether absent or in another version. */
+export async function readerPart(
+  { db, pictures, request }: Context,
+  { sha256 }: RoundParams,
+) {
+  const hash = await readerHash(request);
+  const row = await db
+    .prepare(
+      `SELECT r.state, r.id AS roundId, rp.kind,
+      rp.media_type AS mediaType, rp.body
+    ${READER_VERSION}
+    LEFT JOIN version_parts vp ON vp.round_id = r.id AND vp.number = v.number AND vp.sha256 = ?
+    LEFT JOIN round_parts rp ON rp.round_id = r.id AND rp.sha256 = vp.sha256
+    WHERE i.credential_hash = ?`,
+    )
+    .bind(sha256, hash)
+    .first<{
+      state: string;
+      roundId: string;
+      kind: string | null;
+      mediaType: string | null;
+      body: string | null;
+    }>();
+  const part = requireOpen(row);
+  if (!part.kind || !part.mediaType) throw new Refusal("not-found");
+  if (part.kind === "chapter")
+    return partResponse(part.body ?? "", part.mediaType);
+  const bytes = await pictures.get(
+    pictureKey(part.roundId, sha256),
+    "arrayBuffer",
+  );
+  // A slow KV read can span a closure. Check again before releasing the bytes.
+  requireOpen(
+    await db
+      .prepare(`SELECT r.state ${READER_VERSION} WHERE i.credential_hash = ?`)
+      .bind(hash)
+      .first<{ state: string }>(),
+  );
+  if (!bytes) throw new Refusal("unavailable");
+  return partResponse(bytes, part.mediaType);
+}

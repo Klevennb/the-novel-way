@@ -25,7 +25,17 @@ export type {
   ReaderChapter,
   ReaderMarker,
 } from "./reader-content";
-export { chapterLabel } from "./reader-contents-view";
+export {
+  chapterLabel,
+  mountContentsDrawer,
+  renderContents,
+} from "./reader-contents-view";
+export { mountMarkerNavigation } from "./reader-marker-navigation";
+export { shownPlace, showPlace } from "./reader-place";
+export {
+  applyReadingPreferences,
+  mountReaderSettings,
+} from "./reader-settings-view";
 export { markerName, renderChapter } from "./reader-render";
 export type { PictureDisplay, PictureProblem } from "./reader-render";
 export { firstReached, positionIn, resolvePosition } from "./reading-position";

@@ -2,12 +2,14 @@ import type { z } from "zod";
 import {
   activationSchema,
   keyReplacedSchema,
+  readerAccessSchema,
   serviceErrorSchema,
   sharedBookSchema,
   type Answer,
+  type PersonalReadingService,
   type SharingService,
 } from "../../features/beta-reading";
-import { HttpRoundService } from "./sharing-round-client";
+import { HttpRoundService, PART_TIMEOUT_MS } from "./sharing-round-client";
 
 /** Long enough for a slow connection, short enough to offer a retry. */
 export const SERVICE_TIMEOUT_MS = 15_000;
@@ -63,6 +65,7 @@ export class ServiceTransport {
         headers,
         body,
         credentials: "omit",
+        redirect: "error",
         cache: "no-store",
         referrerPolicy: "no-referrer",
         signal: AbortSignal.timeout(options.timeoutMs ?? this.timeoutMs),
@@ -115,6 +118,23 @@ export class ServiceTransport {
       return unavailable;
     }
   }
+}
+
+export function personalReadingService(
+  url: string,
+  credential: string,
+  fetcher: typeof fetch = (input, init) => fetch(input, init),
+): PersonalReadingService {
+  const transport = new ServiceTransport(url, fetcher, SERVICE_TIMEOUT_MS);
+  return {
+    open: () =>
+      transport.call("GET", "v1/reading", readerAccessSchema, { credential }),
+    part: (sha256) =>
+      transport.bytes(`v1/reading/parts/${sha256}`, {
+        credential,
+        timeoutMs: PART_TIMEOUT_MS,
+      }),
+  };
 }
 
 /** The sharing service over HTTPS. */

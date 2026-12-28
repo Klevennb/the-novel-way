@@ -396,6 +396,32 @@ upload**.
 all access, including withdrawing feedback they sent. You keep the round's
 record and can still view its copy. Your book and other rounds don't change.
 
+### Invite a reader
+
+Under **Your rounds**, choose **Invite reader…** on an open round. Enter
+the reader's name and choose **Create personal link**. Use **Copy link**
+and send it privately to that reader. Copy it before closing the dialog.
+The dashboard keeps an invitation count and cannot show the link again.
+
+Anyone with the link can act as that reader, including reading private
+conversations, submitting feedback and withdrawing it when those features
+are available. Closing the round cuts off every reader's access. It cannot
+retrieve copies someone already saved.
+
+### Read a personal invitation
+
+Open the original link on any device. Check the name and privacy information,
+then choose **Start reading** or **Continue reading**. No sign-in is needed.
+Use **Contents**, the chapter buttons or the left and right arrow keys to
+change chapters. Select a footnote or citation to read it and press Escape
+to return. **Reading settings** and your place stay in this browser.
+**Privacy & sharing** explains what the author can see.
+
+The page removes the secret from the address bar. Keep the original link
+to come back, including after a reload. If you lose your connection, keep
+the tab open to read the loaded chapter. The page checks the invitation
+again when you reconnect. Choose **Check access again** to retry manually.
+
 ### Read fixed pages
 
 Choose **Fixed pages** to read the PDF for your print layout, including enabled

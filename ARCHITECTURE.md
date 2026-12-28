@@ -20,6 +20,15 @@ See [release verification](docs/reviews/bookshelf-release.md).
 Version numbers below describe the changes at each step. The
 [data model](docs/data-model.md) lists the current contracts.
 
+Beta reading ticket 05 adds personal links. The dashboard creates an
+invitation through `SharingRounds`. The dedicated `/beta-reader.html`
+entry point mounts `mountPersonalReader` with a link-bound service and a
+local reading store. It never opens a book repository. The app reuses
+the scrolling reader's chapter, marker, settings and position controls.
+Each service request resolves a named reader and an open, published
+version before serving its content. See
+[ADR 0047](docs/adr/0047-personal-links.md).
+
 Beta reading ticket 04 publishes and closes rounds. The feature's
 `planUpload` turns a confirmed prepared copy into content-addressed parts
 and a manifest. `SharingRounds` creates, uploads, publishes, closes and
@@ -287,7 +296,7 @@ src/
     progress/              # Word counts, activity, goals, chapter summaries
     recovery/              # Backups, JSON transfer, restore points and trash
     library/               # Local library entries and record associations
-    beta-reading/          # Beta reading rounds: preparing, publishing and closing them
+    beta-reading/          # Beta reading rounds, invitations and reading a shared copy
   platform/
     browser/               # IndexedDB adapters, files, workers, lifecycle
   shared/

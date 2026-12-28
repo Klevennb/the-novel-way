@@ -1,7 +1,7 @@
-import type { PictureDisplay } from "../reader";
+import { servicePictures } from "./service-pictures";
 import { previewBody } from "./round-markup";
 import { mountRoundPreview } from "./round-preview-view";
-import type { SharedRound, VersionManifest } from "./sharing-contract";
+import type { SharedRound } from "./sharing-contract";
 import type { Answer } from "./sharing-ports";
 import { problemMessages } from "./sharing-markup";
 import type { PublishedCopy } from "./sharing-rounds";
@@ -20,47 +20,6 @@ export interface PublishedCopyView {
 const dates = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 const plural = (count: number, one: string) =>
   `${count} ${count === 1 ? one : `${one}s`}`;
-
-/** The published copy's pictures, fetched from the service as the author's. */
-function servicePictures(
-  manifest: VersionManifest,
-  fetch: (sha256: string) => Promise<Answer<Uint8Array>>,
-): PictureDisplay & { dispose(): void } {
-  const byAsset = new Map(
-    manifest.pictures.map((picture) => [picture.assetId, picture]),
-  );
-  const shown = new Map<
-    string,
-    Promise<{ url: string; width: number; height: number } | undefined>
-  >();
-  const urls: string[] = [];
-  const load = async (assetId: string) => {
-    const picture = byAsset.get(assetId);
-    if (!picture) return undefined;
-    const bytes = await fetch(picture.sha256);
-    if (!bytes.ok) return undefined;
-    const url = URL.createObjectURL(
-      new Blob([new Uint8Array(bytes.value)], { type: picture.mediaType }),
-    );
-    urls.push(url);
-    return { url, width: picture.width, height: picture.height };
-  };
-  return {
-    display(assetId) {
-      let loading = shown.get(assetId);
-      if (!loading) {
-        loading = load(assetId);
-        shown.set(assetId, loading);
-      }
-      return loading;
-    },
-    dispose() {
-      for (const url of urls) URL.revokeObjectURL(url);
-      urls.length = 0;
-      shown.clear();
-    },
-  };
-}
 
 /**
  * A round's copy exactly as the sharing service holds it. It is read from

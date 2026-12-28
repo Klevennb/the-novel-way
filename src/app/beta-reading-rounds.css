@@ -27,6 +27,19 @@
 .round-dashboard {
   margin-block: 1.5rem;
 }
+.round-invitation {
+  width: min(32rem, 92vw);
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.round-invitation::backdrop {
+  background: #292d2580;
+}
+.round-invitation input {
+  width: 100%;
+}
 .round-list {
   display: grid;
   gap: 1rem;

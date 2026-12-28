@@ -1,9 +1,12 @@
-import { sha256Hex } from "../media";
 import type { ReaderChapter } from "../reader";
 import type { PreparedRound } from "./prepared-round";
-import { publishedRound, readSharedChapter } from "./published-copy";
+import {
+  publishedRound,
+  verifiedChapter,
+  verifiedPart,
+} from "./published-copy";
 import type { UploadPlan } from "./round-upload";
-import type { RoundRecord, SharedRound } from "./sharing-contract";
+import type { Invitation, RoundRecord, SharedRound } from "./sharing-contract";
 import type { SharingBook } from "./sharing-access";
 import type {
   Answer,
@@ -100,6 +103,23 @@ export class SharingRounds {
     return ok(undefined);
   }
 
+  async invite(
+    book: SharingBook,
+    roundId: string,
+    invitation: Invitation,
+  ): Promise<Answer<void>> {
+    const at = await this.#address(book, roundId);
+    if (!at) return noAccess;
+    const answer = await this.service.rounds.invite(at, invitation);
+    if (!answer.ok) return answer;
+    if (
+      answer.value.readerId !== invitation.readerId ||
+      answer.value.name !== invitation.name
+    )
+      return { ok: false, error: "unavailable" };
+    return ok(undefined);
+  }
+
   /** Close an open round: readers lose access, the author keeps the record. */
   async close(
     book: SharingBook,
@@ -138,17 +158,9 @@ export class SharingRounds {
     const chapters: ReaderChapter[] = [];
     for (const entry of record.value.manifest.chapters) {
       const part = await this.service.rounds.part(at, entry.sha256);
-      if (!part.ok) return part;
-      const chapter =
-        (await sha256Hex(part.value)) === entry.sha256
-          ? readSharedChapter(
-              new TextDecoder().decode(part.value),
-              entry,
-              pictures,
-            )
-          : undefined;
-      if (!chapter) return { ok: false, error: "unavailable" };
-      chapters.push(chapter);
+      const chapter = await verifiedChapter(part, entry, pictures);
+      if (!chapter.ok) return chapter;
+      chapters.push(chapter.value);
     }
     return ok({
       record: record.value,
@@ -165,9 +177,6 @@ export class SharingRounds {
     const at = await this.#address(book, roundId);
     if (!at) return noAccess;
     const part = await this.service.rounds.part(at, sha256);
-    if (!part.ok) return part;
-    return (await sha256Hex(part.value)) === sha256
-      ? part
-      : { ok: false, error: "unavailable" };
+    return verifiedPart(part, sha256);
   }
 }

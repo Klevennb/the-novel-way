@@ -12,7 +12,8 @@ export interface RoundParams {
 const ROUND_SELECT = `SELECT r.id AS id, r.name AS name, r.state AS state,
   r.created_at AS createdAt, v.published_at AS publishedAt,
   r.closed_at AS closedAt, COALESCE(v.chapters, 0) AS chapters,
-  COALESCE(v.words, 0) AS words, COALESCE(v.pictures, 0) AS pictures
+  COALESCE(v.words, 0) AS words, COALESCE(v.pictures, 0) AS pictures,
+  (SELECT count(*) FROM readers WHERE round_id = r.id) AS readers
   FROM rounds r LEFT JOIN versions v ON v.round_id = r.id AND v.number = 1`;
 
 /** Every round of one book, oldest first. */

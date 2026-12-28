@@ -1,6 +1,8 @@
 import type {
   CreateRoundRequest,
   EnableBookRequest,
+  Invitation,
+  ReaderAccess,
   RecoverBookRequest,
   RoundRecord,
   RoundUpload,
@@ -57,6 +59,12 @@ export interface SharingStore {
 export type Answer<T> =
   { ok: true; value: T } | { ok: false; error: ServiceError };
 
+/** One link, with no way to select a different book, round or reader. */
+export interface PersonalReadingService {
+  open(): Promise<Answer<ReaderAccess>>;
+  part(sha256: string): Promise<Answer<Uint8Array>>;
+}
+
 /** The sharing service. Network failures and malformed answers are `unavailable`. */
 export interface SharingService {
   readonly url: string;
@@ -91,6 +99,10 @@ export interface RoundAddress {
 
 /** A book's rounds on the sharing service, all authorized by a book grant. */
 export interface RoundService {
+  invite(
+    at: RoundAddress,
+    request: Invitation,
+  ): Promise<Answer<Pick<Invitation, "readerId" | "name">>>;
   create(
     at: RoundAddress,
     request: CreateRoundRequest,

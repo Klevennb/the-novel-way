@@ -47,7 +47,7 @@ export function mountReaderSettings(
   ports: ReaderSettingsPorts,
 ) {
   dialog.setAttribute("aria-labelledby", "reading-settings-title");
-  dialog.innerHTML = `<form method="dialog"><h2 id="reading-settings-title">Reading settings</h2><p>These settings change how chapters look here. Your writing, print layout and manuscript text are not changed.</p><label>Font<select name="font"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>${numeric
+  dialog.innerHTML = `<form method="dialog"><h2 id="reading-settings-title">Reading settings</h2><p>These settings change how chapters look here. The manuscript and print layout stay the same.</p><label>Font<select name="font"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>${numeric
     .map(
       ([name, label, min, max, step]) =>
         `<label>${label}<input name="${name}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" required></label>`,

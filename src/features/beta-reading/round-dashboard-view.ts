@@ -1,14 +1,13 @@
+import { showInvitation, type InvitationPorts } from "./invitation-view";
 import type { SharedRound } from "./sharing-contract";
 import type { Answer } from "./sharing-ports";
 import { problemMessages } from "./sharing-markup";
 
-export interface DashboardPorts {
+export interface DashboardPorts extends InvitationPorts {
   close(roundId: string): Promise<Answer<SharedRound>>;
   discard(roundId: string): Promise<Answer<void>>;
   /** Show the round's copy as the service holds it. */
   view(round: SharedRound): void;
-  /** Re-read the book's rounds from the service. */
-  changed(): Promise<void>;
 }
 export interface DashboardView {
   /** List the rounds; undefined hides the dashboard. */
@@ -71,9 +70,12 @@ function details(round: SharedRound): string[] {
       published,
       `Closed ${day(round.closedAt)}. Readers have no access; you keep this record.`,
     ];
+  const audience = round.readers
+    ? `${plural(round.readers, "reader")} invited`
+    : "none invited yet";
   return [
     published,
-    "Readers: none invited yet. Feedback is private, and PDFs are disabled.",
+    `Readers: ${audience}. Feedback is private, and PDFs are disabled.`,
   ];
 }
 
@@ -94,7 +96,10 @@ function roundItem(round: SharedRound): HTMLLIElement {
   if (round.state === "open" || round.state === "closed")
     actions.append(button("View published copy", "view"));
   if (round.state === "open")
-    actions.append(button("Close round…", "ask-close"));
+    actions.append(
+      button("Invite reader…", "invite"),
+      button("Close round…", "ask-close"),
+    );
   if (round.state === "uploading" || round.state === "discarding")
     actions.append(button("Discard unfinished upload", "discard"));
   for (const control of actions.querySelectorAll("button"))
@@ -173,6 +178,8 @@ export function mountRoundDashboard(
     if (!item || !round) return;
     const confirm = item.querySelector<HTMLElement>(".round-close-confirm");
     switch (target.dataset.action) {
+      case "invite":
+        return showInvitation(section, round, ports);
       case "view":
         return ports.view(round);
       case "ask-close":
@@ -199,6 +206,7 @@ export function mountRoundDashboard(
 
   return {
     render(next) {
+      section.querySelector("dialog")?.close();
       section.hidden = !next;
       rounds = next ?? [];
       find("#round-dashboard-empty").hidden = rounds.length > 0;

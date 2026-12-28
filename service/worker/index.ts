@@ -9,6 +9,7 @@ import {
 } from "./access-routes";
 import type { Env } from "./bindings";
 import { Refusal, refusal } from "./http";
+import { inviteReader, openReading, readerPart } from "./reader-routes";
 import type { RoundParams } from "./round-records";
 import {
   closeRound,
@@ -21,7 +22,7 @@ import { createRound, publishRound, putPart } from "./round-upload-routes";
 type Route = (context: Context, params: RoundParams) => Promise<Response>;
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const BOOK_PATH = new RegExp(
-  `^/v1/books/(${UUID})(?:(/grants|/recovery-key)|/rounds/(${UUID})(/parts/([0-9a-f]{64})|/publication|/closure)?)?$`,
+  `^/v1/books/(${UUID})(?:(/grants|/recovery-key)|/rounds/(${UUID})(/parts/([0-9a-f]{64})|/publication|/closure|/readers)?)?$`,
 );
 const bookRoute =
   (handler: (context: Context, bookId: string) => Promise<Response>): Route =>
@@ -34,6 +35,7 @@ const ROUND_ROUTES: Record<string, Route | undefined> = {
   "DELETE ": discardRound,
   "POST /publication": publishRound,
   "POST /closure": closeRound,
+  "POST /readers": inviteReader,
   "PUT /parts": putPart,
   "GET /parts": readPart,
 };
@@ -45,6 +47,11 @@ const BOOK_ROUTES: Record<string, Route | undefined> = {
 const NO_PARAMS: RoundParams = { bookId: "", roundId: "", sha256: "" };
 
 function route(method: string, path: string): [Route, RoundParams] | undefined {
+  if (method === "GET" && path === "/v1/reading")
+    return [openReading, NO_PARAMS];
+  const part = /^\/v1\/reading\/parts\/([0-9a-f]{64})$/.exec(path)?.[1];
+  if (method === "GET" && part)
+    return [readerPart, { ...NO_PARAMS, sha256: part }];
   if (method === "POST" && path === "/v1/activations")
     return [redeemCode, NO_PARAMS];
   if (method === "GET" && path === "/v1/installation")
