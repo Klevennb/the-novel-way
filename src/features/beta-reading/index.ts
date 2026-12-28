@@ -34,17 +34,39 @@ export type { BetaReadingPorts, BetaReadingView } from "./beta-reading-view";
 export {
   activationSchema,
   keyReplacedSchema,
+  partStoredSchema,
+  roundAnswerSchema,
+  roundDiscardedSchema,
+  roundRecordSchema,
+  roundUploadSchema,
   secretSchema,
   serviceErrorSchema,
   sharedBookSchema,
 } from "./sharing-contract";
-export type { ServiceError, SharedBook } from "./sharing-contract";
+export type {
+  RoundRecord,
+  ServiceError,
+  SharedBook,
+  SharedRound,
+  VersionManifest,
+} from "./sharing-contract";
 export type {
   Answer,
   BookBinding,
+  RoundAddress,
+  RoundService,
   SharingService,
   SharingStore,
   StoredInstallation,
 } from "./sharing-ports";
 export { SharingAccess } from "./sharing-access";
 export type { SharingBook } from "./sharing-access";
+export { planUpload } from "./round-upload";
+export type {
+  PictureFiles,
+  PlanResult,
+  SharedPictureFile,
+  UploadPlan,
+} from "./round-upload";
+export { SharingRounds } from "./sharing-rounds";
+export type { PublishedCopy, PublishRequest } from "./sharing-rounds";

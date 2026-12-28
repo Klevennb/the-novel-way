@@ -12,10 +12,14 @@ export interface SharingPanelPorts {
   access: SharingAccess;
   /** Offer the recovery key file to the author. */
   download(file: KeyDownload): void;
+  /** The book's access was read again, with its rounds when it is shared. */
+  changed?(book: SharingBook, view: AccessView | undefined): void;
 }
 export interface SharingPanel {
   /** Show access for this book; the service is asked again only for another book. */
   show(book: SharingBook): Promise<void>;
+  /** Ask the service again, such as after a round changed. */
+  reload(): Promise<void>;
 }
 
 const messages = {
@@ -80,16 +84,7 @@ export function mountSharingPanel(
         view.book.source === "recovered"
           ? ", restored from its recovery key"
           : ""
-      }. ${rounds.length ? `It has ${plural(rounds.length, "beta reading round")}:` : "It has no beta reading rounds yet."}`;
-    const list = find<HTMLUListElement>("#sharing-rounds");
-    list.replaceChildren(
-      ...rounds.map((round) => {
-        const item = document.createElement("li");
-        item.textContent = round.name;
-        return item;
-      }),
-    );
-    list.hidden = !rounds.length;
+      }. ${rounds.length ? `It has ${plural(rounds.length, "beta reading round")}, listed under Your rounds.` : "It has no beta reading rounds yet."}`;
     find("#sharing-key-ready").hidden = !view.book.keyReady;
     find("#sharing-key-missing").hidden =
       view.book.keyReady || view.book.keySaved;
@@ -98,6 +93,7 @@ export function mountSharingPanel(
   }
 
   function render(view: AccessView) {
+    if (book) ports.changed?.(book, view);
     root.dataset.access = view.kind === "ready" ? view.book.kind : view.kind;
     if (view.kind === "unavailable") return reveal("#sharing-unavailable");
     if (view.book.kind === "shared") {
@@ -114,6 +110,20 @@ export function mountSharingPanel(
     if (!book) return;
     reveal("#sharing-checking");
     render(await ports.access.view(book));
+  }
+
+  async function checked() {
+    try {
+      await refresh();
+    } catch (error) {
+      console.error(
+        "Sharing access could not be read",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+      if (book) ports.changed?.(book, undefined);
+      say(messages.failed, true);
+      reveal();
+    }
   }
 
   /** Run one action at a time, then show its outcome and the new state. */
@@ -241,16 +251,8 @@ export function mountSharingPanel(
       book = next;
       if (same) return;
       say("");
-      try {
-        await refresh();
-      } catch (error) {
-        console.error(
-          "Sharing access could not be read",
-          error instanceof Error ? error.name : "Unknown error",
-        );
-        say(messages.failed, true);
-        reveal();
-      }
+      await checked();
     },
+    reload: checked,
   };
 }

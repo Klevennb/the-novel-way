@@ -1,7 +1,9 @@
 // The beta reading sharing service. Local only for now: tests and the browser
 // journeys run it under Miniflare. Before a deployment, create the D1 database
-// (`npx wrangler d1 create novelway-sharing`), put its ID below and set
-// APP_ORIGINS to the app's origin. See docs/adr/0045-author-access-and-recovery.md.
+// (`npx wrangler d1 create novelway-sharing`) and the KV namespace for shared
+// pictures (`npx wrangler kv namespace create novelway-pictures`), put their
+// IDs below and set APP_ORIGINS to the app's origin. See
+// docs/adr/0045-author-access-and-recovery.md and docs/adr/0046-publish-and-close-rounds.md.
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "novelway-sharing",
@@ -21,6 +23,13 @@
       "database_name": "novelway-sharing",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations",
+    },
+  ],
+  // Shared pictures, under rounds/<round>/<sha256>. Chapters stay in D1.
+  "kv_namespaces": [
+    {
+      "binding": "PICTURES",
+      "id": "00000000000000000000000000000000",
     },
   ],
 }

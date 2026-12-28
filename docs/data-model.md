@@ -652,3 +652,31 @@ newer version or a malformed value are refused. See
 The service's D1 schema is `service/migrations/0001_access.sql`. It has
 `activation_codes`, `installations`, `books`, `book_grants` and `rounds`.
 Every secret in it is a hex SHA-256 hash.
+
+### Published rounds (beta reading ticket 04)
+
+`service/migrations/0002_rounds.sql` extends `rounds` and adds three tables:
+
+| Table           | Holds                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `rounds`        | Adds `name_key` (trimmed, lowercased name, unique among published rounds of a book), `state` and `closed_at`           |
+| `versions`      | `(round_id, number)`, the confirmed `manifest` JSON and its SHA-256, chapter/word/picture counts, `published_at`       |
+| `version_parts` | Each part a version names: `sha256`, `kind` (`chapter` or `picture`), media type and size                             |
+| `round_parts`   | Each part a round has received; a chapter's JSON is in `body`, a picture's bytes are in KV at `rounds/<round>/<sha256>` |
+
+A round's `state` is `uploading` (invisible to readers until every part has
+arrived), `discarding` (being removed), `open` or `closed`. Only `open`
+rounds may be read by readers, and `closed` ones keep the author's record.
+Migration 0001's `rounds` had no rows, because no route could create one,
+so the table is extended in place.
+
+A manifest is `{ title, chapters, pictures, settings }`:
+
+- each chapter is `{ id, title, position, words, sha256, size }`;
+- each picture is `{ assetId, sha256, mediaType, size, width, height }`;
+- `settings` is `{ feedback: "private", pdf: "disabled" }`.
+
+A chapter part is the JSON `{ id, title, blocks }` of the chapter's reader
+blocks. The app validates it strictly on reading. Nothing about a round is
+stored in the browser: the page keeps an unfinished plan only in memory.
+See [ADR 0046](adr/0046-publish-and-close-rounds.md).

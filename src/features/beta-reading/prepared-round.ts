@@ -7,9 +7,9 @@ import {
   type ReaderMarker,
 } from "../reader";
 import { resolveSelection, type RoundSelection } from "./round-selection";
+import { ROUND_NAME_MAX_LENGTH } from "./sharing-contract";
 
-/** Long enough for a descriptive name; short enough for any list. */
-export const ROUND_NAME_MAX_LENGTH = 120;
+export { ROUND_NAME_MAX_LENGTH };
 
 /**
  * Defaults every new round starts with. Each reader's feedback is private to

@@ -20,6 +20,19 @@ import {
   unavailableMessage,
 } from "./round-markup";
 
+/** How a preview names its parts and describes its copy. */
+export interface PreviewOptions {
+  /** The prefix of the section's element IDs, as in `previewBody`. */
+  prefix: string;
+  summary(counts: ReturnType<typeof roundSummary>): string;
+  unavailable(count: number): string;
+}
+const LOCAL_PREVIEW: PreviewOptions = {
+  prefix: "round",
+  summary: summaryMessage,
+  unavailable: unavailableMessage,
+};
+
 export interface PreviewView {
   show(round: PreparedRound): void;
   /** Forget checked picture files, such as after the book changes. */
@@ -29,9 +42,9 @@ export interface PreviewView {
 const MISSING_SOURCE =
   "This source is no longer in the book's citations, so readers would not see its details.";
 
-function markerEntry(marker: ReaderMarker): HTMLLIElement {
+function markerEntry(marker: ReaderMarker, prefix: string): HTMLLIElement {
   const item = document.createElement("li");
-  item.id = `round-marker-${marker.id}`;
+  item.id = `${prefix}-marker-${marker.id}`;
   item.tabIndex = -1;
   const name = document.createElement("p");
   name.className = "round-marker-name";
@@ -57,19 +70,21 @@ function markerEntry(marker: ReaderMarker): HTMLLIElement {
 export function mountRoundPreview(
   section: HTMLElement,
   pictures: PictureDisplay,
+  options: PreviewOptions = LOCAL_PREVIEW,
 ): PreviewView {
+  const { prefix } = options;
   const find = <T extends HTMLElement>(selector: string): T => {
     const found = section.querySelector<T>(selector);
     if (!found) throw new Error(`Preview control is missing: ${selector}`);
     return found;
   };
   const contents = find<HTMLElement>(".round-preview-contents");
-  const article = find<HTMLElement>("#round-chapter");
-  const heading = find<HTMLHeadingElement>("#round-chapter-title");
+  const article = find<HTMLElement>(`#${prefix}-chapter`);
+  const heading = find<HTMLHeadingElement>(`#${prefix}-chapter-title`);
   const text = find<HTMLElement>(".round-text");
   const markers = find<HTMLElement>(".round-markers");
-  const chapterProblems = find<HTMLElement>("#round-chapter-problems");
-  const unavailable = find<HTMLElement>("#round-unavailable");
+  const chapterProblems = find<HTMLElement>(`#${prefix}-chapter-problems`);
+  const unavailable = find<HTMLElement>(`#${prefix}-unavailable`);
   /** Whether each stored picture's file can be shown, checked once per book. */
   let available = new Map<string, Promise<boolean>>();
   let round: PreparedRound | undefined;
@@ -85,7 +100,9 @@ export function mountRoundPreview(
         ? target.closest<HTMLButtonElement>("button[data-marker-id]")
         : null;
     if (!button?.dataset.markerId) return;
-    document.getElementById(`round-marker-${button.dataset.markerId}`)?.focus();
+    document
+      .getElementById(`${prefix}-marker-${button.dataset.markerId}`)
+      ?.focus();
   });
 
   const isAvailable = (assetId: string) => {
@@ -103,7 +120,7 @@ export function mountRoundPreview(
   async function checkPictures(current: PreparedRound, at: number) {
     const results = await Promise.all(current.assetIds.map(isAvailable));
     if (at !== request) return;
-    const message = unavailableMessage(results.filter((ok) => !ok).length);
+    const message = options.unavailable(results.filter((ok) => !ok).length);
     unavailable.textContent = message;
     unavailable.hidden = !message;
   }
@@ -112,7 +129,8 @@ export function mountRoundPreview(
     chapterId = chapter.id;
     article.hidden = false;
     heading.textContent = chapterLabel(chapter.title, chapter.position);
-    find<HTMLElement>("#round-chapter-empty").hidden = !isTitleOnly(chapter);
+    find<HTMLElement>(`#${prefix}-chapter-empty`).hidden =
+      !isTitleOnly(chapter);
     let problems = 0;
     chapterProblems.hidden = true;
     const at = request;
@@ -122,7 +140,9 @@ export function mountRoundPreview(
       chapterProblems.textContent = `${problems === 1 ? "1 picture" : `${problems} pictures`} in this chapter cannot be shown. Each one is marked where it belongs.`;
       chapterProblems.hidden = false;
     });
-    const entries = chapterMarkers(chapter).map(markerEntry);
+    const entries = chapterMarkers(chapter).map((marker) =>
+      markerEntry(marker, prefix),
+    );
     markers.querySelector("ol")?.replaceChildren(...entries);
     markers.hidden = !entries.length;
     for (const button of contents.querySelectorAll("button"))
@@ -158,11 +178,11 @@ export function mountRoundPreview(
       shown = key;
       round = next;
       const at = ++request;
-      find<HTMLElement>("#round-absent").textContent = absentMessage(
+      find<HTMLElement>(`#${prefix}-absent`).textContent = absentMessage(
         next.absent,
       );
-      find<HTMLElement>("#round-summary").textContent = next.chapters.length
-        ? summaryMessage(roundSummary(next))
+      find<HTMLElement>(`#${prefix}-summary`).textContent = next.chapters.length
+        ? options.summary(roundSummary(next))
         : roundMessages.noSelection;
       renderContents(next);
       const chapter =

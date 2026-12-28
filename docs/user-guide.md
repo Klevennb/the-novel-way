@@ -371,9 +371,30 @@ Private notes, placeholders, uncited sources, brainstorming, goals and history
 are left out. A picture whose file is missing or damaged is flagged. New
 rounds start with private feedback and PDFs turned off.
 
-Sharing is not available yet. Preparing, previewing and **Cancel** never upload
-anything, change your book or take editing control. They work offline. The
-round is not saved: Cancel or leaving the page discards it.
+Preparing, previewing and **Cancel** never upload anything, change your book
+or take editing control. They work offline. The round is not saved: Cancel or
+leaving the page discards it.
+
+### Publish and close a beta reading round
+
+Publishing needs a copy of the app connected to the pilot's sharing service,
+with sharing enabled for the book. Without one, the page only previews. Choose
+**Review and publish…** to see the round's name, chapters, readers and
+permissions before anything is uploaded. **Back to editing** sends nothing.
+**Publish round** uploads exactly that copy. If your book changed after you
+reviewed it, nothing is uploaded and the page asks you to confirm the new copy
+first. Each round needs its own name.
+
+**Your rounds** lists every round of the book. Several can run at once, each
+with its own copy. **View published copy** shows a round exactly as the
+service holds it. Later writing, reordering, removed chapters and picture
+changes never alter it. If an upload breaks, readers see nothing. Choose
+**Publish round** again to finish it, or after a reload **Discard unfinished
+upload**.
+
+**Close round…** explains what closing ends before you confirm. Readers lose
+all access, including withdrawing feedback they sent. You keep the round's
+record and can still view its copy. Your book and other rounds don't change.
 
 ### Read fixed pages
 

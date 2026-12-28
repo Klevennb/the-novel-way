@@ -54,10 +54,13 @@ function choice(chapter: PreparedChapter, index: number) {
   box.type = "checkbox";
   box.value = chapter.id;
   box.id = `round-choose-${index}`;
+  // Wrapping the box in its label makes the whole line its target.
   const text = document.createElement("label");
-  text.htmlFor = box.id;
-  text.textContent = `${label(chapter)} (${words.format(chapter.words)} ${chapter.words === 1 ? "word" : "words"})`;
-  item.append(box, text);
+  text.append(
+    box,
+    ` ${label(chapter)} (${words.format(chapter.words)} ${chapter.words === 1 ? "word" : "words"})`,
+  );
+  item.append(text);
   return item;
 }
 

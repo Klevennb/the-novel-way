@@ -63,6 +63,30 @@ export class BrowserPictureLibrary implements PictureLibrary {
     };
   }
 
+  /**
+   * A picture's display rendition, as beta readers receive it; undefined
+   * when this browser does not hold it.
+   */
+  async displayFile(assetId: string): Promise<
+    | {
+        mediaType: "image/jpeg" | "image/png";
+        width: number;
+        height: number;
+        bytes: Uint8Array;
+      }
+    | undefined
+  > {
+    const asset = await this.db.readAsset(assetId);
+    if (!asset) return undefined;
+    const { display } = asset.metadata;
+    return {
+      mediaType: display.mediaType,
+      width: display.width,
+      height: display.height,
+      bytes: asset.display,
+    };
+  }
+
   dispose(): void {
     for (const url of this.urls) URL.revokeObjectURL(url);
     this.urls.clear();

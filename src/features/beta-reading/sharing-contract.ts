@@ -42,21 +42,135 @@ export type RecoverBookRequest = z.infer<typeof recoverBookRequestSchema>;
 export const activationSchema = z.strictObject({
   activatedAt: timestampSchema,
 });
-export const roundSummarySchema = z.strictObject({
-  id: z.string().min(1),
-  name: z.string(),
-  createdAt: timestampSchema,
+
+/** Lowercase hex SHA-256: how a round names each part it stores. */
+export const SHA256_PATTERN = /^[0-9a-f]{64}$/;
+const sha256Schema = z.string().regex(SHA256_PATTERN);
+/** Long enough for a descriptive name; short enough for any list. */
+export const ROUND_NAME_MAX_LENGTH = 120;
+/** The largest round manifest: about 1,000 chapters and their pictures. */
+export const MAX_MANIFEST_BYTES = 256 * 1024;
+/** D1 rejects rows over 2,000,000 bytes; leave room for the key columns. */
+export const MAX_CHAPTER_BYTES = 1_900_000;
+/** Well below KV's 25 MiB value limit; display pictures are far smaller. */
+export const MAX_PICTURE_BYTES = 20 * 1024 * 1024;
+export const MAX_ROUND_CHAPTERS = 1000;
+export const MAX_ROUND_PICTURES = 2000;
+/** Pictures are shared as their display renditions, which are JPEG or PNG. */
+export const SHARED_PICTURE_TYPES = ["image/jpeg", "image/png"] as const;
+export const CHAPTER_MEDIA_TYPE = "application/json";
+const ASSET_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+
+/** Normalize a round name the way both sides compare it for uniqueness. */
+export const roundNameKey = (name: string) => name.trim().toLowerCase();
+export const roundNameSchema = z
+  .string()
+  .max(ROUND_NAME_MAX_LENGTH * 2)
+  .transform((name) => name.trim())
+  .pipe(z.string().min(1).max(ROUND_NAME_MAX_LENGTH));
+
+/**
+ * One chapter of a shared version. Its content is a separate part, named by
+ * the SHA-256 of its bytes; position is its place in the whole manuscript,
+ * kept outside the content so inserting a chapter re-uploads nothing.
+ */
+export const manifestChapterSchema = z.strictObject({
+  id: z.string().min(1).max(200),
+  title: z.string().max(10_000),
+  position: count,
+  words: count,
+  sha256: sha256Schema,
+  size: z.number().int().positive().max(MAX_CHAPTER_BYTES),
 });
+export const manifestPictureSchema = z.strictObject({
+  assetId: z.string().regex(ASSET_ID_PATTERN),
+  sha256: sha256Schema,
+  mediaType: z.enum(SHARED_PICTURE_TYPES),
+  size: z.number().int().positive().max(MAX_PICTURE_BYTES),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+/** What every round offers readers for now: private feedback, no PDFs. */
+export const roundSettingsSchema = z.strictObject({
+  feedback: z.literal("private"),
+  pdf: z.literal("disabled"),
+});
+const distinct = <T>(items: readonly T[], key: (item: T) => string) =>
+  new Set(items.map(key)).size === items.length;
+export const versionManifestSchema = z
+  .strictObject({
+    title: z.string().max(10_000),
+    chapters: z.array(manifestChapterSchema).min(1).max(MAX_ROUND_CHAPTERS),
+    pictures: z.array(manifestPictureSchema).max(MAX_ROUND_PICTURES),
+    settings: roundSettingsSchema,
+  })
+  .refine(
+    (manifest) =>
+      distinct(manifest.chapters, (chapter) => chapter.id) &&
+      distinct(manifest.pictures, (picture) => picture.assetId),
+    "A version names each chapter and picture once.",
+  );
+export type VersionManifest = z.infer<typeof versionManifestSchema>;
+export type ManifestChapter = z.infer<typeof manifestChapterSchema>;
+export type ManifestPicture = z.infer<typeof manifestPictureSchema>;
+
+export const createRoundRequestSchema = z.strictObject({
+  name: roundNameSchema,
+  manifest: versionManifestSchema,
+});
+export type CreateRoundRequest = z.input<typeof createRoundRequestSchema>;
+
+/**
+ * `uploading` rounds are invisible to readers until every part has arrived
+ * and the author publishes; `discarding` ones are being removed. Only `open`
+ * rounds may ever be read, and `closed` ones keep the author's record.
+ */
+export const ROUND_STATES = [
+  "uploading",
+  "discarding",
+  "open",
+  "closed",
+] as const;
+export type RoundState = (typeof ROUND_STATES)[number];
+export const sharedRoundSchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string(),
+  state: z.enum(ROUND_STATES),
+  createdAt: timestampSchema,
+  publishedAt: timestampSchema.nullable(),
+  closedAt: timestampSchema.nullable(),
+  chapters: count,
+  words: count,
+  pictures: count,
+});
+export type SharedRound = z.infer<typeof sharedRoundSchema>;
+export const roundUploadSchema = z.strictObject({
+  round: sharedRoundSchema,
+  /** Parts the service still needs before the round can be published. */
+  missing: z.array(sha256Schema),
+});
+export const roundAnswerSchema = z.strictObject({ round: sharedRoundSchema });
+export const partStoredSchema = z.strictObject({ stored: sha256Schema });
+export const roundDiscardedSchema = z.strictObject({ discarded: z.uuid() });
+/** The author's record of a round: its first version, as published. */
+export const roundRecordSchema = z.strictObject({
+  round: sharedRoundSchema,
+  manifest: versionManifestSchema,
+});
+export type RoundUpload = z.infer<typeof roundUploadSchema>;
+export type RoundRecord = z.infer<typeof roundRecordSchema>;
+
 export const sharedBookSchema = z.strictObject({
   bookId: z.uuid(),
   enabledAt: timestampSchema,
-  rounds: z.array(roundSummarySchema),
+  rounds: z.array(sharedRoundSchema),
 });
 export const keyReplacedSchema = z.strictObject({
   replacedAt: timestampSchema,
 });
 export type SharedBook = z.infer<typeof sharedBookSchema>;
-export type RoundSummary = z.infer<typeof roundSummarySchema>;
 
 /** Every refusal the service gives. None of them echoes a credential. */
 export const SERVICE_ERRORS = [
@@ -71,11 +185,18 @@ export const SERVICE_ERRORS = [
   "no-access",
   "key-not-recognized",
   "wrong-book",
+  "no-round",
+  "round-exists",
+  "round-name-taken",
+  "parts-missing",
+  "round-unpublished",
+  "round-published",
+  "round-closed",
   "unavailable",
 ] as const;
 export type ServiceError = (typeof SERVICE_ERRORS)[number];
 export const serviceErrorSchema = z.strictObject({
   error: z.enum(SERVICE_ERRORS),
 });
-/** The largest request body the service reads. */
+/** The largest ordinary request body the service reads. */
 export const MAX_REQUEST_BYTES = 4096;
