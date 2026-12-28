@@ -186,6 +186,8 @@ describe("a book's rounds on the sharing service", () => {
       createdAt: "2026-12-27T10:00:00.000Z",
       publishedAt: "2026-12-27T10:01:00.000Z",
       closedAt: "2026-12-27T12:00:00.000Z",
+      closesAt: null,
+      reopenedAt: null,
       chapters: 1,
       words: 10,
       pictures: 0,

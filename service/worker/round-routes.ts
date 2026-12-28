@@ -4,7 +4,8 @@ import { bookRound, pictureKey, type RoundParams } from "./round-records";
 
 /**
  * Close an open round. Readers lose all access, including withdrawal; the
- * author keeps the record. Closing again is harmless.
+ * author keeps the record. Closing again is harmless. A round already past
+ * its deadline is left as it is, so it keeps closing at its deadline.
  */
 export async function closeRound(context: Context, params: RoundParams) {
   const { db, now } = context;
@@ -12,11 +13,12 @@ export async function closeRound(context: Context, params: RoundParams) {
   await db
     .prepare(
       `UPDATE rounds SET state = 'closed', closed_at = ?3
-       WHERE id = ?1 AND book_id = ?2 AND state = 'open'`,
+       WHERE id = ?1 AND book_id = ?2 AND state = 'open'
+       AND (closes_at IS NULL OR closes_at > ?3)`,
     )
     .bind(params.roundId, params.bookId, now)
     .run();
-  const round = await bookRound(db, params.bookId, params.roundId);
+  const round = await bookRound(db, params.bookId, params.roundId, context.now);
   if (!round) throw new Refusal("no-round");
   if (round.state !== "closed") throw new Refusal("round-unpublished");
   return json(200, { round });
@@ -38,7 +40,7 @@ export async function discardRound(context: Context, params: RoundParams) {
     )
     .bind(roundId, bookId)
     .run();
-  const round = await bookRound(db, bookId, roundId);
+  const round = await bookRound(db, bookId, roundId, context.now);
   if (!round) throw new Refusal("no-round");
   if (round.state !== "discarding") throw new Refusal("round-published");
   const { results } = await db
@@ -64,7 +66,7 @@ export async function discardRound(context: Context, params: RoundParams) {
 export async function roundRecord(context: Context, params: RoundParams) {
   const { db } = context;
   await grantedBook(context, params.bookId);
-  const round = await bookRound(db, params.bookId, params.roundId);
+  const round = await bookRound(db, params.bookId, params.roundId, context.now);
   const version = await db
     .prepare("SELECT manifest FROM versions WHERE round_id = ? AND number = 1")
     .bind(params.roundId)

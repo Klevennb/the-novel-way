@@ -99,6 +99,12 @@ export const roundMarkup = `<header class="round-bar">
           <dd>Disabled: readers scroll through chapters. Fixed pages and PDF downloads are off.</dd>
         </dl>
       </section>
+      <p class="round-field" id="round-closes-field" hidden>
+        <label for="round-closes">Closing date</label>
+        <input id="round-closes" type="datetime-local" aria-describedby="round-closes-help round-closes-error" />
+        <span id="round-closes-help" class="round-help"></span>
+        <span id="round-closes-error" class="round-error" hidden></span>
+      </p>
       <p class="round-local">Sharing is not available in this browser yet. This preview is prepared locally and nothing has been sent.</p>
       <p class="round-actions"><button type="button" id="round-review" hidden>Review and publish…</button> <button type="button" id="round-cancel">Cancel</button></p>
       <p id="round-publish-status" class="sharing-status" role="status" aria-live="polite" tabindex="-1"></p>
@@ -109,6 +115,7 @@ export const roundMarkup = `<header class="round-bar">
           <dt>Round</dt><dd id="round-confirm-name"></dd>
           <dt>Copy</dt><dd id="round-confirm-copy"></dd>
           <dt>Chapters</dt><dd><ol id="round-confirm-chapters"></ol></dd>
+          <dt>Closes</dt><dd id="round-confirm-closes"></dd>
           <dt>Readers</dt><dd>None yet. Nobody can read this round until you invite readers.</dd>
           <dt>Permissions</dt><dd>Readers can only read: they can't change your copy. Feedback is private, so only you and each reader see that reader's responses. PDFs are disabled, so readers scroll through chapters with no fixed pages or downloads.</dd>
         </dl>

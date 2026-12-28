@@ -1,9 +1,11 @@
 import type {
   CreateRoundRequest,
+  DeadlineChange,
   EnableBookRequest,
   Invitation,
   ReaderAccess,
   RecoverBookRequest,
+  ReopenRequest,
   RoundRecord,
   RoundUpload,
   ServiceError,
@@ -113,6 +115,14 @@ export interface RoundService {
   ): Promise<Answer<{ stored: string }>>;
   publish(at: RoundAddress): Promise<Answer<{ round: SharedRound }>>;
   close(at: RoundAddress): Promise<Answer<{ round: SharedRound }>>;
+  changeDeadline(
+    at: RoundAddress,
+    request: DeadlineChange,
+  ): Promise<Answer<{ round: SharedRound }>>;
+  reopen(
+    at: RoundAddress,
+    request: ReopenRequest,
+  ): Promise<Answer<{ round: SharedRound }>>;
   discard(at: RoundAddress): Promise<Answer<{ discarded: string }>>;
   record(at: RoundAddress): Promise<Answer<RoundRecord>>;
   part(at: RoundAddress, sha256: string): Promise<Answer<Uint8Array>>;

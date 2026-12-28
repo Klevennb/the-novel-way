@@ -83,7 +83,7 @@ export default defineConfig({
       ? []
       : [
           {
-            command: `node service/dev.mjs --port ${SHARING_SERVICE_PORT} --persist-to .wrangler/sharing-e2e --origins ${SHARING_APP}`,
+            command: `node service/dev.mjs --port ${SHARING_SERVICE_PORT} --persist-to .wrangler/sharing-e2e --origins ${SHARING_APP} --test-clock`,
             url: `http://127.0.0.1:${SHARING_SERVICE_PORT}/v1/installation`,
             reuseExistingServer: !process.env.CI,
             timeout: 120_000,

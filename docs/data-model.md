@@ -681,6 +681,23 @@ blocks. The app validates it strictly on reading. The author page keeps
 an unfinished plan only in memory.
 See [ADR 0046](adr/0046-publish-and-close-rounds.md).
 
+### Round deadlines (beta reading ticket 06)
+
+`service/migrations/0004_round_deadlines.sql` adds two nullable columns to
+`rounds`: `closes_at`, the optional deadline, and `reopened_at`, when the
+round was last reopened. Both are UTC timestamps in the `toISOString`
+form, so they compare as text. Reaching a deadline changes no row: a round
+whose state is `open` and whose `closes_at` is at or before the service
+clock is reported as `closed`, with `closedAt` equal to its deadline.
+Reopening sets `state` to `open`, clears `closed_at` and sets a new
+`closes_at`, which may be null. No row of `versions`, `readers` or their
+parts is touched by closing, extending or reopening.
+
+The round summary (`sharedRoundSchema`) gains `closesAt` and `reopenedAt`.
+The create request gains a required, nullable `closesAt`. Nothing changes
+in the browser's storage.
+See [ADR 0048](adr/0048-round-deadlines.md).
+
 ### Personal links (beta reading ticket 05)
 
 `service/migrations/0003_readers.sql` adds `readers`. Each row holds a

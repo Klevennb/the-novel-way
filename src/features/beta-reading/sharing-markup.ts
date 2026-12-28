@@ -33,7 +33,12 @@ export const problemMessages: Record<AccessProblem, string> = {
     "This round was never published, so there's nothing to close. Discard its unfinished upload instead.",
   "round-published":
     "This round has been published, so it can't be discarded. Close it instead.",
-  "round-closed": "This round is closed, so its copy can't change.",
+  "round-closed":
+    "This round has closed, so nothing was changed. Reopen it to give readers access again.",
+  "round-changed":
+    "This round was changed in another window or browser, so nothing was changed here. Its current state is shown under Your rounds. Check it, then try again.",
+  "deadline-passed":
+    "That closing date has already passed by the sharing service's clock. Choose a later date and time.",
   "other-service":
     "This recovery key belongs to a different sharing service, so it can't be used here.",
   "not-a-key":

@@ -32,6 +32,8 @@ export const STATUS: Record<ServiceError, number> = {
   "round-unpublished": 409,
   "round-published": 409,
   "round-closed": 409,
+  "round-changed": 409,
+  "deadline-passed": 422,
   unavailable: 503,
 };
 

@@ -7,6 +7,8 @@ import { unstable_startWorker } from "wrangler";
 
 const SERVICE = fileURLToPath(new URL("..", import.meta.url));
 const CONFIG = path.join(SERVICE, "wrangler.jsonc");
+/** The real service on a clock the tests can move. */
+const CLOCK_WORKER = path.join(SERVICE, "tests", "clock-worker.ts");
 const WRANGLER = fileURLToPath(
   new URL("../../node_modules/wrangler/bin/wrangler.js", import.meta.url),
 );
@@ -20,6 +22,8 @@ export interface ServiceUnderTest {
   issueCodes(count: number): string[];
   /** Run SQL directly, as an operator might, to seed or inspect state. */
   sql(command: string): unknown[];
+  /** Stop the service's clock at `now`; null lets it run on real time. */
+  setClock(now: string | null): Promise<void>;
   dispose(): Promise<void>;
 }
 
@@ -46,6 +50,7 @@ export async function startService(): Promise<ServiceUnderTest> {
   ]);
   const worker = await unstable_startWorker({
     config: CONFIG,
+    entrypoint: CLOCK_WORKER,
     dev: {
       server: { port: 0 },
       inspector: false,
@@ -85,6 +90,14 @@ export async function startService(): Promise<ServiceUnderTest> {
       ]);
       const [first] = JSON.parse(output) as { results: unknown[] }[];
       return first?.results ?? [];
+    },
+    async setClock(now) {
+      const response = await fetch(new URL("__test/clock", url), {
+        method: "PUT",
+        body: JSON.stringify({ now }),
+      });
+      if (response.status !== 204)
+        throw new Error(`The service clock was not set: ${response.status}`);
     },
     async dispose() {
       await worker.dispose();

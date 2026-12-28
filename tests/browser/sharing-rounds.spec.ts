@@ -219,7 +219,7 @@ test("an author confirms, publishes and closes rounds that later writing never c
   );
   await expect(spring.locator(".round-item-state")).toHaveText("Closed");
   await expect(spring).toContainText(
-    "Readers have no access; you keep this record.",
+    "Readers have no access; you keep this record and can reopen it.",
   );
   await expect(
     spring.getByRole("button", { name: "Close round…" }),

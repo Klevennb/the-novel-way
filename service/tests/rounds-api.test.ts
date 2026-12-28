@@ -59,6 +59,8 @@ describe("publishing a round", () => {
         chapters: 3,
         pictures: 2,
         closedAt: null,
+        closesAt: null,
+        reopenedAt: null,
       },
     });
     // 3 chapters and 2 pictures, each sent once.

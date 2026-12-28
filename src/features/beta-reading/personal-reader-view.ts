@@ -10,6 +10,11 @@ import { servicePictures } from "./service-pictures";
 import type { ReaderAccess, ServiceError } from "./sharing-contract";
 import type { PersonalReadingService } from "./sharing-ports";
 
+/** setTimeout's longest delay; a later deadline is rechecked on the way. */
+const MAX_TIMER_MS = 2_147_483_647;
+/** If this device's clock runs ahead of the service's, ask again after this. */
+const DEADLINE_RECHECK_MS = 60_000;
+
 export const readingKey = ({
   readerId,
   roundId,
@@ -40,6 +45,18 @@ export function mountPersonalReader(
   let connection = 0;
   let ready = false;
   let incompletePictures = false;
+  let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** At the deadline, ask the service, whose clock decides, again. */
+  function watchDeadline(closesAt: string | null) {
+    clearTimeout(deadlineTimer);
+    if (!closesAt) return;
+    const wait = Date.parse(closesAt) - Date.now();
+    deadlineTimer = setTimeout(
+      () => void check(),
+      wait > 0 ? Math.min(wait, MAX_TIMER_MS) : DEADLINE_RECHECK_MS,
+    );
+  }
 
   function lock(message: string, offerRetry = false) {
     ready = false;
@@ -67,6 +84,7 @@ export function mountPersonalReader(
   function refused(error: ServiceError) {
     if (error === "unavailable") return interrupted();
     connection++;
+    clearTimeout(deadlineTimer);
     lifetime.abort();
     pictures?.dispose();
     session?.dispose();
@@ -152,6 +170,7 @@ export function mountPersonalReader(
       if (session.position) start.textContent = "Continue reading";
     }
     showPrivacy(root, answer.value);
+    watchDeadline(answer.value.closesAt);
     unlock();
     if (incompletePictures && chapter?.currentIndex !== undefined)
       await open(chapter.currentIndex);

@@ -14,7 +14,7 @@ import {
   status,
   watchService,
 } from "./sharing-helpers";
-import { replacement, transfer } from "./transfer-helpers";
+import { activate } from "./transfer-helpers";
 
 test.use({ baseURL: APP });
 
@@ -185,15 +185,13 @@ test("credentials stay out of backups, transfers and the writing database", asyn
   });
   const href = new URL(page.url()).search;
   await page.goto(`/writing.html${href}`);
+  // The panels above these buttons fill in as the page opens, moving them; a
+  // pointer click can then press one spot and release another, so use keys.
   const backup = page.waitForEvent("download");
-  await replacement(page)
-    .getByRole("button", { name: "Download backup of current book" })
-    .click();
+  await activate(page, "Download backup of current book");
   const backupPath = await (await backup).path();
   const exported = page.waitForEvent("download");
-  await transfer(page)
-    .getByRole("button", { name: "Export JSON (pictures not included)" })
-    .click();
+  await activate(page, "Export JSON (pictures not included)");
   const transferPath = await (await exported).path();
   if (!backupPath || !transferPath) throw new Error("A download is missing.");
   const entries = unzipSync(new Uint8Array(await readFile(backupPath)));

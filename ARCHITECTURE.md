@@ -20,6 +20,16 @@ See [release verification](docs/reviews/bookshelf-release.md).
 Version numbers below describe the changes at each step. The
 [data model](docs/data-model.md) lists the current contracts.
 
+Beta reading ticket 06 adds closing dates and reopening. The feature's
+pure `roundAt` decides, for the service and the app alike, whether a round
+is open at a moment. The service applies it on every read, on its own
+clock, so a deadline needs no scheduled job. `service/worker/service.ts`
+builds the worker from a clock. The deployed entry, `worker/index.ts`,
+passes the real one, and tests run `service/tests/clock-worker.ts`, whose
+clock they can stop. Deadline changes and reopening are conditional
+updates against what the author saw. See
+[ADR 0048](docs/adr/0048-round-deadlines.md).
+
 Beta reading ticket 05 adds personal links. The dashboard creates an
 invitation through `SharingRounds`. The dedicated `/beta-reader.html`
 entry point mounts `mountPersonalReader` with a link-bound service and a

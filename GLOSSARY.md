@@ -161,6 +161,13 @@ _Avoid_: Snapshot (which is a restore point of the whole book)
 A beta reading round whose readers have lost all access, including withdrawing their feedback. The author keeps its online record.
 _Avoid_: Archived round (whose online copy has been removed)
 
+**Closing date**:
+The optional deadline at which a beta reading round closes by itself, by the sharing service's clock. The author can change it while the round is open and set a new one when reopening.
+_Avoid_: Expiry (which suggests the invitations themselves lapse)
+
+**Reopened round**:
+A closed beta reading round, including one closed by its closing date, whose readers have their access back with the same invitations. Its copy and records are unchanged.
+
 **Personal link**:
 A private invitation that identifies one named reader in one beta reading round. Anyone with the link can act as that reader, even on a different device.
 _Avoid_: Activation code (which enables an author's browser), book recovery key (which restores control of the shared book)

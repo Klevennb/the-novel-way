@@ -396,6 +396,23 @@ upload**.
 all access, including withdrawing feedback they sent. You keep the round's
 record and can still view its copy. Your book and other rounds don't change.
 
+### Set a closing date or reopen a round
+
+When you prepare a round, you can give it a **Closing date**. Leave it empty
+to keep the round open until you close it. The date and time are in your
+time zone, which the page names. Readers see the deadline in their own time
+zone. At that moment the round closes by itself, whether or not you are
+online, and readers lose all access, including withdrawing feedback.
+Closing the round yourself ends access at any time, with or without a date.
+
+On an open round, **Change closing date…** moves the deadline or, with the
+field cleared, removes it. On a closed round, including one closed by its
+date, **Reopen round…** gives your invited readers access again with the
+same links, with an optional new closing date. The copy and invitations are
+kept. If you changed the round in another window meanwhile, nothing changes
+and the dashboard shows its current state, so you can check it and try
+again.
+
 ### Invite a reader
 
 Under **Your rounds**, choose **Invite reader…** on an open round. Enter
@@ -415,7 +432,8 @@ then choose **Start reading** or **Continue reading**. No sign-in is needed.
 Use **Contents**, the chapter buttons or the left and right arrow keys to
 change chapters. Select a footnote or citation to read it and press Escape
 to return. **Reading settings** and your place stay in this browser.
-**Privacy & sharing** explains what the author can see.
+**Privacy & sharing** explains what the author can see and when the round
+closes, in your time zone. When it closes, the page stops showing the book.
 
 The page removes the secret from the address bar. Keep the original link
 to come back, including after a reload. If you lose your connection, keep

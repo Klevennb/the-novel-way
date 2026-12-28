@@ -1,9 +1,11 @@
 import { showInvitation, type InvitationPorts } from "./invitation-view";
+import { closingDescription } from "./round-deadline-field";
+import { showSchedule, type SchedulePorts } from "./round-schedule-view";
 import type { SharedRound } from "./sharing-contract";
 import type { Answer } from "./sharing-ports";
 import { problemMessages } from "./sharing-markup";
 
-export interface DashboardPorts extends InvitationPorts {
+export interface DashboardPorts extends InvitationPorts, SchedulePorts {
   close(roundId: string): Promise<Answer<SharedRound>>;
   discard(roundId: string): Promise<Answer<void>>;
   /** Show the round's copy as the service holds it. */
@@ -65,16 +67,22 @@ function details(round: SharedRound): string[] {
       "This upload didn't finish, so readers can't see any of it. Discard it, then publish the round again.",
     ];
   const published = `Version 1, published ${day(round.publishedAt)}: ${copy.join(", ")}.`;
+  const reopened = round.reopenedAt
+    ? [`Reopened ${day(round.reopenedAt)}.`]
+    : [];
   if (round.state === "closed")
     return [
       published,
-      `Closed ${day(round.closedAt)}. Readers have no access; you keep this record.`,
+      ...reopened,
+      `Closed ${round.closedAt === round.closesAt ? "at its closing date, " : ""}${day(round.closedAt)}. Readers have no access; you keep this record and can reopen it.`,
     ];
   const audience = round.readers
     ? `${plural(round.readers, "reader")} invited`
     : "none invited yet";
   return [
     published,
+    ...reopened,
+    `Closes: ${closingDescription(round.closesAt)}`,
     `Readers: ${audience}. Feedback is private, and PDFs are disabled.`,
   ];
 }
@@ -98,8 +106,11 @@ function roundItem(round: SharedRound): HTMLLIElement {
   if (round.state === "open")
     actions.append(
       button("Invite reader…", "invite"),
+      button("Change closing date…", "schedule"),
       button("Close round…", "ask-close"),
     );
+  if (round.state === "closed")
+    actions.append(button("Reopen round…", "schedule"));
   if (round.state === "uploading" || round.state === "discarding")
     actions.append(button("Discard unfinished upload", "discard"));
   for (const control of actions.querySelectorAll("button"))
@@ -180,6 +191,11 @@ export function mountRoundDashboard(
     switch (target.dataset.action) {
       case "invite":
         return showInvitation(section, round, ports);
+      case "schedule":
+        return showSchedule(section, round, ports, (text, problem) => {
+          say(text, problem);
+          status.focus();
+        });
       case "view":
         return ports.view(round);
       case "ask-close":

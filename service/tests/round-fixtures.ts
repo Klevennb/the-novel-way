@@ -101,8 +101,9 @@ export async function publishRequest(
   name: string,
   round: PreparedRound = preparedRound(),
   files: PictureFiles = pictureFiles(),
+  closesAt: string | null = null,
 ): Promise<PublishRequest> {
   const planned = await planUpload(round, files);
   if (planned.kind !== "ready") throw new Error(`Not ready: ${planned.kind}`);
-  return { roundId: crypto.randomUUID(), name, plan: planned.plan };
+  return { roundId: crypto.randomUUID(), name, plan: planned.plan, closesAt };
 }

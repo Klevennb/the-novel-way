@@ -1,4 +1,5 @@
 import { LINK_WARNING } from "./invitation-view";
+import { deadlineInZone } from "./round-deadline-field";
 import type { ReaderAccess } from "./sharing-contract";
 
 export const personalReaderMarkup = `<header class="reader-bar">
@@ -47,13 +48,13 @@ export function readerControls(root: HTMLElement) {
 /** The same disclosure before reading and throughout the round. */
 export function showPrivacy(root: HTMLElement, access: ReaderAccess) {
   const closing = access.closesAt
-    ? `Scheduled to close ${new Date(access.closesAt).toLocaleString()}.`
+    ? `<b>Closes ${deadlineInZone(access.closesAt)}</b>, shown in your time zone.`
     : "No closing date is set.";
   for (const panel of root.querySelectorAll(".disclosure")) {
     panel.innerHTML = `<p><strong></strong></p>
       <p>${LINK_WARNING} Use your original link to return on any device.</p>
       <p><b>Progress private.</b> Your place and settings stay in this browser. Your reading progress is not reported to the author.</p>
-      <p>${closing} The author can close the round at any time. Once it closes, you can no longer read or withdraw feedback.</p>
+      <p>${closing} The author can also close the round at any time, extend it or reopen it. Once it closes, you can no longer read or withdraw feedback.</p>
       <p>Withdrawal cannot take back screenshots, saved copies, notes or downloaded backups. Service administrators could technically read shared material.</p>`;
     const name = panel.querySelector("strong");
     if (name) name.textContent = `Reading as ${access.name}`;

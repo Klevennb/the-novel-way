@@ -6,7 +6,13 @@ import {
   verifiedPart,
 } from "./published-copy";
 import type { UploadPlan } from "./round-upload";
-import type { Invitation, RoundRecord, SharedRound } from "./sharing-contract";
+import type {
+  DeadlineChange,
+  Invitation,
+  ReopenRequest,
+  RoundRecord,
+  SharedRound,
+} from "./sharing-contract";
 import type { SharingBook } from "./sharing-access";
 import type {
   Answer,
@@ -20,6 +26,8 @@ export interface PublishRequest {
   roundId: string;
   name: string;
   plan: UploadPlan;
+  /** The confirmed deadline, or null for a round that stays open until closed. */
+  closesAt: string | null;
 }
 /** How much of the copy has reached the service. */
 export type PublishProgress = (sent: number, total: number) => void;
@@ -72,6 +80,7 @@ export class SharingRounds {
       const created = await this.service.rounds.create(at, {
         name: request.name,
         manifest: request.plan.manifest,
+        closesAt: request.closesAt,
       });
       if (!created.ok) return created;
       const { round, missing } = created.value;
@@ -129,6 +138,30 @@ export class SharingRounds {
     if (!at) return noAccess;
     const closed = await this.service.rounds.close(at);
     return closed.ok ? ok(closed.value.round) : closed;
+  }
+
+  /** Set, move or remove an open round's deadline, from the one the author saw. */
+  async changeDeadline(
+    book: SharingBook,
+    roundId: string,
+    change: DeadlineChange,
+  ): Promise<Answer<SharedRound>> {
+    const at = await this.#address(book, roundId);
+    if (!at) return noAccess;
+    const changed = await this.service.rounds.changeDeadline(at, change);
+    return changed.ok ? ok(changed.value.round) : changed;
+  }
+
+  /** Reopen the closure the author saw, keeping invitations and the copy. */
+  async reopen(
+    book: SharingBook,
+    roundId: string,
+    request: ReopenRequest,
+  ): Promise<Answer<SharedRound>> {
+    const at = await this.#address(book, roundId);
+    if (!at) return noAccess;
+    const reopened = await this.service.rounds.reopen(at, request);
+    return reopened.ok ? ok(reopened.value.round) : reopened;
   }
 
   /** Remove a round that was never published. A round already gone counts as done. */

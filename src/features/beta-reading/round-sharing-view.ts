@@ -52,6 +52,10 @@ export function mountRoundSharing(
     invite: (id, invitation) =>
       withBook((current) => ports.rounds.invite(current, id, invitation)),
     close: (id) => withBook((current) => ports.rounds.close(current, id)),
+    changeDeadline: (id, change) =>
+      withBook((current) => ports.rounds.changeDeadline(current, id, change)),
+    reopen: (id, request) =>
+      withBook((current) => ports.rounds.reopen(current, id, request)),
     discard: (id) => withBook((current) => ports.rounds.discard(current, id)),
     view: (round) => void viewer.show(round),
     changed: ports.refreshAccess,

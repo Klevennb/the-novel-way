@@ -66,6 +66,25 @@ export class HttpRoundService implements RoundService {
       { credential: at.grant },
     );
   }
+  changeDeadline(
+    at: RoundAddress,
+    request: Parameters<RoundService["changeDeadline"]>[1],
+  ) {
+    return this.transport.call(
+      "PUT",
+      `${roundPath(at)}/deadline`,
+      roundAnswerSchema,
+      { credential: at.grant, body: request },
+    );
+  }
+  reopen(at: RoundAddress, request: Parameters<RoundService["reopen"]>[1]) {
+    return this.transport.call(
+      "POST",
+      `${roundPath(at)}/reopening`,
+      roundAnswerSchema,
+      { credential: at.grant, body: request },
+    );
+  }
   discard(at: RoundAddress) {
     return this.transport.call("DELETE", roundPath(at), roundDiscardedSchema, {
       credential: at.grant,
