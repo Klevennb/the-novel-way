@@ -5,7 +5,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "the-novel-way",
   "main": "hosting/worker.ts",
-  "compatibility_date": "2026-07-01",
+  "compatibility_date": "2026-12-07",
   // The app is static and private to each browser; nothing to log.
   "observability": { "enabled": false, "logs": { "enabled": false } },
   "assets": {

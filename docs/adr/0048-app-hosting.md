@@ -56,9 +56,6 @@ Rejected alternatives:
   repository root. `v0.1.1` is `v0.1.0` with this config and no change to
   the built app. Tags before it have no `wrangler.jsonc` and must not be
   deployed to Cloudflare as they are.
-- The compatibility date stays at or before 2026-07-15, the newest that
-  `v0.1.1`'s pinned Wrangler 4.110 can run locally. Static files do not
-  depend on it.
 - Requests to `/` run the Worker, which counts toward the Workers Free plan's
   daily request allowance. Static files do not.
 - Deploying to Cloudflare moves the app to a new origin. Books stay in the
