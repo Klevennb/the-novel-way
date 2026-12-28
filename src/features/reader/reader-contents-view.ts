@@ -1,4 +1,4 @@
-import { isTitleOnly, type ReaderBook } from "./reader-content";
+import { isTitleOnly, type ReaderChapter } from "./reader-content";
 
 export interface ContentsPorts {
   open(chapterId: string): void;
@@ -11,7 +11,9 @@ export const chapterLabel = (title: string, index: number) =>
 /** Fill a contents list in manuscript order, marking the current chapter. */
 export function renderContents(
   list: HTMLOListElement,
-  book: ReaderBook,
+  book: {
+    chapters: readonly (ReaderChapter | Pick<ReaderChapter, "id" | "title">)[];
+  },
   current: string | undefined,
   ports: ContentsPorts,
 ): void {
@@ -22,7 +24,7 @@ export function renderContents(
       button.type = "button";
       button.className = "reader-contents-entry";
       button.textContent = chapterLabel(chapter.title, index);
-      if (isTitleOnly(chapter)) {
+      if ("blocks" in chapter && isTitleOnly(chapter)) {
         const note = document.createElement("span");
         note.className = "reader-contents-note";
         note.textContent = " (no text yet)";

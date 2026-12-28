@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { citationSchema } from "../citations/content";
+import { sha256Hex } from "../media";
 import type { ReaderBlock, ReaderChapter } from "../reader";
 import { ROUND_DEFAULTS, type PreparedRound } from "./prepared-round";
-import type { RoundRecord } from "./sharing-contract";
+import type { ManifestChapter, RoundRecord } from "./sharing-contract";
+import type { Answer } from "./sharing-ports";
 
 const id = z.string().min(1).max(200);
 const textRun = z.strictObject({
@@ -77,6 +79,34 @@ export function readSharedChapter(
     (item) => item.kind === "picture" && !pictures.has(item.assetId),
   );
   return unlisted ? undefined : result.data;
+}
+
+/** Both authors and invited readers verify every downloaded part. */
+export async function verifiedPart(
+  part: Answer<Uint8Array>,
+  sha256: string,
+): Promise<Answer<Uint8Array>> {
+  if (!part.ok) return part;
+  return (await sha256Hex(part.value)) === sha256
+    ? part
+    : { ok: false, error: "unavailable" };
+}
+
+export async function verifiedChapter(
+  part: Answer<Uint8Array>,
+  entry: ManifestChapter,
+  pictures: ReadonlySet<string>,
+): Promise<Answer<ReaderChapter>> {
+  const checked = await verifiedPart(part, entry.sha256);
+  if (!checked.ok) return checked;
+  const chapter = readSharedChapter(
+    new TextDecoder().decode(checked.value),
+    entry,
+    pictures,
+  );
+  return chapter
+    ? { ok: true, value: chapter }
+    : { ok: false, error: "unavailable" };
 }
 
 /** The published copy in the preview's shape, so it renders as reviewed. */

@@ -206,6 +206,7 @@ describe("reading the published copy back", () => {
         createdAt: NOW,
         publishedAt: NOW,
         closedAt: null,
+        readers: 0,
         chapters: 2,
         words: 0,
         pictures: 2,

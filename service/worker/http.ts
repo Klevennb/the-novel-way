@@ -52,7 +52,7 @@ export const refusal = (code: ServiceError) =>
   json(STATUS[code], { error: code });
 
 /**
- * A stored part for its author. It is served as an inert download that no
+ * An authorized part. It is served as an inert download that no
  * page can run or embed, and, like everything else, is never cached.
  */
 export function partResponse(bytes: BodyInit, mediaType: string): Response {

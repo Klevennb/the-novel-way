@@ -30,10 +30,13 @@ export type {
   RoundSummary,
 } from "./prepared-round";
 export { mountBetaReadingView } from "./beta-reading-view";
+export { mountPersonalReader, readingKey } from "./personal-reader-view";
 export type { BetaReadingPorts, BetaReadingView } from "./beta-reading-view";
 export {
   activationSchema,
   keyReplacedSchema,
+  namedReaderSchema,
+  readerAccessSchema,
   partStoredSchema,
   roundAnswerSchema,
   roundDiscardedSchema,
@@ -44,6 +47,7 @@ export {
   sharedBookSchema,
 } from "./sharing-contract";
 export type {
+  ReaderAccess,
   RoundRecord,
   ServiceError,
   SharedBook,
@@ -52,6 +56,7 @@ export type {
 } from "./sharing-contract";
 export type {
   Answer,
+  PersonalReadingService,
   BookBinding,
   RoundAddress,
   RoundService,

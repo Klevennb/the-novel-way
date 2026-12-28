@@ -7,7 +7,7 @@ import { z } from "zod";
  * can import it directly.
  */
 
-/** 32 random bytes, base64url: an installation credential, grant or recovery key. */
+/** 32 random bytes, base64url, for author credentials and personal links. */
 export const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export const secretSchema = z.string().regex(SECRET_PATTERN);
 /** Crockford base32 without separators: 20 characters, 100 bits. */
@@ -144,6 +144,7 @@ export const sharedRoundSchema = z.strictObject({
   chapters: count,
   words: count,
   pictures: count,
+  readers: count,
 });
 export type SharedRound = z.infer<typeof sharedRoundSchema>;
 export const roundUploadSchema = z.strictObject({
@@ -161,6 +162,24 @@ export const roundRecordSchema = z.strictObject({
 });
 export type RoundUpload = z.infer<typeof roundUploadSchema>;
 export type RoundRecord = z.infer<typeof roundRecordSchema>;
+
+export const READER_NAME_MAX_LENGTH = 120;
+export const namedReaderSchema = z.strictObject({
+  readerId: z.uuid(),
+  name: z.string().trim().min(1).max(READER_NAME_MAX_LENGTH),
+});
+export const invitationSchema = namedReaderSchema.extend({
+  credential: secretSchema,
+});
+export const readerAccessSchema = namedReaderSchema.extend({
+  roundId: z.uuid(),
+  roundName: roundNameSchema,
+  version: z.number().int().positive(),
+  closesAt: timestampSchema.nullable(),
+  manifest: versionManifestSchema,
+});
+export type Invitation = z.infer<typeof invitationSchema>;
+export type ReaderAccess = z.infer<typeof readerAccessSchema>;
 
 export const sharedBookSchema = z.strictObject({
   bookId: z.uuid(),

@@ -229,6 +229,7 @@ describe("books and recovery keys", () => {
         chapters: 0,
         words: 0,
         pictures: 0,
+        readers: 0,
       },
     ]);
     const repeat = await restore({

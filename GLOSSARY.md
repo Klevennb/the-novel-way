@@ -161,6 +161,10 @@ _Avoid_: Snapshot (which is a restore point of the whole book)
 A beta reading round whose readers have lost all access, including withdrawing their feedback. The author keeps its online record.
 _Avoid_: Archived round (whose online copy has been removed)
 
+**Personal link**:
+A private invitation that identifies one named reader in one beta reading round. Anyone with the link can act as that reader, even on a different device.
+_Avoid_: Activation code (which enables an author's browser), book recovery key (which restores control of the shared book)
+
 **Picture**:
 A reader-facing image placed between manuscript paragraphs, with an optional caption and an accessibility description.
 _Avoid_: Plate (which implies a specific publishing treatment)

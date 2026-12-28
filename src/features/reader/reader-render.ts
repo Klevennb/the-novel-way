@@ -7,7 +7,9 @@ import {
   type ReaderRun,
 } from "./reader-content";
 
-export type PictureDisplay = Pick<PictureLibrary, "display">;
+export type PictureDisplay = Pick<PictureLibrary, "display"> & {
+  unavailableMessage?: string;
+};
 /** A picture the reader could not show, for an explicit summary. */
 export type PictureProblem = "missing" | "damaged";
 
@@ -98,7 +100,9 @@ function picture(
   const fail = (kind: PictureProblem) => {
     image.hidden = true;
     image.removeAttribute("src");
-    error.textContent = kind === "missing" ? MISSING_PICTURE : DAMAGED_PICTURE;
+    error.textContent =
+      pictures.unavailableMessage ??
+      (kind === "missing" ? MISSING_PICTURE : DAMAGED_PICTURE);
     error.hidden = false;
     figure.classList.add("reader-picture--unavailable");
     problem(kind);

@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { HttpSharingService } from "../../src/platform/browser/sharing-client";
+import {
+  HttpSharingService,
+  personalReadingService,
+} from "../../src/platform/browser/sharing-client";
+import { readingKey } from "../../src/features/beta-reading";
 
 const BOOK = "0b6c6a9e-4f8f-4f4c-9b7e-5f2c1d3a4b5c";
 const SECRET = "A".repeat(43);
@@ -20,6 +24,50 @@ const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status });
 
 describe("talking to the sharing service", () => {
+  test("a reader's place belongs to that reader, round and version", () => {
+    const at = {
+      readerId: BOOK,
+      roundId: "5a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      version: 1,
+    };
+    const key = readingKey(at);
+    expect(readingKey({ ...at })).toBe(key);
+    for (const changed of [
+      { readerId: at.roundId },
+      { roundId: BOOK },
+      { version: 2 },
+    ])
+      expect(readingKey({ ...at, ...changed })).not.toBe(key);
+  });
+
+  test("reader requests disclose no credential to URLs, redirects, cookies or caches", async () => {
+    const sent: Request[] = [];
+    const reading = personalReadingService(
+      "https://sharing.example/",
+      SECRET,
+      async (input, init) => {
+        sent.push(new Request(input, init));
+        return reply(401, { error: "no-access" });
+      },
+    );
+    expect(await reading.open()).toEqual({ ok: false, error: "no-access" });
+    expect(await reading.part("ab".repeat(32))).toEqual({
+      ok: false,
+      error: "no-access",
+    });
+    expect(sent).toHaveLength(2);
+    for (const request of sent) {
+      expect(request.url).not.toContain(SECRET);
+      expect(request.headers.get("authorization")).toBe(`Bearer ${SECRET}`);
+      expect(request).toMatchObject({
+        method: "GET",
+        redirect: "error",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+      });
+    }
+  });
   test("credentials travel only in the authorization header, without cookies or caching", async () => {
     const { sent, service } = answering(() =>
       reply(200, {
@@ -141,6 +189,7 @@ describe("a book's rounds on the sharing service", () => {
       chapters: 1,
       words: 10,
       pictures: 0,
+      readers: 0,
     };
     const { sent, service } = answering(() => reply(200, { round }));
     expect(await service.rounds.close(at)).toEqual({
