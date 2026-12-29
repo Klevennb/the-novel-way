@@ -19,6 +19,13 @@ export interface GeneralLinkPorts {
 /** Default group size from the pilot. The author chooses the actual limit. */
 const DEFAULT_LIMIT = 20;
 
+export function generalAvailability(link: GeneralSummary) {
+  if (link.paused) return "New invitations paused.";
+  if (link.admitted >= link.limit)
+    return "Full. Raise the limit to admit more readers.";
+  return "Open to new readers.";
+}
+
 export function showGeneralLink(
   section: HTMLElement,
   round: SharedRound,
@@ -100,11 +107,7 @@ export function showGeneralLink(
         `/beta-reader.html#join=${change.credential}`,
         location.origin,
       ).href;
-      status.textContent = answer.value.paused
-        ? "New invitations are still paused."
-        : answer.value.admitted >= answer.value.limit
-          ? "All places are taken. Raise the limit to admit more readers."
-          : "Ready to share.";
+      status.textContent = generalAvailability(answer.value);
       close.textContent = "Done";
     } catch {
       error.textContent =

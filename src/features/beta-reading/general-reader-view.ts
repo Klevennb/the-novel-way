@@ -1,12 +1,8 @@
 import type { ReadingStore } from "../reader";
+import { GeneralAdmission, type Admission } from "./general-admission";
 import { GENERAL_PRIVACY } from "./personal-reader-markup";
 import { mountPersonalReader } from "./personal-reader-view";
-import { newSecret } from "./sharing-access";
-import {
-  READER_NAME_MAX_LENGTH,
-  type GeneralOffer,
-  type ServiceError,
-} from "./sharing-contract";
+import { READER_NAME_MAX_LENGTH, type ServiceError } from "./sharing-contract";
 import { problemMessages } from "./sharing-markup";
 import type {
   GeneralInvitationService,
@@ -57,56 +53,40 @@ export function mountGeneralReader(
         "This general link is invalid. Ask the author for a new link.";
     else if (code === "unavailable")
       error.textContent =
-        "Couldn't reach the sharing service. Check your connection and try again.";
+        "Couldn't confirm your access. Check your connection and try again in this browser.";
     else error.textContent = problemMessages[code];
   };
 
-  const show = async (offer: GeneralOffer) => {
-    const { roundId, state } = offer;
-    const saved = await identities.find(roundId);
-    if (saved) {
-      // The credential may have been saved just before a lost response.
-      const reading = service.reading(saved);
-      const opened = await reading.open();
-      if (opened.ok) {
-        if (opened.value.roundId !== roundId || !opened.value.pseudonym)
-          return problem("storage");
-        return mountPersonalReader(root, reading, store, opened.value);
-      }
-      if (opened.error !== "no-access") return problem(opened.error);
-    }
-    if (state !== "open") return problem(`link-${state}`);
-    status.textContent = "";
-    form.hidden = false;
-    form.onsubmit = async (event) => {
-      event.preventDefault();
-      if (form.hidden) return;
-      form.hidden = true;
-      status.textContent = "Joining the round…";
-      try {
-        const credential = await identities.claim(roundId, newSecret());
-        const joined = await service.join(credential, name.value.trim());
-        if (!joined.ok) return problem(joined.error);
-        if (joined.value.roundId !== roundId) return problem("no-access");
-        mountPersonalReader(root, service.reading(credential), store);
-      } catch {
-        problem("storage");
-      }
-    };
-  };
-
-  const check = async () => {
+  const admission = new GeneralAdmission(service, identities);
+  const run = async (operation: Promise<Admission>, message: string) => {
+    form.hidden = true;
     retry.hidden = true;
     error.textContent = "";
-    status.textContent = "Checking the invitation…";
-    const offer = await service.inspect();
-    if (!offer.ok) return problem(offer.error);
+    status.textContent = message;
     try {
-      await show(offer.value);
-    } catch {
-      problem("storage");
+      const result = await operation;
+      if (result.kind === "failed") return problem(result.error);
+      if (result.kind === "reader")
+        return mountPersonalReader(root, result.reading, store, result.access);
+      status.textContent = "";
+      form.hidden = false;
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        if (!form.hidden)
+          void run(
+            admission.join(result.roundId, name.value),
+            "Joining the round…",
+          );
+      };
+    } catch (cause) {
+      console.error(
+        "Opening a general invitation failed",
+        cause instanceof Error ? cause.name : "Unknown error",
+      );
+      problem("unavailable");
     }
   };
-  retry.onclick = () => void check();
-  void check();
+  const check = () => void run(admission.inspect(), "Checking the invitation…");
+  retry.onclick = check;
+  check();
 }

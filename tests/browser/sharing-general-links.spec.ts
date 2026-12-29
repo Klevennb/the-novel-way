@@ -22,16 +22,26 @@ async function prepare(page: Page) {
   );
   await activateAndEnable(panel);
   await downloadKey(page, panel);
-  await page.getByLabel("Round name").fill("Spring readers");
+  await publish(page, "Spring readers");
+}
+
+async function publish(page: Page, name: string) {
+  await page.getByLabel("Round name").fill(name);
   await page.getByRole("button", { name: "Review and publish…" }).click();
   await page
     .getByRole("button", { name: "Publish round", exact: true })
     .click();
-  await expect(page.locator(".round-item-state")).toHaveText("Open");
+  await expect(
+    page.locator(".round-item").last().getByRole("heading"),
+  ).toHaveText(name);
 }
 
 async function manage(page: Page) {
-  await page.getByRole("button", { name: "General link…" }).click();
+  await page
+    .locator(".round-item")
+    .last()
+    .getByRole("button", { name: "General link…" })
+    .click();
   return page.getByRole("dialog", { name: "General link" });
 }
 
@@ -49,7 +59,9 @@ async function linkFor(page: Page, limit: number, replace = false) {
   expect(/^#join=[A-Za-z0-9_-]{43}$/.test(new URL(link).hash)).toBe(true);
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator(".round-item")).toContainText(`of ${limit} places`);
+  await expect(page.locator(".round-item").last()).toContainText(
+    `of ${limit} places`,
+  );
   return link;
 }
 
@@ -208,5 +220,58 @@ test("the same browser returns to its reader while a matching name and cleared s
   } finally {
     await first.close();
     await other.close();
+  }
+});
+
+test("a lost admission response recovers in the same browser and each round keeps its own identity and place", async ({
+  page,
+  browser,
+}) => {
+  await prepare(page);
+  const spring = await linkFor(page, 1);
+  await publish(page, "Summer readers");
+  const summer = await linkFor(page, 1);
+  const context = await browser.newContext();
+  try {
+    const reader = await context.newPage();
+    await reader.goto(spring);
+    await reader.getByLabel("Display name").fill("April");
+    await reader.route(
+      SERVICE + "/v1/general",
+      async (route) => {
+        await route.fetch();
+        await route.abort();
+      },
+      { times: 1 },
+    );
+    await reader.getByRole("button", { name: "Join round" }).click();
+    await expect(reader.getByRole("alert")).toContainText("connection");
+    await reader.getByRole("button", { name: "Check again" }).click();
+    await expect(reader.locator(".disclosure")).toContainText(
+      "Reading as April",
+    );
+    await reader.getByRole("button", { name: "Start reading" }).click();
+    await reader.getByRole("button", { name: "Next chapter" }).click();
+    await expect(reader.getByRole("article")).toContainText("A dark sky.");
+    const second = await context.newPage();
+    await join(second, summer, "June");
+    await second.getByRole("button", { name: "Start reading" }).click();
+    await expect(second.getByRole("article")).toContainText(
+      "Boats in the mist.",
+    );
+    for (const [link, name, chapterText] of [
+      [spring, "April", "A dark sky."],
+      [summer, "June", "Boats in the mist."],
+    ] as const) {
+      const back = await context.newPage();
+      await back.goto(link);
+      await expect(back.locator(".disclosure")).toContainText(
+        "Reading as " + name,
+      );
+      await back.getByRole("button", { name: "Continue reading" }).click();
+      await expect(back.getByRole("article")).toContainText(chapterText);
+    }
+  } finally {
+    await context.close();
   }
 });

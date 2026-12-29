@@ -1,5 +1,9 @@
 import { showInvitation, type InvitationPorts } from "./invitation-view";
-import { showGeneralLink, type GeneralLinkPorts } from "./general-link-view";
+import {
+  generalAvailability,
+  showGeneralLink,
+  type GeneralLinkPorts,
+} from "./general-link-view";
 import { closingDescription } from "./round-deadline-field";
 import { showSchedule, type SchedulePorts } from "./round-schedule-view";
 import type { SharedRound } from "./sharing-contract";
@@ -89,7 +93,7 @@ function details(round: SharedRound): string[] {
     `Readers: ${audience}. Feedback is private, and PDFs are disabled.`,
     ...(link
       ? [
-          `General link · ${link.admitted} of ${link.limit} places taken. ${link.paused ? "New invitations paused." : link.admitted >= link.limit ? "Full." : "Open to new readers."}`,
+          `General link · ${link.admitted} of ${link.limit} places taken. ${generalAvailability(link)}`,
         ]
       : []),
   ];
