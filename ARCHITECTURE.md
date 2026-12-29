@@ -20,6 +20,13 @@ See [release verification](docs/reviews/bookshelf-release.md).
 Version numbers below describe the changes at each step. The
 [data model](docs/data-model.md) lists the current contracts.
 
+Beta reading ticket 07 adds general links. Authors manage them through
+`SharingRounds`. The reader page uses a `GeneralInvitationService` and a
+separate `GeneralReaderStore` to join or recognize the returning browser.
+Only an individual credential opens the existing reader. A conditional D1
+insert enforces the invitation limit. See
+[ADR 0050](docs/adr/0050-general-links.md).
+
 Beta reading ticket 06 adds closing dates and reopening. The feature's
 pure `roundAt` decides, for the service and the app alike, whether a round
 is open at a moment. The service applies it on every read, on its own

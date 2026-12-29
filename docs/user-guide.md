@@ -425,6 +425,32 @@ conversations, submitting feedback and withdrawing it when those features
 are available. Closing the round cuts off every reader's access. It cannot
 retrieve copies someone already saved.
 
+### Invite a group with a general link
+
+Choose **General link…** on an open round. Set the **Reader limit**, then
+choose **Create general link**. Copy it before you close the window.
+Anyone with the link can join immediately while there are places left.
+You can also invite individual readers with personal links. They use none
+of the general link's places.
+
+Open **General link…** again to change the limit, pause new invitations or
+resume them. If the link gets into the wrong hands, select **Replace
+general link** and copy the new one. The old link stops admitting new
+readers. Anyone already admitted can still return in the same browser.
+Replacing a paused link keeps it paused. Close the round to end all access.
+
+### Join through a general link
+
+Open the link, optionally enter a display name and choose **Join round**.
+You get a pseudonym such as **Reader 1**. Reopen the link in the same
+browser to return without using another place. Use your own browser profile
+on a shared device, since anyone with that profile and link can return as you.
+
+Clearing site data or using a different browser creates a new identity
+when you join again. Entering the same name cannot recover your old
+history, drafts or conversations. If invitations are paused or the round
+is full, ask the author before trying again.
+
 ### Read a personal invitation
 
 Open the original link on any device. Check the name and privacy information,

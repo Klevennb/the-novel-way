@@ -68,10 +68,9 @@ function openState(row: { state: unknown; closesAt?: unknown }, now: string) {
  * page loaded before closure or the deadline can authorize nothing after it.
  * Later reader actions, such as submitting or withdrawing, must use it too.
  */
-function requireOpen<T extends { state: string; closesAt: string | null }>(
-  row: T | null,
-  now: string,
-): T {
+export function requireOpen<
+  T extends { state: string; closesAt: string | null },
+>(row: T | null, now: string): T {
   const state = row && openState(row, now);
   if (state === "closed") throw new Refusal("round-closed");
   if (!row || state !== "open") throw new Refusal("no-access");
@@ -81,7 +80,7 @@ function requireOpen<T extends { state: string; closesAt: string | null }>(
 export async function openReading({ db, request, now }: Context) {
   const row = await db
     .prepare(
-      `SELECT r.state, r.closes_at AS closesAt, i.id AS readerId, i.name,
+      `SELECT r.state, r.closes_at AS closesAt, i.id AS readerId, i.name, i.pseudonym,
       r.id AS roundId, r.name AS roundName, v.number AS version, v.manifest
       ${READER_VERSION} WHERE i.credential_hash = ?`,
     )
@@ -90,6 +89,7 @@ export async function openReading({ db, request, now }: Context) {
       state: string;
       closesAt: string | null;
       readerId: string;
+      pseudonym: string | null;
       name: string;
       roundId: string;
       roundName: string;
@@ -99,6 +99,7 @@ export async function openReading({ db, request, now }: Context) {
   const reader = requireOpen(row, now);
   return json(200, {
     readerId: reader.readerId,
+    pseudonym: reader.pseudonym ?? undefined,
     name: reader.name,
     roundId: reader.roundId,
     roundName: reader.roundName,

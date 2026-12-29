@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  generalInvitationService,
   HttpSharingService,
   personalReadingService,
 } from "../../src/platform/browser/sharing-client";
@@ -24,6 +25,58 @@ const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status });
 
 describe("talking to the sharing service", () => {
+  test("a general invitation cannot select another reader or pass through unexpected private fields", async () => {
+    const sent: Request[] = [];
+    const readerSecret = "B".repeat(43);
+    const general = generalInvitationService(
+      "https://sharing.example/",
+      SECRET,
+      async (input, init) => {
+        sent.push(new Request(input, init));
+        if (sent.length === 1)
+          return reply(200, { state: "open", roundId: BOOK, grant: SECRET });
+        if (sent.length === 2)
+          return reply(200, { state: "open", roundId: BOOK });
+        if (sent.length === 3) return reply(201, { roundId: BOOK });
+        return reply(401, { error: "no-access" });
+      },
+    );
+    expect(await general.inspect()).toEqual({
+      ok: false,
+      error: "unavailable",
+    });
+    expect(await general.inspect()).toEqual({
+      ok: true,
+      value: { state: "open", roundId: BOOK },
+    });
+    expect(await general.join(readerSecret, "Lee")).toEqual({
+      ok: true,
+      value: { roundId: BOOK },
+    });
+    await general.reading(readerSecret).open();
+    for (const [index, request] of sent.entries()) {
+      const reading = index === 3;
+      expect(request.url).toBe(
+        `https://sharing.example/v1/${reading ? "reading" : "general"}`,
+      );
+      expect(request.headers.get("authorization")).toBe(
+        `Bearer ${reading ? readerSecret : SECRET}`,
+      );
+      expect(request).toMatchObject({
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+      });
+      if (index === 2)
+        expect(await request.json()).toEqual({
+          credential: readerSecret,
+          displayName: "Lee",
+        });
+      else expect(request.body).toBeNull();
+    }
+  });
+
   test("a reader's place belongs to that reader, round and version", () => {
     const at = {
       readerId: BOOK,

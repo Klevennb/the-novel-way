@@ -127,6 +127,24 @@ export const createRoundRequestSchema = z.strictObject({
 });
 export type CreateRoundRequest = z.input<typeof createRoundRequestSchema>;
 
+const generalSettings = z.strictObject({
+  revision: count,
+  limit: count.positive(),
+  paused: z.boolean(),
+});
+export const generalSummarySchema = generalSettings.extend({ admitted: count });
+export const generalChangeSchema = generalSettings.extend({
+  /** Supply a new secret only to create or replace a link. */
+  credential: secretSchema.optional(),
+});
+export const admissionSchema = z.strictObject({ roundId: z.uuid() });
+export const generalOfferSchema = admissionSchema.extend({
+  state: z.enum(["open", "full", "paused", "replaced"]),
+});
+export type GeneralSummary = z.infer<typeof generalSummarySchema>;
+export type GeneralChange = z.infer<typeof generalChangeSchema>;
+export type GeneralOffer = z.infer<typeof generalOfferSchema>;
+
 /**
  * `uploading` rounds are invisible to readers until every part has arrived
  * and the author publishes; `discarding` ones are being removed. Only `open`
@@ -154,6 +172,7 @@ export const sharedRoundSchema = z.strictObject({
   words: count,
   pictures: count,
   readers: count,
+  general: generalSummarySchema.optional(),
 });
 export type SharedRound = z.infer<typeof sharedRoundSchema>;
 export const roundUploadSchema = z.strictObject({
@@ -188,6 +207,10 @@ export type RoundUpload = z.infer<typeof roundUploadSchema>;
 export type RoundRecord = z.infer<typeof roundRecordSchema>;
 
 export const READER_NAME_MAX_LENGTH = 120;
+export const joinRequestSchema = z.strictObject({
+  credential: secretSchema,
+  displayName: z.string().trim().max(READER_NAME_MAX_LENGTH).default(""),
+});
 export const namedReaderSchema = z.strictObject({
   readerId: z.uuid(),
   name: z.string().trim().min(1).max(READER_NAME_MAX_LENGTH),
@@ -196,6 +219,7 @@ export const invitationSchema = namedReaderSchema.extend({
   credential: secretSchema,
 });
 export const readerAccessSchema = namedReaderSchema.extend({
+  pseudonym: z.string().min(1).max(READER_NAME_MAX_LENGTH).optional(),
   roundId: z.uuid(),
   roundName: roundNameSchema,
   version: z.number().int().positive(),
@@ -237,6 +261,9 @@ export const SERVICE_ERRORS = [
   "round-closed",
   "round-changed",
   "deadline-passed",
+  "link-paused",
+  "link-full",
+  "link-replaced",
   "unavailable",
 ] as const;
 export type ServiceError = (typeof SERVICE_ERRORS)[number];

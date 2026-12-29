@@ -1,4 +1,5 @@
 import {
+  generalSummarySchema,
   namedReaderSchema,
   partStoredSchema,
   roundAnswerSchema,
@@ -19,6 +20,18 @@ const roundPath = ({ bookId, roundId }: RoundAddress) =>
 /** A book's rounds over HTTPS, each call authorized by the book's grant. */
 export class HttpRoundService implements RoundService {
   constructor(private readonly transport: ServiceTransport) {}
+
+  general(at: RoundAddress, request: Parameters<RoundService["general"]>[1]) {
+    return this.transport.call(
+      "PUT",
+      `${roundPath(at)}/general`,
+      generalSummarySchema,
+      {
+        credential: at.grant,
+        body: request,
+      },
+    );
+  }
 
   invite(at: RoundAddress, request: Parameters<RoundService["invite"]>[1]) {
     return this.transport.call(

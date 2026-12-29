@@ -1,5 +1,8 @@
 import { roundAt } from "../../src/features/beta-reading/round-deadline";
-import type { SharedRound } from "../../src/features/beta-reading/sharing-contract";
+import {
+  generalSummarySchema,
+  type SharedRound,
+} from "../../src/features/beta-reading/sharing-contract";
 import type { D1Database } from "./bindings";
 
 /** Where a round request points: its book, round and, for parts, a hash. */
@@ -15,8 +18,34 @@ const ROUND_SELECT = `SELECT r.id AS id, r.name AS name, r.state AS state,
   r.closed_at AS closedAt, r.closes_at AS closesAt,
   r.reopened_at AS reopenedAt, COALESCE(v.chapters, 0) AS chapters,
   COALESCE(v.words, 0) AS words, COALESCE(v.pictures, 0) AS pictures,
-  (SELECT count(*) FROM readers WHERE round_id = r.id) AS readers
-  FROM rounds r LEFT JOIN versions v ON v.round_id = r.id AND v.number = 1`;
+  (SELECT count(*) FROM readers WHERE round_id = r.id) AS readers,
+  g.revision, g.reader_limit AS readerLimit, g.paused, g.admitted
+  FROM rounds r LEFT JOIN versions v ON v.round_id = r.id AND v.number = 1
+  LEFT JOIN current_general_links g ON g.round_id = r.id`;
+
+type RoundRow = Omit<SharedRound, "general"> & {
+  revision: number | null;
+  readerLimit: number | null;
+  paused: number | null;
+  admitted: number | null;
+};
+
+function summary({
+  revision,
+  readerLimit,
+  paused,
+  admitted,
+  ...round
+}: RoundRow): SharedRound {
+  if (revision === null) return round;
+  const general = generalSummarySchema.parse({
+    revision,
+    limit: readerLimit,
+    paused: paused === 1,
+    admitted,
+  });
+  return { ...round, general };
+}
 
 /** Every round of one book, oldest first, as it stands at `now`. */
 export async function bookRounds(
@@ -27,23 +56,24 @@ export async function bookRounds(
   const { results } = await db
     .prepare(`${ROUND_SELECT} WHERE r.book_id = ? ORDER BY r.created_at, r.id`)
     .bind(bookId)
-    .all<SharedRound>();
-  return results.map((round) => roundAt(round, now));
+    .all<RoundRow>();
+  return results.map((round) => roundAt(summary(round), now));
 }
 
 /**
  * One round as stored, only if it belongs to this book: another book's is
  * not found. A conditional change compares against these stored values.
  */
-export function storedRound(
+export async function storedRound(
   db: D1Database,
   bookId: string,
   roundId: string,
 ): Promise<SharedRound | null> {
-  return db
+  const row = await db
     .prepare(`${ROUND_SELECT} WHERE r.id = ? AND r.book_id = ?`)
     .bind(roundId, bookId)
-    .first<SharedRound>();
+    .first<RoundRow>();
+  return row && summary(row);
 }
 
 /** One round of this book as it stands at `now`: past its deadline, closed. */

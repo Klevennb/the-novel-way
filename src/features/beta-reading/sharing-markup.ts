@@ -2,6 +2,11 @@ import type { AccessProblem } from "./sharing-access";
 
 /** What each refusal or failure means for the author. No message repeats a code or key. */
 export const problemMessages: Record<AccessProblem, string> = {
+  "link-paused": "The author has paused new invitations. Try again later.",
+  "link-full":
+    "All places for this general link are taken. Ask the author for a place.",
+  "link-replaced":
+    "The author replaced this link. Ask for the new general link.",
   "code-empty": "Enter the activation code you were given.",
   "code-malformed":
     "That doesn't look like an activation code. Codes have 20 letters and digits, usually in four groups of five.",

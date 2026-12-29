@@ -2,6 +2,9 @@ import type {
   CreateRoundRequest,
   DeadlineChange,
   EnableBookRequest,
+  GeneralChange,
+  GeneralOffer,
+  GeneralSummary,
   Invitation,
   ReaderAccess,
   RecoverBookRequest,
@@ -67,6 +70,22 @@ export interface PersonalReadingService {
   part(sha256: string): Promise<Answer<Uint8Array>>;
 }
 
+/** A general invitation is never a credential for reading the book. */
+export interface GeneralInvitationService {
+  inspect(): Promise<Answer<GeneralOffer>>;
+  join(
+    credential: string,
+    displayName: string,
+  ): Promise<Answer<{ roundId: string }>>;
+  reading(credential: string): PersonalReadingService;
+}
+
+export interface GeneralReaderStore {
+  find(roundId: string): Promise<string | undefined>;
+  /** Reserve one credential for this browser and round, even across tabs. */
+  claim(roundId: string, credential: string): Promise<string>;
+}
+
 /** The sharing service. Network failures and malformed answers are `unavailable`. */
 export interface SharingService {
   readonly url: string;
@@ -101,6 +120,10 @@ export interface RoundAddress {
 
 /** A book's rounds on the sharing service, all authorized by a book grant. */
 export interface RoundService {
+  general(
+    at: RoundAddress,
+    request: GeneralChange,
+  ): Promise<Answer<GeneralSummary>>;
   invite(
     at: RoundAddress,
     request: Invitation,

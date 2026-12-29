@@ -8,6 +8,8 @@ import {
 import type { UploadPlan } from "./round-upload";
 import type {
   DeadlineChange,
+  GeneralChange,
+  GeneralSummary,
   Invitation,
   ReopenRequest,
   RoundRecord,
@@ -110,6 +112,16 @@ export class SharingRounds {
       progress(index + 1, missing.length);
     }
     return ok(undefined);
+  }
+
+  async general(
+    book: SharingBook,
+    roundId: string,
+    change: GeneralChange,
+  ): Promise<Answer<GeneralSummary>> {
+    const at = await this.#address(book, roundId);
+    if (!at) return noAccess;
+    return this.service.rounds.general(at, change);
   }
 
   async invite(

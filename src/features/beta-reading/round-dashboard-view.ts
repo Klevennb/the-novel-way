@@ -1,11 +1,17 @@
 import { showInvitation, type InvitationPorts } from "./invitation-view";
+import {
+  generalAvailability,
+  showGeneralLink,
+  type GeneralLinkPorts,
+} from "./general-link-view";
 import { closingDescription } from "./round-deadline-field";
 import { showSchedule, type SchedulePorts } from "./round-schedule-view";
 import type { SharedRound } from "./sharing-contract";
 import type { Answer } from "./sharing-ports";
 import { problemMessages } from "./sharing-markup";
 
-export interface DashboardPorts extends InvitationPorts, SchedulePorts {
+export interface DashboardPorts
+  extends InvitationPorts, SchedulePorts, GeneralLinkPorts {
   close(roundId: string): Promise<Answer<SharedRound>>;
   discard(roundId: string): Promise<Answer<void>>;
   /** Show the round's copy as the service holds it. */
@@ -79,11 +85,17 @@ function details(round: SharedRound): string[] {
   const audience = round.readers
     ? `${plural(round.readers, "reader")} invited`
     : "none invited yet";
+  const link = round.general;
   return [
     published,
     ...reopened,
     `Closes: ${closingDescription(round.closesAt)}`,
     `Readers: ${audience}. Feedback is private, and PDFs are disabled.`,
+    ...(link
+      ? [
+          `General link · ${link.admitted} of ${link.limit} places taken. ${generalAvailability(link)}`,
+        ]
+      : []),
   ];
 }
 
@@ -106,6 +118,7 @@ function roundItem(round: SharedRound): HTMLLIElement {
   if (round.state === "open")
     actions.append(
       button("Invite reader…", "invite"),
+      button("General link…", "general"),
       button("Change closing date…", "schedule"),
       button("Close round…", "ask-close"),
     );
@@ -191,6 +204,8 @@ export function mountRoundDashboard(
     switch (target.dataset.action) {
       case "invite":
         return showInvitation(section, round, ports);
+      case "general":
+        return showGeneralLink(section, round, ports);
       case "schedule":
         return showSchedule(section, round, ports, (text, problem) => {
           say(text, problem);
