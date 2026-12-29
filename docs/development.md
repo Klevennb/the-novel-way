@@ -291,6 +291,17 @@ close, check stored-version compatibility, and never force a reload. Moving to
 a different scheme, host, or port requires a full backup from the old origin and
 checked restoration at the new one.
 
+Serve every file at its exact path, including `.html`. Routes and offline
+preparation fail if a host redirects `/setup.html` to `/setup`. The root
+`wrangler.jsonc` hosts `dist/` on Cloudflare Workers this way. Deploy with:
+
+```sh
+npm run build
+npx wrangler deploy
+```
+
+See the [app hosting decision](adr/0048-app-hosting.md).
+
 See the [offline asset decision](adr/0006-versioned-offline-assets.md) and
 [storage upgrade and cache compatibility decision](adr/0025-storage-upgrades-and-compatible-cache-updates.md)
 for implementation requirements. Application asset caches and book storage have
@@ -348,5 +359,6 @@ drafting tickets.
 - [Author access and book recovery](adr/0045-author-access-and-recovery.md) for the sharing service
 - [Publishing and closing rounds](adr/0046-publish-and-close-rounds.md)
 - [Reading through a personal link](adr/0047-personal-links.md)
+- [Hosting the app at exact file paths](adr/0048-app-hosting.md)
 - [Implementation review and resolved findings](reviews/phase-0.md)
 - [Release verification: evidence, measured limits, and findings](reviews/ticket-28.md)
