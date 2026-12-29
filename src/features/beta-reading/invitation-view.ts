@@ -15,6 +15,24 @@ export interface InvitationPorts {
   changed(): Promise<void>;
 }
 
+export function enableLinkCopy(
+  button: HTMLElement,
+  link: HTMLInputElement,
+  status: HTMLElement,
+) {
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(link.value);
+      status.textContent = "Link copied.";
+    } catch {
+      link.focus();
+      link.select();
+      status.textContent =
+        "Copy the selected link using your browser's Copy command.";
+    }
+  });
+}
+
 /** The link exists only in this dialog. A retry reuses the original secret. */
 export function showInvitation(
   section: HTMLElement,
@@ -102,18 +120,7 @@ export function showInvitation(
     }
   });
 
-  find("[data-copy]").addEventListener("click", async () => {
-    const status = find("[role=status]");
-    try {
-      await navigator.clipboard.writeText(link.value);
-      status.textContent = "Link copied.";
-    } catch {
-      link.focus();
-      link.select();
-      status.textContent =
-        "Copy the selected link using your browser's Copy command.";
-    }
-  });
+  enableLinkCopy(find("[data-copy]"), link, find("[role=status]"));
   const dismiss = () => dialog.close();
   dialog.addEventListener("cancel", (event) => {
     if (submit.disabled) event.preventDefault();

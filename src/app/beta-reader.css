@@ -49,6 +49,17 @@
   margin: 1rem auto;
   overflow-wrap: anywhere;
 }
+.general-entry input {
+  display: block;
+  width: 100%;
+  padding: 0.5rem;
+  margin-block: 0.25rem 1rem;
+  min-height: var(--touch-target);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  font: inherit;
+}
+.general-entry button,
 #start {
   background: var(--accent);
   color: var(--surface);

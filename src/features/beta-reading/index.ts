@@ -31,9 +31,13 @@ export type {
 } from "./prepared-round";
 export { mountBetaReadingView } from "./beta-reading-view";
 export { mountPersonalReader, readingKey } from "./personal-reader-view";
+export { mountGeneralReader } from "./general-reader-view";
 export type { BetaReadingPorts, BetaReadingView } from "./beta-reading-view";
 export {
   activationSchema,
+  admissionSchema,
+  generalOfferSchema,
+  generalSummarySchema,
   keyReplacedSchema,
   namedReaderSchema,
   readerAccessSchema,
@@ -56,6 +60,8 @@ export type {
 } from "./sharing-contract";
 export type {
   Answer,
+  GeneralInvitationService,
+  GeneralReaderStore,
   PersonalReadingService,
   BookBinding,
   RoundAddress,

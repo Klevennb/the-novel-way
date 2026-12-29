@@ -61,6 +61,7 @@ body {
   cursor: pointer;
 }
 .round-main input:not([type]),
+.round-main input[type="number"],
 .round-main input[type="datetime-local"],
 .round-main select {
   min-height: var(--touch-target);

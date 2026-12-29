@@ -28,6 +28,7 @@ export function mountPersonalReader(
   root: HTMLElement,
   service: PersonalReadingService,
   store: ReadingStore,
+  initial?: ReaderAccess,
 ) {
   root.innerHTML = personalReaderMarkup;
   const find = readerControls(root);
@@ -143,10 +144,12 @@ export function mountPersonalReader(
     unlock();
   }
 
-  async function check() {
+  async function check(known?: ReaderAccess) {
     const at = ++connection;
     lock("Checking your invitation…");
-    const answer = await service.open();
+    const answer = known
+      ? { ok: true as const, value: known }
+      : await service.open();
     if (at !== connection) return;
     if (!answer.ok) return refused(answer.error);
     const key = readingKey(answer.value);
@@ -193,5 +196,5 @@ export function mountPersonalReader(
     },
     { signal },
   );
-  void check();
+  void check(initial);
 }

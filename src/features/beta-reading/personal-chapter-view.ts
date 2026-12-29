@@ -99,6 +99,8 @@ export function mountPersonalChapter(
   report();
 
   const flush = () => {
+    // Leaving the invitation screen must not overwrite a place from another tab.
+    if (!chapter) return;
     remember();
     void session.flush();
   };

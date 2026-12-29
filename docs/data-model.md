@@ -710,3 +710,20 @@ for the validated scrolling reader's preferences and semantic place.
 The invitation secret, name, text and pictures are excluded. No writing
 database, backup or transfer version changes.
 See [ADR 0047](adr/0047-personal-links.md).
+
+### General links (beta reading ticket 07)
+
+`service/migrations/0005_general_links.sql` adds a nullable `pseudonym` to
+`readers`. Existing personal invitations keep null. A partial unique index
+keeps pseudonyms distinct within each round. The `general_links` table
+stores a unique credential hash, positive reader limit and pause flag for
+each (round ID, revision). The `current_general_links` view selects the
+highest revision and counts readers with a pseudonym. A new link gets a
+new row. Limit and pause changes advance the current row's revision.
+
+The separate IndexedDB database `the-novel-way-general-readers` version 1
+stores one credential per service URL and round ID in `identities`.
+Each browser reserves its credential before asking for a place. The store
+contains no author grants, names, invitations or shared content. No changes
+to writing storage, backups or transfers. See
+[ADR 0050](adr/0050-general-links.md).

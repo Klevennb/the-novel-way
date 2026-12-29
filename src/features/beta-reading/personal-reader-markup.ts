@@ -2,6 +2,9 @@ import { LINK_WARNING } from "./invitation-view";
 import { deadlineInZone } from "./round-deadline-field";
 import type { ReaderAccess } from "./sharing-contract";
 
+export const GENERAL_PRIVACY =
+  "Use this browser to return. Anyone using this browser profile with the link can return as you. Using another browser or clearing browser data creates a new identity. A matching display name never gives access to another reader's history, drafts or conversations.";
+
 export const personalReaderMarkup = `<header class="reader-bar">
   <button id="contents" hidden>Contents</button>
   <button id="settings" aria-haspopup="dialog" hidden>Reading settings</button>
@@ -52,11 +55,15 @@ export function showPrivacy(root: HTMLElement, access: ReaderAccess) {
     : "No closing date is set.";
   for (const panel of root.querySelectorAll(".disclosure")) {
     panel.innerHTML = `<p><strong></strong></p>
-      <p>${LINK_WARNING} Use your original link to return on any device.</p>
+      <p>${access.pseudonym ? GENERAL_PRIVACY : LINK_WARNING + " Use your original link to return on any device."}</p>
       <p><b>Progress private.</b> Your place and settings stay in this browser. Your reading progress is not reported to the author.</p>
       <p>${closing} The author can also close the round at any time, extend it or reopen it. Once it closes, you can no longer read or withdraw feedback.</p>
       <p>Withdrawal cannot take back screenshots, saved copies, notes or downloaded backups. Service administrators could technically read shared material.</p>`;
     const name = panel.querySelector("strong");
-    if (name) name.textContent = `Reading as ${access.name}`;
+    const alias =
+      access.pseudonym && access.name !== access.pseudonym
+        ? ` · ${access.pseudonym}`
+        : "";
+    if (name) name.textContent = `Reading as ${access.name}${alias}`;
   }
 }

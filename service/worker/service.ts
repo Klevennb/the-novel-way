@@ -9,6 +9,11 @@ import {
 } from "./access-routes";
 import type { Env } from "./bindings";
 import { Refusal, refusal } from "./http";
+import {
+  configureGeneral,
+  inspectGeneral,
+  joinGeneral,
+} from "./general-routes";
 import { inviteReader, openReading, readerPart } from "./reader-routes";
 import type { RoundParams } from "./round-records";
 import {
@@ -23,7 +28,7 @@ import { createRound, publishRound, putPart } from "./round-upload-routes";
 type Route = (context: Context, params: RoundParams) => Promise<Response>;
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const BOOK_PATH = new RegExp(
-  `^/v1/books/(${UUID})(?:(/grants|/recovery-key)|/rounds/(${UUID})(/parts/([0-9a-f]{64})|/publication|/closure|/deadline|/reopening|/readers)?)?$`,
+  `^/v1/books/(${UUID})(?:(/grants|/recovery-key)|/rounds/(${UUID})(/parts/([0-9a-f]{64})|/publication|/closure|/deadline|/reopening|/readers|/general)?)?$`,
 );
 const bookRoute =
   (handler: (context: Context, bookId: string) => Promise<Response>): Route =>
@@ -39,6 +44,7 @@ const ROUND_ROUTES: Record<string, Route | undefined> = {
   "PUT /deadline": changeDeadline,
   "POST /reopening": reopenRound,
   "POST /readers": inviteReader,
+  "PUT /general": configureGeneral,
   "PUT /parts": putPart,
   "GET /parts": readPart,
 };
@@ -50,6 +56,10 @@ const BOOK_ROUTES: Record<string, Route | undefined> = {
 const NO_PARAMS: RoundParams = { bookId: "", roundId: "", sha256: "" };
 
 function route(method: string, path: string): [Route, RoundParams] | undefined {
+  if (method === "GET" && path === "/v1/general")
+    return [inspectGeneral, NO_PARAMS];
+  if (method === "POST" && path === "/v1/general")
+    return [joinGeneral, NO_PARAMS];
   if (method === "GET" && path === "/v1/reading")
     return [openReading, NO_PARAMS];
   const part = /^\/v1\/reading\/parts\/([0-9a-f]{64})$/.exec(path)?.[1];
