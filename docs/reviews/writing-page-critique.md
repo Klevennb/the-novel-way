@@ -6,6 +6,10 @@ A design critique of the writing page on December 30, 2026 scored it 18 of
 which is not checked in. This file lists what is still open, so the work
 can be picked up without that report.
 
+The open items are now tickets in
+[.scratch/writing-page-critique](../../.scratch/writing-page-critique/spec.md);
+each ticket names the findings it covers.
+
 Line numbers in the original report referred to the code before the fixes
 on `feat/writing-page-fix-first`. They are left out here; file names still
 point to the right place.
