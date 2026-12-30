@@ -17,6 +17,10 @@ import {
 } from "../platform/browser/writing-repository";
 import { watchWritingChanges } from "../platform/browser/writing-signals";
 import { protectWritingLifecycle } from "../platform/browser/writing-lifecycle";
+import {
+  browserOwnerPresence,
+  holdOwnerPresence,
+} from "../platform/browser/owner-presence";
 import { downloadRecovery } from "../platform/browser/recovery-download";
 import { BrowserBackupRepository } from "../platform/browser/backup-repository";
 import { downloadBackup } from "../platform/browser/backup-download";
@@ -66,6 +70,15 @@ const repository = new BrowserWritingRepository(
   selection,
 );
 const shelfLink = mountRequired(".bookshelf-link");
+// Held before this page can become owner, so others see when it closes.
+const presence = holdOwnerPresence(repository.ownerId).catch(
+  (error: unknown) => {
+    console.error(
+      "Could not hold the editing page lock",
+      error instanceof Error ? error.name : "Unknown error",
+    );
+  },
+);
 let openedId: string | undefined;
 const ports = {
   id: () => crypto.randomUUID(),
@@ -78,7 +91,11 @@ let currentWorkspace: EditingWorkspace | undefined;
 let currentView: WritingView | undefined;
 async function openWorkspace(root: HTMLElement): Promise<void> {
   cleanup();
-  const workspace = await EditingWorkspace.open(repository, ports);
+  const workspace = await EditingWorkspace.open(
+    repository,
+    ports,
+    browserOwnerPresence,
+  );
   const pictures = new BrowserPictureLibrary(
     undefined,
     repository.context.entryId,
@@ -146,6 +163,7 @@ async function recordOpening(id: string | undefined) {
 }
 
 async function start(root: HTMLElement): Promise<void> {
+  await presence;
   const setup =
     location.pathname === "/setup.html" && !repository.context.entryId;
   replacement.setAvailable(false);

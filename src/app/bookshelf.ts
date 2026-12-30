@@ -2,6 +2,7 @@ import { mountBookshelf, mountNovelImport } from "../features/library";
 import { BrowserNovelImport } from "../platform/browser/novel-import";
 import { BrowserBookLibrary } from "../platform/browser/book-library";
 import { BrowserBookTrash } from "../platform/browser/book-trash";
+import { browserOwnerPresence } from "../platform/browser/owner-presence";
 import { BrowserPictureLibrary } from "../platform/browser/picture-library";
 import { downloadStorageDiagnostic } from "../platform/browser/storage-diagnostic";
 import { WRITING_DATABASE_NAME } from "../platform/browser/writing-database";
@@ -22,7 +23,9 @@ window.addEventListener("pagehide", (event) => {
   if (!event.persisted) covers.dispose();
 });
 async function withTrash(command: (trash: BrowserBookTrash) => Promise<void>) {
-  const trash = new BrowserBookTrash();
+  const trash = new BrowserBookTrash(undefined, {
+    presence: browserOwnerPresence,
+  });
   try {
     await command(trash);
   } finally {

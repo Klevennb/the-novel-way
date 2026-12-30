@@ -40,8 +40,11 @@ export {
   BookInTrashError,
   BookMissingError,
   WritingConflictError,
+  releaseVanishedOwner,
+  unknownPresence,
 } from "./writing-control";
 export type {
+  OwnerPresence,
   EditingControl,
   WritingObservation,
   ControlExpectation,
