@@ -67,7 +67,7 @@
   font: inherit;
   color: inherit;
   background: inherit;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
 }
 #citations textarea {
   min-height: 8rem;

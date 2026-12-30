@@ -4,6 +4,7 @@ import { test, expect } from "./fixtures";
 import {
   RELEASE_WIDTHS,
   invisibleFocus,
+  faintFieldEdges,
   lowContrast,
   motion,
   overflow,
@@ -168,5 +169,15 @@ test(
         .getByRole("button", { name: "Scrolling reading", exact: true })
         .click();
     }
+  },
+);
+
+test(
+  "writing: every text field's edge has 3:1 contrast",
+  { tag: "@release" },
+  async ({ page }) => {
+    await seedIllustratedBook(page);
+    await SCREENS.writing?.(page);
+    expect(await faintFieldEdges(page)).toEqual([]);
   },
 );

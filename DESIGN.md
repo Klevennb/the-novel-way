@@ -10,6 +10,7 @@ colors:
   body-ink: "#292d25"
   pencil-gray: "#5b6156"
   rule-sage: "#b9beb0"
+  field-sage: "#808677"
   hairline: "#e0e0d7"
   binding-clay: "#9a5836"
   correction-red: "#923521"
@@ -161,10 +162,11 @@ Warm paper neutrals with a single working ink. Every text color below meets 4.5:
 - **Desk Cream** (#f8f6ef): the page background everywhere.
 - **Page White** (#fffefa): sheets laid on the desk, such as panels, top bars, dialogs and book covers.
 - **Control White** (#ffffff): the fill of outlined buttons and most fields.
-- **Aside Cream** (#f1efe4): the previous-PDF notice on the Print page.
+- **Aside Cream** (#f1efe4): notices that change what a page can do: the previous-PDF notice on the Print page, and the read-only notice and inert chapter text of a read-only writing tab.
 - **Body Ink** (#292d25): all main text.
 - **Pencil Gray** (#5b6156): secondary text, hints, metadata and connecting lines.
-- **Rule Sage** (#b9beb0): borders of panels, buttons, fields and table rows.
+- **Rule Sage** (#b9beb0): borders of panels, buttons and table rows, whose text or content already identifies them.
+- **Field Sage** (#808677): the edges of text fields, selects and the chapter text, where the edge is what shows the field. It has 3.75:1 contrast on Control White and 3.47:1 on Desk Cream.
 - **Hairline** (#e0e0d7): decorative edges only, such as cover borders and the bookshelf header rule.
 
 ### Named Rules
@@ -263,7 +265,7 @@ Plain, labeled and steady. They have no motion or hover color unless noted.
 
 ### Inputs / Fields
 
-- **Style:** 1px Rule Sage border, 0.3rem corners, 0.5rem padding, at least 44px tall, with the label above in sans.
+- **Style:** 1px Field Sage border, 0.3rem corners, 0.5rem padding, at least 44px tall, with the label above in sans.
 - **Checkbox and radio:** a native 1.25rem control. The whole labeled row is the 44px target, with its hint indented 1.75rem beneath.
 - **Error:** a Correction Red message in words beside the field. Citation fields also turn their border red.
 
@@ -276,6 +278,10 @@ Plain, labeled and steady. They have no motion or hover color unless noted.
 ### Status Text
 
 Save and progress states are written out in words: Unsaved, Saving, Saved, Save failed. Failures use Correction Red and place their recovery actions beside them. Out-of-date counts turn italic and Pencil Gray.
+
+On the writing page, status lives in a **save bar** that stays at the top of the window while the book scrolls: the status in bold, the word count, then Retry save (only after a failure) and Download recovery copy on the right. It is Desk Cream with a hairline border. A failed save turns its border and status Correction Red and shows the error and "Trying again automatically" on their own lines.
+
+A read-only tab shows an Aside Cream notice with a Pencil Gray border right under the save bar, saying why nothing typed is saved, with Take editing control beside it. Its chapter text turns Aside Cream with a dashed border.
 
 ### Book Cover (signature)
 
@@ -315,7 +321,7 @@ Where the app does not yet follow this system. Follow the rules above in new wor
 - **Type:** the setup and writing pages set buttons, labels and fields in Georgia. Progress and Beta Reading set their page titles in sans.
 - **Main actions:** most pages outline every button, including Create book and Download PDF.
 - **Target size:** formatting and note buttons on the writing page are about 40px tall, and some setup and book-detail fields are 37px.
-- **Field borders:** Rule Sage has a contrast of only 1.9:1 against white. WCAG 2.2 AA asks for 3:1 where a border is what identifies a field.
+- **Field borders:** the writing page uses Field Sage. Fields on the other pages still use Rule Sage, at only 1.9:1 against white; WCAG 2.2 AA asks for 3:1 where a border is what identifies a field.
 - **Native controls:** checkboxes and radio buttons use the browser's accent color, often blue, instead of Pine Ink.
 - **Corners:** the 0.3rem control radius is repeated by hand and has no shared property. Dialog buttons use 0.5rem, and some writing-page fields have square corners.
 - **Reader title:** at desktop widths the chapter title starts to the left of the text, because its 36em measure is calculated from its own larger font size.

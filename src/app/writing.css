@@ -116,7 +116,7 @@ textarea {
   min-height: 24rem;
   resize: vertical;
   padding: var(--space);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   font:
     1.15rem/1.7 Georgia,
     serif;
@@ -212,7 +212,7 @@ button:disabled {
   font: inherit;
   color: inherit;
   background: inherit;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
 }
 @media (max-width: 48rem) {
   .writing-columns {
@@ -228,7 +228,7 @@ form > input,
   font: inherit;
   color: inherit;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
 }
 fieldset {
@@ -246,7 +246,7 @@ fieldset label {
   max-width: 100%;
   padding: calc(var(--space) / 2);
   font: inherit;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   margin-bottom: var(--space);
 }
 summary {
@@ -257,7 +257,7 @@ summary {
 }
 #rich-editor .ProseMirror {
   min-height: 24rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   padding: var(--writing-margin, 16px);
   font-family: var(--writing-font, Georgia, serif);
   font-size: var(--writing-size, 18px);
@@ -383,7 +383,7 @@ summary {
   font: inherit;
   color: inherit;
   background: inherit;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
 }
 
 .setup > aside:not(#offline) {

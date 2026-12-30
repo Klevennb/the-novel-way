@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-30T06:00:55.287Z",
+  "generatedAt": "2026-12-30T09:16:59.699Z",
   "title": "Design System: The Novel Way",
   "extensions": {
     "colorMeta": {
@@ -122,6 +122,21 @@
           "#a5aa9d",
           "#c9ccc3",
           "#eeefeb"
+        ]
+      },
+      "field-sage": {
+        "role": "neutral",
+        "displayName": "Field Sage",
+        "canonical": "#808677",
+        "tonalRamp": [
+          "#0a0c07",
+          "#24281e",
+          "#3f4537",
+          "#606657",
+          "#808677",
+          "#a5aa9c",
+          "#c8ccc3",
+          "#edefea"
         ]
       },
       "hairline": {
@@ -427,6 +442,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "e6baab101ce8b93a62685039687d4e3aa854b94d847cd62a6e0a255b345641bd"
+    "digest": "e863d67c960e86230a37542c0212770aee2ae0b166ae42faf4f0a8d52578822f"
   }
 }

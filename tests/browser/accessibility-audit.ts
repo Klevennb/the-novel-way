@@ -94,6 +94,52 @@ export const lowContrast = (page: Page) =>
     return failures;
   });
 
+/**
+ * Visible text fields whose edge, the only thing that shows a field, has
+ * less than 3:1 contrast with what surrounds it (WCAG 1.4.11).
+ */
+export const faintFieldEdges = (page: Page) =>
+  page.evaluate(() => {
+    const parse = (value: string) => {
+      const parts = value.match(/[\d.]+/g)?.map(Number) ?? [];
+      return { rgb: parts.slice(0, 3), alpha: parts[3] ?? 1 };
+    };
+    const luminance = (rgb: number[]) => {
+      const [r = 0, g = 0, b = 0] = rgb.map((channel) => {
+        const value = channel / 255;
+        return value <= 0.03928
+          ? value / 12.92
+          : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const behind = (element: Element | null): number[] => {
+      for (let item = element; item; item = item.parentElement) {
+        const { rgb, alpha } = parse(getComputedStyle(item).backgroundColor);
+        if (alpha > 0.5) return rgb;
+      }
+      return [255, 255, 255];
+    };
+    const fields = document.querySelectorAll(
+      'input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="color"]), select, textarea, [contenteditable="true"]',
+    );
+    return [...fields].flatMap((field) => {
+      if (!field.checkVisibility() || field.closest(":disabled")) return [];
+      const style = getComputedStyle(field);
+      if (parseFloat(style.borderTopWidth) < 1) return [];
+      const [a, b] = [
+        luminance(parse(style.borderTopColor).rgb),
+        luminance(behind(field.parentElement)),
+      ];
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      return ratio < 3
+        ? [
+            `${field.id || field.getAttribute("aria-label") || field.tagName} ${ratio.toFixed(2)}:1`,
+          ]
+        : [];
+    });
+  });
+
 /** Elements with running animations or non-zero transitions. */
 export const motion = (page: Page) =>
   page.evaluate(() => [

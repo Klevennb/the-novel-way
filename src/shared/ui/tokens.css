@@ -5,7 +5,10 @@
   --background: #f8f6ef;
   color: var(--ink);
   background: var(--background);
+  /* Panels, buttons and rules: their text or content identifies them. */
   --border: #b9beb0;
+  /* Field edges, where the edge is what shows a field (3:1, WCAG 1.4.11). */
+  --control-border: #808677;
   --accent: #355a42;
   --space: 1rem;
   --surface: #fffefa;
