@@ -13,3 +13,6 @@ dist/
 coverage/
 test-results/
 playwright-report/
+# Impeccable's local runtime files; only the shared design file is checked.
+.impeccable/*
+!.impeccable/design.json

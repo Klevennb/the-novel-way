@@ -9,3 +9,8 @@ playwright-report/
 experiments/beta-pilot/.pilot-secret
 experiments/beta-pilot/.pilot-state.json
 .wrangler/
+
+# Impeccable's Claude Code skill and agents are installed per machine.
+# Its shared design file, .impeccable/design.json, stays tracked.
+.claude/skills/
+.claude/agents/
