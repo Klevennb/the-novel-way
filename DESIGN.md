@@ -253,7 +253,7 @@ Plain, labeled and steady. They have no motion or hover color unless noted.
 - **Danger:** solid Correction Red with a Page White label. Used only to confirm permanent removal, beside an outlined Cancel.
 - **Quiet:** a text action with no border, at 0.9rem and weight 600, underlined on hover. Used for Import novel and Trash.
 - **Toggle:** an outline button that turns solid Pine Ink when pressed. The pressed state is also exposed to assistive technology.
-- **Focus:** a 3px solid Pine Ink outline, offset 3px. Bookshelf menus, notices and removal dialogs use 2px and 2px.
+- **Focus:** a 3px solid Pine Ink outline, offset 3px. Bookshelf menus, notices and removal dialogs use 2px and 2px. The chapter text, a large surface you sit inside, takes a 2px Pine Ink edge inside its border instead.
 - **Disabled:** 60 to 65% opacity or a Pencil Gray label, with a default cursor.
 
 **The One Solid Action Rule.** Each view or dialog has at most one solid green button: its main action. Everything else is outlined or quiet. Pressed toggles do not count.
@@ -320,11 +320,11 @@ A 2:3 Page White sheet with a hairline border and a serif title. A 1.1rem by 2px
 
 Where the app does not yet follow this system. Follow the rules above in new work, and close these gaps when a page is next changed.
 
-- **Type:** the setup and writing pages set buttons, labels and fields in Georgia. Progress and Beta Reading set their page titles in sans.
+- **Type:** the setup page sets buttons, labels and fields in Georgia. Progress and Beta Reading set their page titles in sans.
 - **Main actions:** most pages outline every button, including Create book and Download PDF.
-- **Target size:** formatting and note buttons on the writing page are about 40px tall, and some setup and book-detail fields are 37px.
+- **Target size:** some setup fields are 37px tall. The writing page's buttons and fields meet 44px.
 - **Field borders:** the writing page uses Field Sage. Fields on the other pages still use Rule Sage, at only 1.9:1 against white; WCAG 2.2 AA asks for 3:1 where a border is what identifies a field.
-- **Native controls:** checkboxes and radio buttons use the browser's accent color, often blue, instead of Pine Ink.
-- **Corners:** the 0.3rem control radius is repeated by hand and has no shared property. Dialog buttons use 0.5rem, and some writing-page fields have square corners.
+- **Native controls:** outside the writing page, checkboxes and radio buttons use the browser's accent color, often blue, instead of Pine Ink.
+- **Corners:** the 0.3rem control radius is now `--radius-control`, used across the writing page. Other pages still repeat 0.3rem by hand, and dialog buttons use 0.5rem.
 - **Reader title:** at desktop widths the chapter title starts to the left of the text, because its 36em measure is calculated from its own larger font size.
 - **Undecided:** section headings inside panels are serif on the writing page and sans elsewhere. No rule has been chosen.

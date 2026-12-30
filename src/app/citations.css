@@ -65,6 +65,7 @@
   min-height: var(--touch-target);
   padding: 0.5rem;
   font: inherit;
+  font-family: var(--control-font);
   color: inherit;
   background: inherit;
   border: 1px solid var(--control-border);

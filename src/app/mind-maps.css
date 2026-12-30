@@ -10,6 +10,7 @@
 #mind-maps input,
 #mind-maps select {
   font: inherit;
+  font-family: var(--control-font);
   min-height: var(--touch-target);
   margin-bottom: 0.5rem;
 }

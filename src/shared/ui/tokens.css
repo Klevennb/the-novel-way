@@ -23,6 +23,8 @@
   /* Notices that change what a page can do, such as a read-only book. */
   --aside: #f1efe4;
   --radius-small: 0.375rem;
+  /* Buttons and fields. */
+  --radius-control: 0.3rem;
   --radius-pill: 999px;
   --page-width: min(72rem, 90%);
   /* Short coloured strokes that tell neighbouring book covers apart. */

@@ -2,7 +2,9 @@
 main,
 #backup,
 #replacement,
-#transfer {
+#transfer,
+#restore-points,
+#storage {
   max-width: 56rem;
   margin: 3rem auto;
   padding: var(--space);
@@ -125,13 +127,50 @@ textarea {
 }
 button {
   font: inherit;
-  padding: 0.6rem 0.8rem;
+  font-family: var(--control-font);
+  min-height: var(--touch-target);
+  padding: 0.5rem 0.75rem;
   margin: 0.5rem 0.5rem 0.5rem 0;
   color: var(--accent);
   background: white;
   border: 1px solid var(--border);
-  border-radius: 0.3rem;
+  border-radius: var(--radius-control);
   cursor: pointer;
+}
+/*
+ * Every field on the page, in the control font at the shared target size.
+ * Zero specificity, so a feature's own width and spacing still apply.
+ */
+:where(input, select) {
+  font-family: var(--control-font);
+}
+:where(
+  select,
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"])
+) {
+  min-height: var(--touch-target);
+  padding: 0.5rem;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+}
+/*
+ * Checkboxes and radios keep their native size, in Pine Ink. The ID raises
+ * this above panel field rules that would stretch them to full width.
+ */
+:is(#app, aside) input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+label,
+legend {
+  font-family: var(--control-font);
 }
 .help {
   font:
@@ -209,7 +248,7 @@ nav {
   color: var(--accent);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-control);
   text-decoration: none;
 }
 .writing-header nav a:hover,
@@ -250,7 +289,7 @@ nav {
   color: inherit;
   background: var(--surface);
   border: 1px solid var(--control-border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-control);
 }
 .book-planning {
   margin-top: calc(var(--space) * 2);
@@ -313,6 +352,7 @@ button:disabled {
   padding: 0.5rem;
   margin-bottom: var(--space);
   font: inherit;
+  font-family: var(--control-font);
   color: inherit;
   background: inherit;
   border: 1px solid var(--control-border);
@@ -329,10 +369,11 @@ form > input,
   padding: calc(var(--space) / 2);
   margin-bottom: var(--space);
   font: inherit;
+  font-family: var(--control-font);
   color: inherit;
   background: var(--surface);
   border: 1px solid var(--control-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
 }
 fieldset {
   border: 1px solid var(--border);
@@ -349,6 +390,7 @@ fieldset label {
   max-width: 100%;
   padding: calc(var(--space) / 2);
   font: inherit;
+  font-family: var(--control-font);
   border: 1px solid var(--control-border);
   margin-bottom: var(--space);
 }
@@ -368,6 +410,11 @@ summary {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* While writing, the text's own edge turns Pine Ink instead of a second frame. */
+#rich-editor .ProseMirror:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 #rich-editor .ProseMirror p,
 #rich-editor .ProseMirror blockquote {
   margin: 0 0 var(--writing-paragraph-spacing, 1em);
@@ -381,6 +428,7 @@ summary {
 #writing-preferences select {
   max-width: 100%;
   font: inherit;
+  font-family: var(--control-font);
   padding: 0.4rem;
   margin: 0.4rem;
 }
@@ -484,6 +532,7 @@ summary {
   padding: 0.5rem;
   margin-bottom: var(--space);
   font: inherit;
+  font-family: var(--control-font);
   color: inherit;
   background: inherit;
   border: 1px solid var(--control-border);
@@ -547,6 +596,7 @@ summary {
 #citation-dialog select {
   max-width: 100%;
   font: inherit;
+  font-family: var(--control-font);
 }
 #citation-dialog [data-cite-error]:empty {
   display: none;
