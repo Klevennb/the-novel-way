@@ -1,0 +1,432 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T06:00:55.287Z",
+  "title": "Design System: The Novel Way",
+  "extensions": {
+    "colorMeta": {
+      "desk-cream": {
+        "role": "neutral",
+        "displayName": "Desk Cream",
+        "canonical": "#f8f6ef",
+        "tonalRamp": [
+          "#0c0b09",
+          "#282622",
+          "#44423d",
+          "#65635d",
+          "#85837d",
+          "#a9a8a2",
+          "#cccac6",
+          "#efeeec"
+        ]
+      },
+      "page-white": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "canonical": "#fffefa",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#272624",
+          "#43423f",
+          "#646360",
+          "#848380",
+          "#a8a8a4",
+          "#cbcac8",
+          "#efeeed"
+        ]
+      },
+      "control-white": {
+        "role": "neutral",
+        "displayName": "Control White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#424242",
+          "#636363",
+          "#838383",
+          "#a8a8a8",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "aside-cream": {
+        "role": "neutral",
+        "displayName": "Aside Cream",
+        "canonical": "#f1efe4",
+        "tonalRamp": [
+          "#0c0b08",
+          "#282720",
+          "#44433a",
+          "#65635a",
+          "#85837a",
+          "#aaa89f",
+          "#cccbc4",
+          "#efeeeb"
+        ]
+      },
+      "pine-ink": {
+        "role": "primary",
+        "displayName": "Pine Ink",
+        "canonical": "#355a42",
+        "tonalRamp": [
+          "#020f06",
+          "#112d1c",
+          "#274c34",
+          "#486d54",
+          "#678e74",
+          "#8eb299",
+          "#bad2c1",
+          "#e6f2e9"
+        ]
+      },
+      "body-ink": {
+        "role": "neutral",
+        "displayName": "Body Ink",
+        "canonical": "#292d25",
+        "tonalRamp": [
+          "#0a0c08",
+          "#252821",
+          "#40443c",
+          "#60655c",
+          "#80857c",
+          "#a5a9a0",
+          "#c9ccc5",
+          "#edefec"
+        ]
+      },
+      "pencil-gray": {
+        "role": "neutral",
+        "displayName": "Pencil Gray",
+        "canonical": "#5b6156",
+        "tonalRamp": [
+          "#0a0c08",
+          "#242820",
+          "#3f453a",
+          "#60665a",
+          "#7f867a",
+          "#a4aa9f",
+          "#c8ccc5",
+          "#edefeb"
+        ]
+      },
+      "rule-sage": {
+        "role": "neutral",
+        "displayName": "Rule Sage",
+        "canonical": "#b9beb0",
+        "tonalRamp": [
+          "#0a0c07",
+          "#25281f",
+          "#404439",
+          "#616559",
+          "#818578",
+          "#a5aa9d",
+          "#c9ccc3",
+          "#eeefeb"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e0e0d7",
+        "tonalRamp": [
+          "#0b0b09",
+          "#272721",
+          "#43433c",
+          "#64645c",
+          "#84847c",
+          "#a8a8a1",
+          "#cbcbc6",
+          "#efefec"
+        ]
+      },
+      "binding-clay": {
+        "role": "secondary",
+        "displayName": "Binding Clay",
+        "canonical": "#9a5836",
+        "tonalRamp": [
+          "#1b0400",
+          "#441600",
+          "#6b2e07",
+          "#914f2d",
+          "#b4704d",
+          "#d79677",
+          "#ecbfaa",
+          "#ffe9de"
+        ]
+      },
+      "correction-red": {
+        "role": "tertiary",
+        "displayName": "Correction Red",
+        "canonical": "#923521",
+        "tonalRamp": [
+          "#200000",
+          "#4d0600",
+          "#781c07",
+          "#a0412d",
+          "#c4634d",
+          "#e78b76",
+          "#f9b9a9",
+          "#ffe6de"
+        ]
+      },
+      "card-ochre": {
+        "role": "tertiary",
+        "displayName": "Card Ochre",
+        "canonical": "#6a5a2f",
+        "tonalRamp": [
+          "#100a00",
+          "#302503",
+          "#504014",
+          "#726237",
+          "#928256",
+          "#b6a77e",
+          "#d4caaf",
+          "#f3eee0"
+        ]
+      },
+      "card-plum": {
+        "role": "tertiary",
+        "displayName": "Card Plum",
+        "canonical": "#6b3f5c",
+        "tonalRamp": [
+          "#150510",
+          "#391a2f",
+          "#5c324e",
+          "#805270",
+          "#a27291",
+          "#c598b4",
+          "#e0c0d3",
+          "#fae9f3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "the book title on the setup and writing pages."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "page titles in compact layouts, such as My Novels."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "chapter titles in the editor and the Print page title. Reader chapter titles are 1.6em of the reading size."
+      },
+      "manuscript": {
+        "displayName": "Manuscript",
+        "purpose": "the editor's default. The author can change it."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "the Reader's default, on a measure of 36em. The author can change it."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "interface text, tables and dialogs."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "field labels, table headings and main-action buttons. Outlined buttons use weight 400."
+      },
+      "help": {
+        "displayName": "Help",
+        "purpose": "hints and status text, usually in Pencil Gray. Bookshelf metadata goes down to 0.8rem."
+      }
+    },
+    "shadows": [
+      {
+        "name": "cover-rest",
+        "value": "0 1px 2px rgb(41 45 37 / 6%)",
+        "purpose": "a book cover lying on the desk."
+      },
+      {
+        "name": "cover-lift",
+        "value": "0 0.25rem 0.75rem rgb(41 45 37 / 10%)",
+        "purpose": "the same cover on hover, with a Pine Ink border."
+      },
+      {
+        "name": "menu",
+        "value": "0 0.25rem 0.75rem rgb(0 0 0 / 15%)",
+        "purpose": "the open card menu."
+      },
+      {
+        "name": "selection-ring",
+        "value": "0 0 0 3px #355a42",
+        "purpose": "the current idea card or map node. This is a state, not depth."
+      }
+    ],
+    "motion": [
+      {
+        "name": "cover-hover",
+        "value": "0.15s",
+        "purpose": "Border and shadow change on book covers; removed under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "40rem"
+      },
+      {
+        "name": "writing-columns",
+        "value": "48rem"
+      },
+      {
+        "name": "wide",
+        "value": "64rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single main action in a view.",
+      "html": "<button class=\"ds-primary\">Start reading</button>",
+      "css": ".ds-primary { min-height: 2.75rem; padding: 0.5rem 1rem; font: 600 1rem system-ui, sans-serif; color: #fffefa; background: #355a42; border: 1px solid #355a42; border-radius: 0.375rem; cursor: pointer; } .ds-primary:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The default for every other action and page link.",
+      "html": "<button class=\"ds-outline\">Read book</button>",
+      "css": ".ds-outline { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 0.75rem; font: 400 1rem system-ui, sans-serif; color: #355a42; background: #ffffff; border: 1px solid #b9beb0; border-radius: 0.3rem; text-decoration: none; cursor: pointer; } .ds-outline:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirms permanent removal only.",
+      "html": "<button class=\"ds-danger\">Remove permanently</button>",
+      "css": ".ds-danger { min-height: 2.75rem; padding: 0.5rem 1rem; font: 600 1rem system-ui, sans-serif; color: #fffefa; background: #923521; border: 1px solid #923521; border-radius: 0.5rem; cursor: pointer; } .ds-danger:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "A small text action beside a heading.",
+      "html": "<button class=\"ds-quiet\">Import novel</button>",
+      "css": ".ds-quiet { min-height: 2.75rem; padding: 0 0.5rem; border: 0; background: none; color: #355a42; font: 600 0.9rem system-ui, sans-serif; cursor: pointer; } .ds-quiet:hover { text-decoration: underline; } .ds-quiet:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; }"
+    },
+    {
+      "name": "Format Toggle",
+      "kind": "button",
+      "refersTo": "toggle-pressed",
+      "description": "A formatting choice, solid while pressed.",
+      "html": "<button class=\"ds-toggle\" aria-pressed=\"true\">Paragraph</button>",
+      "css": ".ds-toggle { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 0.75rem; font: 400 1rem system-ui, sans-serif; color: #355a42; background: #ffffff; border: 1px solid #b9beb0; border-radius: 0.3rem; text-decoration: none; cursor: pointer; } .ds-toggle:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; } .ds-toggle[aria-pressed=\"true\"] { background: #355a42; color: #ffffff; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "A labeled field with a visible edge.",
+      "html": "<label class=\"ds-field\">Round name<input class=\"ds-input\" value=\"First readers\"></label>",
+      "css": ".ds-field { display: grid; gap: 0.25rem; color: #292d25; font: 600 1rem system-ui, sans-serif; } .ds-input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: 0.5rem; font: 400 1rem system-ui, sans-serif; color: #292d25; background: #ffffff; border: 1px solid #b9beb0; border-radius: 0.3rem; } .ds-input:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; }"
+    },
+    {
+      "name": "Shelf Search",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "The bookshelf's pill search field.",
+      "html": "<div class=\"ds-search\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#5b6156\" stroke-width=\"1.6\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"4.75\"/><path d=\"m10.5 10.5 3.5 3.5\"/></svg><input class=\"ds-search-input\" type=\"search\" aria-label=\"Search novels\" placeholder=\"Search by title or author\"></div>",
+      "css": ".ds-search { position: relative; } .ds-search svg { position: absolute; left: 1rem; top: calc(50% - 0.5rem); width: 1rem; height: 1rem; } .ds-search-input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: 0 1rem 0 2.5rem; border: 1px solid #b9beb0; border-radius: 999px; background: #f8f6ef; color: #292d25; font: 0.95rem system-ui, sans-serif; } .ds-search-input::placeholder { color: #5b6156; } .ds-search-input:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; }"
+    },
+    {
+      "name": "Contents Entry",
+      "kind": "nav",
+      "description": "A chapter in the Reader's contents; the current one is marked.",
+      "html": "<nav class=\"ds-contents\"><button class=\"ds-entry\" aria-current=\"true\">Chapter 1</button><button class=\"ds-entry\">Chapter 2</button></nav>",
+      "css": ".ds-contents { display: grid; gap: 0.25rem; } .ds-entry { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 0.75rem; font: 400 1rem system-ui, sans-serif; color: #355a42; background: #ffffff; border: 1px solid #b9beb0; border-radius: 0.3rem; text-decoration: none; cursor: pointer; } .ds-entry:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; } .ds-entry[aria-current] { font-weight: 700; border: 2px solid #355a42; }"
+    },
+    {
+      "name": "Book Cover",
+      "kind": "card",
+      "refersTo": "book-cover",
+      "description": "A novel on the bookshelf.",
+      "html": "<a class=\"ds-book\" href=\"#\"><strong class=\"ds-cover\">Harbor Lights</strong><span class=\"ds-caption\">Harbor Lights</span><small class=\"ds-meta\">12,400 words · 25% of goal</small></a>",
+      "css": ".ds-book { display: flex; flex-direction: column; width: 10.75rem; color: #292d25; text-decoration: none; } .ds-cover { box-sizing: border-box; position: relative; display: flex; align-items: center; aspect-ratio: 2/3; margin-bottom: 0.7rem; padding: 2.75rem 1rem 1.5rem; border: 1px solid #e0e0d7; border-radius: 0.375rem; background: #fffefa; box-shadow: 0 1px 2px rgb(41 45 37 / 6%); font: 600 1.2rem/1.35 Georgia, serif; transition: border-color 0.15s, box-shadow 0.15s; } .ds-cover::before { content: \"\"; position: absolute; top: 1rem; left: 1rem; width: 1.1rem; height: 2px; background: #355a42; } .ds-book:hover .ds-cover { border-color: #355a42; box-shadow: 0 0.25rem 0.75rem rgb(41 45 37 / 10%); } .ds-caption { font: 600 0.9rem/1.35 system-ui, sans-serif; } .ds-meta { color: #5b6156; font: 0.8rem/1.45 system-ui, sans-serif; } .ds-book:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { .ds-cover { transition: none; } }"
+    },
+    {
+      "name": "Idea Card",
+      "kind": "card",
+      "description": "A card on the idea board; its edge color and label give its type.",
+      "html": "<button class=\"ds-idea\"><span class=\"ds-idea-kind\">Place</span>The lighthouse</button>",
+      "css": ".ds-idea { box-sizing: border-box; width: 180px; height: 96px; padding: 0.6rem 0.8rem; overflow: hidden; text-align: left; color: #292d25; background: #ffffff; border: 1px solid #b9beb0; border-left: 0.4rem solid #6a5a2f; border-radius: 0.3rem; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-idea-kind { display: block; color: #5b6156; font: 0.75rem system-ui, sans-serif; } .ds-idea:focus-visible { outline: 3px solid var(--accent, #355a42); outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Writer's Desk",
+    "overview": "The Novel Way looks like a cleared desk in daylight: a cream surface, a few white sheets, dark green ink, and tools within reach. The page being written or read matters most. Controls sit around it, clearly labeled and quiet, and wait to be used.\n\nThe material is paper and ink. Thin rules and small changes in paper tone separate one thing from another. Serif type carries the author's words and the names of things. Sans-serif type carries the tools. Green ink marks what can be acted on, what is selected and where focus is.\n\nThe bookshelf is the clearest expression of the system: upright white covers on cream, a short colored stroke on each, and a serif title. It borrows no wood, leather or page-curl effects.",
+    "keyCharacteristics": [
+      "Cream desk, near-white sheets, one green ink",
+      "Serif for titles and manuscript, sans for controls",
+      "Thin borders and tonal layers instead of shadows",
+      "Plain-language labels before icons",
+      "Controls at least 44px tall",
+      "One light theme"
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "Pine Ink is the only interactive color. If something is green it can be used, is selected or has focus; the brand mark, cover strokes, card edges and charts are the only exceptions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Loss Rule",
+        "body": "Correction Red is reserved for errors, missing content and permanent removal. It never decorates and never signals mere importance.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Color Alone Rule",
+        "body": "Every color cue has a second cue: a word, a heavier border or a different shape.",
+        "section": "colors"
+      },
+      {
+        "name": "The Words and Tools Rule",
+        "body": "Page, book, chapter and dialog titles, and all manuscript text, are Georgia. Buttons, labels, fields, tables, hints and status messages are sans-serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Author's Type Rule",
+        "body": "Manuscript and reading type follow the author's settings through the `--writing-*` and `--reading-*` properties. Never hardcode a font, size, line height or measure over them. Print layout is a third, separate set of choices.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Desk Rule",
+        "body": "Panels, buttons and bars have no shadow. If a panel needs one to be noticed, fix its spacing or its border.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Solid Action Rule",
+        "body": "Each view or dialog has at most one solid green button: its main action. Everything else is outlined or quiet. Pressed toggles do not count.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do use the shared properties in `src/shared/ui/tokens.css` before adding a value.",
+      "Do make the single main action solid Pine Ink (#355a42) and outline the rest.",
+      "Do set titles and manuscript in Georgia, and controls in `var(--control-font)`.",
+      "Do give every control a 44px (2.75rem) target and the 3px focus outline.",
+      "Do state save, sharing and failure states in words.",
+      "Do show manuscript through the shared reader styles, so the Reader and beta readers see the same page.",
+      "Do honor reduced motion whenever a transition is added."
+    ],
+    "donts": [
+      "Don't add physical shelves, wood textures or heavy 3D effects.",
+      "Don't put shadows on panels, buttons or bars.",
+      "Don't introduce a second interactive color, or use Correction Red (#923521) for emphasis.",
+      "Don't use Hairline (#e0e0d7) as the only edge that identifies a control.",
+      "Don't let interface styling override the author's writing, reading or print settings.",
+      "Don't copy the wording or Folio branding found in `reference/`."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "e6baab101ce8b93a62685039687d4e3aa854b94d847cd62a6e0a255b345641bd"
+  }
+}
