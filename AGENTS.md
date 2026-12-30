@@ -207,6 +207,12 @@ Keep documentation synchronized with implementation.
 
 ## 13. Agent Development Workflow
 
+### Branches and pull requests
+
+- Check the current branch and working tree before editing, including for documentation changes.
+- Never work, commit, or push directly on `main`. If on `main`, create and switch to a descriptive task branch before making changes. Preserve any existing local work.
+- Push the task branch and use a pull request to integrate changes into `main`.
+
 Before implementing a significant feature:
 
 1. Review the existing architecture and relevant documentation.

@@ -221,7 +221,11 @@ loading never rewrites source records. See [the formatted-writing decision](docs
 Autosave (`book/autosave.ts`) keeps saving after a failure: on the next
 change and on a growing backoff, never for read-only tabs or conflicts. The
 writing view renders save status and recovery actions in one save bar that
-stays in view (`book/save-bar-view.ts`). `shared/ui/dialog-guard.ts` keeps
+stays in view (`book/save-bar-view.ts`). The session maps storage errors to
+recovery steps before publishing them to any view (`book/save-failure.ts`).
+One live region announces saving, failure and recovery for prose and notes.
+Routine success stays visible without a second announcement.
+`shared/ui/dialog-guard.ts` keeps
 dialogs with entered text open on Escape. See
 [ADR 0052](docs/adr/0052-save-recovery-on-the-writing-page.md).
 

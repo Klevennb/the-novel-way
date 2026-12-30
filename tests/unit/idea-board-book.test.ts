@@ -44,7 +44,7 @@ function harness() {
     save: async (revision: number, book: WritingBook) => {
       if (failNext) {
         failNext = false;
-        throw new Error("Disk full");
+        throw new DOMException("Disk full", "QuotaExceededError");
       }
       validateWritingTransition(saved.book, book);
       saves.push(structuredClone(book));
@@ -262,7 +262,7 @@ describe("board commands through the writing session", () => {
     await session.flush();
     expect(session.state).toMatchObject({
       status: "failed",
-      error: "Disk full",
+      error: expect.stringContaining("Free up space"),
     });
     expect(session.state.book.ideaBoard.cards).toHaveLength(1);
     session.changeIdeaBoard({

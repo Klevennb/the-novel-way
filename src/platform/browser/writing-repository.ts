@@ -6,6 +6,7 @@ import {
   type SavedWritingBook,
   type WritingBook,
   WritingConflictError,
+  MissingPictureError,
   type ControlledWritingRepository,
   type ControlExpectation,
   type WritingObservation,
@@ -153,9 +154,7 @@ export class BrowserWritingRepository implements ControlledWritingRepository {
           )
         ).length
       )
-        throw new Error(
-          "A picture file is missing from this browser's storage, so the change was not saved. Your draft is preserved; download a recovery copy and add the picture again.",
-        );
+        throw new MissingPictureError();
       const head = await this.db.heads.get(await this.context.storageKey());
       const entry = await this.context.entry();
       if (!head || !entry)

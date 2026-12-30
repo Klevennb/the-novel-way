@@ -10,7 +10,6 @@ interface NotesState {
   notes: BookNote[];
   editable: boolean;
   status: "saved" | "unsaved" | "saving" | "failed";
-  error?: string;
   canUndo: boolean;
 }
 export interface ChapterNotesPorts {
@@ -36,7 +35,7 @@ export function mountChapterNotesView(
   root: HTMLElement,
   ports: ChapterNotesPorts,
 ) {
-  root.innerHTML = `<h2>Private chapter notes</h2><p>Author-only material. Notes do not appear in the manuscript or its word count.</p><p data-empty>No chapter notes yet.</p><button data-add>Add chapter note</button><button data-add-passage>Add note to selected passage</button><button data-add-picture>Add note to selected picture</button><p class="help">To attach a note to a passage or picture, select chapter text or a picture first.</p><p data-guidance aria-live="polite"></p><button data-undo>Undo last note removal</button><p class="help">Removal can be undone until this page closes.</p><p data-save aria-live="polite"></p><p data-error role="alert"></p><div data-fields><label for="chapter-notes-list">Chapter notes</label><select id="chapter-notes-list"></select>${passageAttachmentMarkup}<label for="note-title">Note title (optional)</label><input id="note-title" type="text"><label for="note-body">Note text</label><textarea id="note-body"></textarea><button data-remove>Remove note</button></div>`;
+  root.innerHTML = `<h2>Private chapter notes</h2><p>Author-only material. Notes do not appear in the manuscript or its word count.</p><p data-empty>No chapter notes yet.</p><button data-add>Add chapter note</button><button data-add-passage>Add note to selected passage</button><button data-add-picture>Add note to selected picture</button><p class="help">To attach a note to a passage or picture, select chapter text or a picture first.</p><p data-guidance aria-live="polite"></p><button data-undo>Undo last note removal</button><p class="help">Removal can be undone until this page closes.</p><p data-save></p><p data-error role="alert"></p><div data-fields><label for="chapter-notes-list">Chapter notes</label><select id="chapter-notes-list"></select>${passageAttachmentMarkup}<label for="note-title">Note title (optional)</label><input id="note-title" type="text"><label for="note-body">Note text</label><textarea id="note-body"></textarea><button data-remove>Remove note</button></div>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Missing notes control: ${selector}`);
@@ -112,7 +111,8 @@ export function mountChapterNotesView(
           failed:
             "Notes are not saved. Your draft is retained; use Retry save or download a recovery copy.",
         }[state.status];
-    element("[data-error]").textContent = commandError || state.error || "";
+    const alert = element("[data-error]");
+    if (alert.textContent !== commandError) alert.textContent = commandError;
   };
   const run = (command: () => void) => {
     try {
@@ -125,9 +125,10 @@ export function mountChapterNotesView(
         "Chapter note command failed",
         error instanceof Error ? error.name : "Unknown error",
       );
-      commandError =
-        "Could not change this note. Your entered text is still available; download a recovery copy before reopening.";
-      element("[data-error]").textContent = commandError;
+      // Rejected text already has a visible note status and a save-bar announcement.
+      commandError = rawDraft
+        ? ""
+        : "Could not change this note. Your entered text is still available; download a recovery copy before reopening.";
       render();
       ports.draftChanged?.();
     }
@@ -210,7 +211,7 @@ export function mountChapterNotesView(
   const edit = () =>
     run(() => {
       if (!selected) return;
-      rawDraft = {
+      const draft = {
         id: selected,
         chapterId:
           rawDraft?.chapterId ??
@@ -218,8 +219,14 @@ export function mountChapterNotesView(
         title: title.value,
         body: body.value,
       };
-      ports.edit(selected, title.value, body.value);
-      rawDraft = undefined;
+      // An accepted edit renders synchronously. Only a rejection needs recovery.
+      try {
+        ports.edit(selected, draft.title, draft.body);
+        rawDraft = undefined;
+      } catch (error) {
+        rawDraft = draft;
+        throw error;
+      }
       render();
     });
   title.addEventListener("input", edit);

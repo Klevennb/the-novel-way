@@ -88,7 +88,6 @@ export function mountWritingView(
           state.access === "editable" &&
           !state.conflict,
         status: state.status,
-        error: state.error,
         canUndo: session.canUndoNoteRemoval,
       };
     },
@@ -312,9 +311,11 @@ export function mountWritingView(
       retrying: autosave.retrying,
     });
     const readOnly = state.access !== "editable";
-    element<HTMLElement>("#ownership").textContent = readOnly
+    const ownership = element<HTMLElement>("#ownership");
+    const notice = readOnly
       ? "Read-only. Another tab or window may be editing this book, so nothing typed here is saved. Take editing control to write here."
       : "This tab controls editing.";
+    if (ownership.textContent !== notice) ownership.textContent = notice;
     element<HTMLElement>("#access-notice").dataset.access = readOnly
       ? "read-only"
       : "editable";
@@ -409,7 +410,14 @@ export function mountWritingView(
     }
   };
   const unsubscribe = session.subscribe(refresh);
-  element<HTMLButtonElement>("#retry").addEventListener("click", retrySave);
+  const retry = element<HTMLButtonElement>("#retry");
+  retry.addEventListener("click", async () => {
+    await autosave.retryNow();
+    const { activeElement, body } = root.ownerDocument;
+    if (activeElement !== body && activeElement !== retry) return;
+    if (session.state.status === "saved" && session.state.access === "editable")
+      richEditor?.focus();
+  });
   recovery.addEventListener("click", () => {
     try {
       recover();

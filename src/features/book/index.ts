@@ -36,6 +36,7 @@ export type { WritingState } from "./writing-session";
 export { openWritingBook, savedWritingBookSchema } from "./writing-validation";
 export { mountWritingView } from "./writing-view";
 export type { WritingView } from "./writing-view";
+export { MissingPictureError } from "./save-failure";
 export {
   BookInTrashError,
   BookMissingError,

@@ -161,6 +161,10 @@ test("writing navigation and recovery include rejected raw notes even after the 
   await body.fill("Raw notes must be included in recovery");
   await page.evaluate(() => window.noteWritingHarness.flush());
   await expect(page.getByRole("status")).toHaveText("Save failed");
+  await expect(page.locator("#save-announcement")).toContainText(
+    "Note changes could not be saved",
+  );
+  await expect(page.locator("#notes-region [role=alert]")).toBeEmpty();
   expect(await page.evaluate(() => window.noteWritingHarness.unsafe())).toBe(
     true,
   );
@@ -181,4 +185,6 @@ test("writing navigation and recovery include rejected raw notes even after the 
   expect(recovery.unprocessedNotes.body).toBe(
     "Raw notes must be included in recovery",
   );
+  await body.fill("Accepted note");
+  await expect(page.locator("#save-announcement")).toHaveText("Changes saved.");
 });

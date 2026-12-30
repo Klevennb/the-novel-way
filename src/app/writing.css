@@ -571,6 +571,7 @@ summary {
 #rich-editor .footnote-marker.ProseMirror-selectednode {
   outline-offset: 1px;
 }
+#save-bar .visually-hidden,
 #rich-editor .visually-hidden {
   position: absolute;
   width: 1px;

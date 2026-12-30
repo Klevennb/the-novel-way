@@ -2,7 +2,11 @@ import type { Page } from "@playwright/test";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { prose } from "./transfer-helpers";
-import { breakBookSaves, repairBookSaves } from "./storage-failure";
+import {
+  breakBookSaves,
+  repairBookSaves,
+  retrySaveAfterRepair,
+} from "./storage-failure";
 
 const status = (page: Page) => page.locator("#save-status");
 
@@ -12,6 +16,58 @@ async function createBook(page: Page, text = "The tide turned early.") {
   await prose(page).fill(text);
   await expect(status(page)).toHaveText("Saved");
 }
+
+test("one save announcement covers text and notes, and Retry returns to the cursor", async ({
+  page,
+}) => {
+  await createBook(page, "The tide.");
+  await breakBookSaves(page);
+  const editor = prose(page);
+  await editor.press("End");
+  await editor.press("ArrowLeft");
+  const announcements = await page.evaluateHandle(() => {
+    const messages: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.textContent) messages.push(node.textContent);
+        }
+      }
+    });
+    for (const region of document.querySelectorAll(
+      ':is(#save-bar, #notes-region) :is([role=status],[role=alert],[aria-live]):not([aria-live="off"])',
+    ))
+      observer.observe(region, { childList: true, subtree: true });
+    return messages;
+  });
+  await page.keyboard.type(" rose");
+  await expect(status(page)).toHaveText("Save failed");
+  await expect(page.locator("#save-error")).toContainText("Free up space");
+  await page.locator("#retry").focus();
+  await retrySaveAfterRepair(page);
+  await expect(status(page)).toHaveText("Saved");
+  await expect(editor).toBeFocused();
+  await page.keyboard.type(" again");
+  await expect(editor).toHaveText("The tide rose again.");
+  await expect(status(page)).toHaveText("Saved");
+  await page
+    .getByRole("button", { name: "Add chapter note", exact: true })
+    .click();
+  await expect(status(page)).toHaveText("Saved");
+  await page
+    .getByRole("textbox", { name: "Note text", exact: true })
+    .fill("Check the tide.");
+  await expect(status(page)).toHaveText("Saved");
+  expect(await announcements.jsonValue()).toEqual([
+    "Saving…",
+    expect.stringContaining("Free up space"),
+    "Saving…",
+    "Changes saved.",
+    "Saving…",
+    "Saving…",
+    "Saving…",
+  ]);
+});
 
 test("autosave keeps trying after a failure, and the failure stays in view", async ({
   page,
