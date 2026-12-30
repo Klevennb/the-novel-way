@@ -16,7 +16,8 @@
 
 ## Comments
 
-Implemented on `feat/beta-08-approve-access-requests`. See
+Implemented on `feat/beta-08-approve-access-requests` in [PR #47](https://github.com/Klevennb/the-novel-way/pull/47).
+See
 [ADR 0051](../../../docs/adr/0051-access-requests.md).
 
 - Immediate entry remains the default. Manual approval asks for a name and
