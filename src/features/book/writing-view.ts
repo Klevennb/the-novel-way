@@ -21,7 +21,7 @@ import { createPlaceMemory } from "./place-memory";
 import { withUnprocessedDrafts } from "./writing-recovery";
 
 export interface WritingDownloads {
-  download(text: string): void;
+  download(text: string, fileName: string): void;
   navigate(href: string): void;
 }
 export interface WritingView {
@@ -251,6 +251,7 @@ export function mountWritingView(
           ? citations.recoveryDraft()
           : undefined,
       }),
+      session.recoveryFileName(),
     );
   const showError = (error: unknown) => {
     editorFailed = true;
@@ -422,7 +423,10 @@ export function mountWritingView(
     "click",
     () => {
       try {
-        files.download(workspace.savedRecoveryDownload());
+        files.download(
+          workspace.savedRecoveryDownload(),
+          session.recoveryFileName("saved version"),
+        );
       } catch (error) {
         showError(error);
       }

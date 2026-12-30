@@ -52,3 +52,15 @@ export function reminderText(reminder: BackupReminder): string {
     : "and no full backup download has been requested in this browser";
   return `Your book has changed ${last}. When convenient, download a full backup and keep it outside this browser. Restore points stay in this browser and are lost if its data is cleared.`;
 }
+
+/**
+ * The short form shown beside the save status while a backup is due. It
+ * stays brief because the save bar stays in view; the full reminder text is
+ * in the Book backup section.
+ */
+export function reminderNotice(reminder: BackupReminder): string {
+  if (reminder.kind === "none") return "";
+  return reminder.lastRequestedAt
+    ? `Backup due (last ${reminder.lastRequestedAt.slice(0, 10)}).`
+    : "Backup due.";
+}

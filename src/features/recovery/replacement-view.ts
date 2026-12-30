@@ -1,4 +1,5 @@
 import { isQuotaFailure } from "../../shared/primitives/storage-errors";
+import { bookFileName } from "../book";
 import { decodeBackup, encodeBackup } from "./backup-codec";
 import {
   MAX_BACKUP_BYTES,
@@ -23,7 +24,9 @@ export interface ReplacementViewPorts {
   repository: BackupRepository;
   /** Flush writing and refuse while unsaved editor work needs attention. */
   prepare(): Promise<void>;
-  download(bytes: Uint8Array<ArrayBuffer>): void;
+  download(bytes: Uint8Array<ArrayBuffer>, fileName: string): void;
+  /** The current time, for dating the backup's file name. */
+  now(): string;
   /** Run the handoff with writing input blocked. */
   replace(action: () => Promise<void>): Promise<void>;
   restored(): Promise<void>;
@@ -124,7 +127,10 @@ export function mountReplacementView(
       const snapshot = await ports.repository.snapshot();
       if (!snapshot)
         throw new Error("Create or restore a book before starting another.");
-      ports.download(await encodeBackup(snapshot));
+      ports.download(
+        await encodeBackup(snapshot),
+        bookFileName(snapshot.active.book, ports.now(), "backup"),
+      );
       message.textContent =
         "Backup download requested. Now choose the downloaded file to check it.";
     });

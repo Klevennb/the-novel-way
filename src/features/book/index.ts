@@ -30,6 +30,8 @@ export type {
   WritingChapter,
 } from "./writing-book";
 export { WritingSession } from "./writing-session";
+export { bookFileName, fileTitle } from "./book-file-names";
+export type { BookFileKind } from "./book-file-names";
 export { goalSummary, goalMessage, manuscriptWords } from "./writing-goal";
 export type { GoalSummary } from "./writing-goal";
 export type { WritingState } from "./writing-session";

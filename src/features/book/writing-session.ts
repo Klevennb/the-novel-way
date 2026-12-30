@@ -1,3 +1,4 @@
+import { bookFileName } from "./book-file-names";
 import {
   withCover,
   withMarkerStyle,
@@ -502,6 +503,10 @@ export class WritingSession {
       book: structuredClone(committed.book),
     });
     return true;
+  }
+  /** What to call this tab's recovery copy when it is downloaded. */
+  recoveryFileName(kind: "recovery" | "saved version" = "recovery"): string {
+    return bookFileName(this.current.book, this.ports.now(), kind);
   }
   recoveryDownload(): string {
     return JSON.stringify(

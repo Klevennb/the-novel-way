@@ -1,9 +1,16 @@
-import { chapterText, orderedChapters, type SavedWritingBook } from "../book";
+import {
+  bookFileName,
+  chapterText,
+  orderedChapters,
+  type SavedWritingBook,
+} from "../book";
 
 export interface StorageUpgradeViewPorts {
   raw: unknown;
   saved: SavedWritingBook;
-  download(text: string): void;
+  download(text: string, fileName: string): void;
+  /** The current time, for dating the recovery copy's file name. */
+  now(): string;
   upgrade(): Promise<void>;
   reopened(): Promise<void>;
 }
@@ -36,7 +43,10 @@ export function mountStorageUpgradeView(
     chapters.append(details);
   }
   recovery.addEventListener("click", () =>
-    ports.download(JSON.stringify(ports.raw, null, 2)),
+    ports.download(
+      JSON.stringify(ports.raw, null, 2),
+      bookFileName(ports.saved.book, ports.now(), "recovery"),
+    ),
   );
   upgrade.addEventListener("click", () => {
     upgrade.disabled = true;

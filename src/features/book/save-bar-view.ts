@@ -5,7 +5,7 @@ import type { SaveStatus, WritingState } from "./writing-session";
  * The save bar stays in view while the author scrolls the book, so a failed
  * save and its recovery actions are never thousands of pixels away.
  */
-export const saveBarMarkup = `<div id="save-bar" class="save-bar" data-state="saved"><span id="save-announcement" aria-live="polite" aria-atomic="true" class="visually-hidden"></span><p id="save-status" role="status" aria-live="off"></p><p id="word-count"></p><p id="save-error"></p><p id="save-retry-note" hidden>Trying again automatically. Keep this tab open, or download a recovery copy.</p><div class="save-bar-actions"><button type="button" id="retry" hidden>Retry save</button><button type="button" id="download">Download recovery copy</button><button type="button" id="download-saved" hidden>Download saved version</button></div></div>`;
+export const saveBarMarkup = `<div id="save-bar" class="save-bar" data-state="saved"><span id="save-announcement" aria-live="polite" aria-atomic="true" class="visually-hidden"></span><p id="save-status" role="status" aria-live="off"></p><p id="word-count"></p><p id="backup-notice" class="backup-notice" hidden></p><p id="save-error"></p><p id="save-retry-note" hidden>Trying again automatically. Keep this tab open, or download a recovery copy.</p><div class="save-bar-actions"><button type="button" id="retry" hidden>Retry save</button><button type="button" id="download">Download recovery copy</button><button type="button" id="download-saved" hidden>Download saved version</button></div></div>`;
 
 const STATUS_WORDS: Record<SaveStatus, string> = {
   saved: "Saved",

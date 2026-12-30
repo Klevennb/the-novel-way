@@ -409,7 +409,7 @@ Keep interfaces narrow and tied to use cases:
 
 - Book/unit-of-work repositories: load a validated snapshot, read revision, and atomically commit expected-revision changes.
 - Media store: persist/read blobs, inspect referenced assets, and release unreferenced derivatives safely.
-- File gateway: choose a backup/JSON transfer/image, return a downloadable package/JSON/PDF, and report supported operations. Browser downloads are not assumed to prove durable external backup storage.
+- File gateway: choose a backup/JSON transfer/image, return a downloadable package/JSON/PDF, and report supported operations. Browser downloads are not assumed to prove durable external backup storage. Features name the file (`book/book-file-names.ts` for backups and recovery copies: the title, made safe for file systems, and the book's writing day); the gateway only saves it.
 - Clock: UTC instant and calendar-day calculations for a chosen reporting timezone.
 - Print service: request an artifact for an immutable content/layout key, report progress/failure, and cancel or supersede requests.
 - Lifecycle/capacity adapter: startup, offline preparation, storage status, and safe update coordination.
@@ -538,7 +538,9 @@ the author retries saving the existing card rather than creating another.
 ## Restore points and retention (ticket 26)
 
 The recovery feature owns the pure retention policy (`restore-points.ts`),
-the `CheckpointScheduler`, backup reminders (`backup-reminder.ts`), cleanup
+the `CheckpointScheduler`, backup reminders (`backup-reminder.ts`, shown in
+full under Book backup and briefly in the save bar by `backup-notice-view.ts`,
+through a slot the writing page reserves), cleanup
 rules (`storage-cleanup.ts`) and the "Restore points" and "Storage and
 cleanup" views, behind the `RestorePointStore` and `StorageMaintenance`
 ports. Browser adapters (`restore-point-store.ts`, `storage-maintenance.ts`,

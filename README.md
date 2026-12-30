@@ -92,7 +92,9 @@ switching versions. If the browser blocks copying, use its Copy command on
 the selected draft. Use the recovery download to keep formatting and notes.
 
 **Keep full backups outside the browser.** Choose **Download full backup** and
-keep the `.novelway` file somewhere safe. Browser storage belongs to one browser
+keep the `.novelway` file, named after the book and the day, somewhere safe.
+The save bar says **Backup due** when the book has changed since a backup was
+last requested a day or more ago. Browser storage belongs to one browser
 profile and one exact address (scheme, host, and port). Clearing site data can
 remove your book; persistent storage and restore points do not replace backups.
 
