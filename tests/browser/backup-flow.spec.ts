@@ -64,7 +64,9 @@ test("downloaded backup restores across browsers on a fresh installation and pre
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full backup" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe("the-novel-way.novelway");
+  expect(download.suggestedFilename()).toMatch(
+    /^My book \d{4}-\d{2}-\d{2}\.novelway$/,
+  );
   const path = await download.path();
   if (!path) throw new Error("Backup download is missing");
   const file = {

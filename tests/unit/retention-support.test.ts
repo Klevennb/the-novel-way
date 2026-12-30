@@ -6,6 +6,7 @@ import {
 import {
   CheckpointScheduler,
   backupReminder,
+  reminderNotice,
   reminderText,
   storagePressure,
   unreachablePictures,
@@ -59,6 +60,16 @@ describe("backup reminders", () => {
       /no full backup download has been requested/,
     );
     expect(reminderText({ kind: "none" })).toBe("");
+  });
+
+  test("the short notice follows the same reminder", () => {
+    expect(reminderNotice({ kind: "none" })).toBe("");
+    expect(reminderNotice({ kind: "due", lastRequestedAt: after(1) })).toMatch(
+      /^Backup due \(last \d{4}-\d{2}-\d{2}\)\.$/,
+    );
+    expect(reminderNotice({ kind: "due", lastRequestedAt: null })).toBe(
+      "Backup due.",
+    );
   });
 });
 

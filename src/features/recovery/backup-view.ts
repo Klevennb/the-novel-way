@@ -1,5 +1,6 @@
 import { encodeBackup, decodeBackup } from "./backup-codec";
 import {
+  bookFileName,
   orderedChapters,
   type SavedWritingBook,
   type WritingObservation,
@@ -16,14 +17,18 @@ import {
 import {
   backupReminder,
   reminderText,
+  type BackupReminder,
   type BackupRequestLog,
 } from "./backup-reminder";
+import { renderBackupNotice } from "./backup-notice-view";
 
 export interface BackupViewPorts {
   repository: BackupRepository;
   inspect(): Promise<WritingObservation>;
   prepare(): Promise<void>;
-  download(bytes: Uint8Array<ArrayBuffer>): void;
+  download(bytes: Uint8Array<ArrayBuffer>, fileName: string): void;
+  /** The current time, for dating the backup's file name. */
+  now(): string;
   restored(): Promise<void>;
   replace(action: () => Promise<void>): Promise<void>;
   legacy?: {
@@ -36,6 +41,8 @@ export interface BackupViewPorts {
     log: BackupRequestLog;
     now(): string;
     saved(): Promise<SavedWritingBook | null>;
+    /** Where the short reminder goes, beside the save status, if shown. */
+    notice?(): HTMLElement | null;
   };
 }
 
@@ -176,12 +183,13 @@ export function mountBackupView(
   const refreshReminder = async () => {
     const reminder = ports.reminder;
     const saved = reminder ? await reminder.saved() : null;
-    element<HTMLElement>("#backup-reminder").textContent =
+    const due: BackupReminder =
       reminder && saved
-        ? reminderText(
-            backupReminder(saved, reminder.log.read(), reminder.now()),
-          )
-        : "";
+        ? backupReminder(saved, reminder.log.read(), reminder.now())
+        : { kind: "none" };
+    element<HTMLElement>("#backup-reminder").textContent = reminderText(due);
+    const slot = reminder?.notice?.();
+    if (slot) renderBackupNotice(slot, due, download);
   };
   element("#legacy-diagnostic").addEventListener("click", () => {
     void run(async () => {
@@ -196,7 +204,10 @@ export function mountBackupView(
         throw new Error(
           "Create or restore a book before downloading a full backup.",
         );
-      ports.download(await encodeBackup(snapshot));
+      ports.download(
+        await encodeBackup(snapshot),
+        bookFileName(snapshot.active.book, ports.now(), "backup"),
+      );
       ports.reminder?.log.record({
         bookId: snapshot.active.book.id,
         revision: snapshot.active.revision,

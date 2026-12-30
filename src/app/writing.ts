@@ -204,17 +204,20 @@ async function start(root: HTMLElement): Promise<void> {
       });
     } else if (opened.kind === "recovery") {
       root.innerHTML = `<h1>Your stored book needs recovery</h1><p>This version cannot safely edit the stored content. It has been preserved. Download a recovery copy and use a compatible version of the app.</p><button>Download recovery copy</button>`;
-      root
-        .querySelector("button")
-        ?.addEventListener("click", () =>
-          downloadRecovery(JSON.stringify(opened.raw, null, 2)),
-        );
+      root.querySelector("button")?.addEventListener("click", () =>
+        // An unreadable book has no title this version can trust.
+        downloadRecovery(
+          JSON.stringify(opened.raw, null, 2),
+          "the-novel-way-recovery.json",
+        ),
+      );
       mountDiagnosticAction(root);
     } else if (storageUpgradeState(raw) === "required") {
       mountStorageUpgradeView(root, {
         raw,
         saved: opened.saved,
         download: downloadRecovery,
+        now: ports.now,
         upgrade: async () => {
           try {
             await upgradeStoredBook(raw, backupRepository);
@@ -344,8 +347,10 @@ const backup = mountBackupView(mountRequired("#backup"), {
       const opened = openWritingBook(await repository.load());
       return opened.kind === "editable" ? opened.saved : null;
     },
+    notice: () => document.querySelector<HTMLElement>("#backup-notice"),
   },
   download: downloadBackup,
+  now: ports.now,
   prepare: prepareBackup,
   replace: guardedReplacement(
     "Save or download your unsaved draft before restoring. Your draft remains available in the editor.",
@@ -355,6 +360,7 @@ const backup = mountBackupView(mountRequired("#backup"), {
 const replacement = mountReplacementView(mountRequired("#replacement"), {
   repository: new BrowserBackupRepository(undefined, { entryId: selection }),
   download: downloadBackup,
+  now: ports.now,
   prepare: prepareBackup,
   replace: guardedReplacement(
     "Save or download your unsaved draft before importing a transfer. Your draft remains available in the editor.",

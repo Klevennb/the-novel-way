@@ -67,6 +67,17 @@ section {
 #save-error:empty {
   display: none;
 }
+/* An overdue backup is mentioned quietly, with a way to the backup. */
+.backup-notice[hidden] {
+  display: none;
+}
+.backup-notice a {
+  /* Padding widens the tap area without spacing out wrapped lines. */
+  padding-block: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+}
 /* A failed save is written in Correction Red with its recovery beside it. */
 .save-bar[data-state="failed"] {
   background: var(--surface);

@@ -76,6 +76,7 @@ export {
   backupReminder,
   backupRequestSchema,
   reminderText,
+  reminderNotice,
 } from "./backup-reminder";
 export type {
   BackupReminder,

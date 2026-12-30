@@ -32,6 +32,9 @@ point to the right place.
   one announcement when saving starts, fails or recovers.
 - **Conflicting versions (F17)** show both chapters with changes marked.
   Copy my draft puts the unsaved chapter’s plain text on the clipboard.
+- **Backup names and reminder (F19, F20):** backups and recovery copies are
+  named after the book and its writing day, and the save bar says when a
+  backup is due, with a link to it.
 - **Partly fixed (F21)** Taking control and retrying a save now return
   focus to the text.
 
@@ -57,11 +60,6 @@ point to the right place.
       chapter text and notes. Name the form that is waiting and link to it.
 - [ ] **F18** Four similar download actions. Offer one "Back up this book"
       action and put transfer and recovery files elsewhere.
-- [ ] **F19** Every backup downloads as `the-novel-way.novelway`. Name it
-      after the book and the date. (`backup-download.ts`,
-      `recovery-download.ts`)
-- [ ] **F20** The backup reminder sits far down the page. Show a quiet
-      notice beside the save status when a backup is overdue.
 - [ ] **F21** After moving a chapter, focus the next move
       button and announce the new position.
 

@@ -650,6 +650,16 @@ Wait for **Saved**, then choose **Download full backup**. Keep the downloaded
 file outside the browser. Requesting a download does not prove it was durably
 stored; keep and check the external copy.
 
+Downloads are named after the book and its writing day, such as
+`Harbour Story 2026-12-30.novelway` for a full backup and
+`Harbour Story 2026-12-30 recovery.json` for a recovery copy. Characters that
+file names can't hold are replaced, and a book with no usable title is saved
+as `the-novel-way`.
+
+When the book has changed and a day has passed since its last full backup
+request, the save bar says **Backup due**. **Go to backup** takes you to
+**Download full backup**.
+
 To replace an existing novel, open that novel and use **Choose full backup**
 under **Book backup**. Check the preview before confirming. To keep both
 novels on the shelf, use **Import novel** instead. Backups can move supported data

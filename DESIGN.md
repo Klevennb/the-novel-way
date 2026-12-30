@@ -281,7 +281,7 @@ Plain, labeled and steady. They have no motion or hover color unless noted.
 
 Save and progress states are written out in words: Unsaved, Saving, Saved, Save failed. Failures use Correction Red and place their recovery actions beside them. Out-of-date counts turn italic and Pencil Gray.
 
-On the writing page, status lives in a **save bar** that stays at the top of the window while the book scrolls: the status in bold, the word count, then Retry save (only after a failure) and Download recovery copy on the right. It is Desk Cream with a hairline border. A failed save turns its border and status Correction Red and shows the error and "Trying again automatically" on their own lines.
+On the writing page, status lives in a **save bar** that stays at the top of the window while the book scrolls: the status in bold, the word count, then Retry save (only after a failure) and Download recovery copy on the right. It is Desk Cream with a hairline border. A failed save turns its border and status Correction Red and shows the error and "Trying again automatically" on their own lines. When a full backup is due, a Pencil Gray line after the word count says so, with a Pine Ink **Go to backup** link; it is never red, because nothing has been lost.
 
 A read-only tab shows an Aside Cream notice with a Pencil Gray border right under the save bar, saying why nothing typed is saved, with Take editing control beside it. Its chapter text turns Aside Cream with a dashed border.
 

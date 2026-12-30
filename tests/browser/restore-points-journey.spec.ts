@@ -106,6 +106,8 @@ test("a day after unsaved-to-backup changes, remind gently; expired trash is rem
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await write(page, "Words that change the book");
   await expect(page.locator("#backup-reminder")).toHaveText("");
+  const notice = page.locator("#backup-notice");
+  await expect(notice).toBeHidden();
   await page.getByText("Organize chapters", { exact: true }).click();
   await page.getByLabel("New chapter title", { exact: true }).fill("Doomed");
   await page
@@ -123,6 +125,14 @@ test("a day after unsaved-to-backup changes, remind gently; expired trash is rem
   await expect(page.locator("#backup-reminder")).toContainText(
     "no full backup download has been requested",
   );
+  // The same reminder sits beside the save status, which stays in view.
+  await expect(page.locator("#save-bar").locator(notice)).toHaveText(
+    "Backup due. Go to backup",
+  );
+  await notice.getByRole("link", { name: "Go to backup" }).click();
+  await expect(
+    page.getByRole("button", { name: "Download full backup", exact: true }),
+  ).toBeFocused();
   await expect(page.locator("#trash-summary")).toHaveText(
     "1 item in trash; 0 eligible for permanent removal.",
   );
@@ -137,11 +147,16 @@ test("a day after unsaved-to-backup changes, remind gently; expired trash is rem
   await page
     .getByRole("button", { name: "Download full backup", exact: true })
     .click();
-  await download;
+  // Named after the book and its writing day in the page's time zone.
+  const day = await page.evaluate(() => new Date().toLocaleDateString("en-CA"));
+  expect((await download).suggestedFilename()).toBe(
+    `Reminder story ${day}.novelway`,
+  );
   await expect(page.locator("#backup-message")).toContainText(
     "Backup download requested",
   );
   await expect(page.locator("#backup-reminder")).toHaveText("");
+  await expect(notice).toBeHidden();
 
   await page.clock.setFixedTime(minutes(31 * 24 * 60));
   await page.reload();

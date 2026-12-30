@@ -88,13 +88,15 @@ test("the loaded writing app commits canonical prose and activity without a netw
   await expect(second.getByRole("status")).toHaveText("Saved");
   const download = second.waitForEvent("download");
   await second.getByRole("button", { name: "Download recovery copy" }).click();
-  expect((await download).suggestedFilename()).toBe(
-    "the-novel-way-recovery.json",
+  expect((await download).suggestedFilename()).toMatch(
+    /^My book \d{4}-\d{2}-\d{2} recovery\.json$/,
   );
   const backup = second.waitForEvent("download");
   await second.getByRole("button", { name: "Download full backup" }).click();
   const fullBackup = await backup;
-  expect(fullBackup.suggestedFilename()).toBe("the-novel-way.novelway");
+  expect(fullBackup.suggestedFilename()).toMatch(
+    /^My book \d{4}-\d{2}-\d{2}\.novelway$/,
+  );
   const path = await fullBackup.path();
   if (!path) throw new Error("Offline backup is missing");
   await second.getByLabel("Choose full backup").setInputFiles(path);
