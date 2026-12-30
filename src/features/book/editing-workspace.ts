@@ -1,13 +1,22 @@
 import { orderedChapters, type WritingPorts } from "./writing-book";
 import type {
   ControlledWritingRepository,
+  OwnerPresence,
   WritingObservation,
 } from "./writing-control";
 import {
   BookInTrashError,
   BookMissingError,
   WritingConflictError,
+  unknownPresence,
 } from "./writing-control";
+
+/**
+ * How long opening a book waits for a recorded owner's page to finish
+ * closing. A reload or a navigation can start this page a moment before the
+ * browser lets go of the page it replaces.
+ */
+export const OPEN_PRESENCE_WAIT_MS = 1_000;
 import { WritingSession } from "./writing-session";
 import { openWritingBook } from "./writing-validation";
 
@@ -18,6 +27,7 @@ export class EditingWorkspace {
     private readonly repository: ControlledWritingRepository,
     ports: WritingPorts,
     private observation: WritingObservation,
+    private readonly presence: OwnerPresence,
   ) {
     const opened = openWritingBook(observation.raw);
     if (opened.kind !== "editable")
@@ -35,16 +45,27 @@ export class EditingWorkspace {
     )
       this.session.selectChapter(id);
   }
+  /**
+   * Open the book, claiming editing control when no page holds it: when
+   * none is recorded, or the recorded page is gone. The claim is fenced, so
+   * a page that is still editing is never overridden.
+   */
   static async open(
     repository: ControlledWritingRepository,
     ports: WritingPorts,
+    presence: OwnerPresence = unknownPresence,
   ): Promise<EditingWorkspace> {
     let observation = await repository.inspect();
     let claimFailed = false;
     const opened = openWritingBook(observation.raw);
     if (opened.kind !== "editable")
       throw new Error("The stored book needs recovery.");
-    if (observation.control.owner === null) {
+    const owner = observation.control.owner;
+    if (
+      owner === null ||
+      (owner !== repository.ownerId &&
+        (await presence.isGone(owner, OPEN_PRESENCE_WAIT_MS)))
+    ) {
       try {
         observation = await repository.claim({
           revision: opened.saved.revision,
@@ -55,7 +76,12 @@ export class EditingWorkspace {
         observation = await repository.inspect();
       }
     }
-    const workspace = new EditingWorkspace(repository, ports, observation);
+    const workspace = new EditingWorkspace(
+      repository,
+      ports,
+      observation,
+      presence,
+    );
     if (claimFailed)
       workspace.session.pause(
         "Could not claim editing control. Check browser storage and try taking control again.",
@@ -65,8 +91,13 @@ export class EditingWorkspace {
   async refresh(): Promise<void> {
     const sequence = ++this.sequence;
     try {
-      const observation = await this.repository.inspect();
-      if (sequence === this.sequence) this.apply(observation);
+      let observation = await this.repository.inspect();
+      if (sequence !== this.sequence) return;
+      if (await this.canAdopt(observation)) {
+        observation = await this.adopt(observation);
+        if (sequence !== this.sequence) return;
+      }
+      this.apply(observation);
     } catch (error) {
       if (sequence === this.sequence)
         this.session.pause(
@@ -76,6 +107,37 @@ export class EditingWorkspace {
               ? "This novel was removed permanently in another tab. Nothing will be saved to it or to another novel. Download your draft to keep it."
               : "Could not check editing control. Your draft is preserved. Retry checking before continuing.",
         );
+    }
+  }
+  /**
+   * A read-only page with nothing to lose takes over when the owning page
+   * closed, crashed or navigated away without handing control back. Control
+   * that was handed back stays free, so the book can be moved to Trash; a
+   * reader takes it with Take editing control.
+   */
+  private async canAdopt(observation: WritingObservation): Promise<boolean> {
+    const { owner } = observation.control;
+    const { status, conflict, access } = this.session.state;
+    if (access === "editable") return false;
+    if (status !== "saved" || conflict) return false;
+    if (owner === null || owner === this.repository.ownerId) return false;
+    return this.presence.isGone(owner, 0);
+  }
+  private async adopt(
+    observation: WritingObservation,
+  ): Promise<WritingObservation> {
+    const opened = openWritingBook(observation.raw);
+    if (opened.kind !== "editable") return observation;
+    try {
+      return await this.repository.claim({
+        revision: opened.saved.revision,
+        control: observation.control,
+      });
+    } catch (error) {
+      // Another page claimed first; it is editing, so stay read-only.
+      if (error instanceof WritingConflictError)
+        return this.repository.inspect();
+      throw error;
     }
   }
   private apply(observation: WritingObservation): void {

@@ -2,7 +2,9 @@
 main,
 #backup,
 #replacement,
-#transfer {
+#transfer,
+#restore-points,
+#storage {
   max-width: 56rem;
   margin: 3rem auto;
   padding: var(--space);
@@ -23,13 +25,89 @@ section {
   border-radius: 0.5rem;
   padding: clamp(1rem, 4vw, 2rem);
 }
-.writing-meta {
+/* Focused controls scroll clear of the save bar, never beneath it. */
+:root {
+  scroll-padding-top: 7rem;
+}
+/* The save bar stays in view while the book scrolls beneath it. */
+.save-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
-  justify-content: space-between;
-  gap: var(--space);
-  font:
-    0.9rem system-ui,
-    sans-serif;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space);
+  margin-block: var(--space);
+  padding: 0.25rem var(--space);
+  font: 0.9rem/1.5 var(--control-font);
+  color: var(--muted);
+  background: var(--background);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+.save-bar p {
+  margin: 0;
+}
+#save-status {
+  font-weight: 600;
+  color: var(--ink);
+}
+.save-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  margin-inline-start: auto;
+}
+.save-bar button {
+  min-height: var(--touch-target);
+  margin: 0.25rem 0;
+  font: 600 0.9rem var(--control-font);
+}
+#save-error:empty {
+  display: none;
+}
+/* A failed save is written in Correction Red with its recovery beside it. */
+.save-bar[data-state="failed"] {
+  background: var(--surface);
+  border-color: var(--error);
+}
+.save-bar[data-state="failed"] #save-status,
+#save-error {
+  color: var(--error);
+}
+#save-error,
+#save-retry-note {
+  flex-basis: 100%;
+}
+/* Read-only: a notice right above the text and a page that looks inert. */
+.access-notice[data-access="read-only"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space);
+  margin-block: var(--space);
+  padding: 0.5rem var(--space);
+  font: 1rem/1.5 var(--control-font);
+  background: var(--aside);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+}
+.access-notice[data-access="read-only"] p {
+  flex: 1 1 20rem;
+  margin: 0.5rem 0;
+}
+.access-notice[data-access="editable"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#writing-page[data-access="read-only"] #rich-editor .ProseMirror {
+  background: var(--aside);
+  border-style: dashed;
 }
 label {
   display: block;
@@ -40,7 +118,7 @@ textarea {
   min-height: 24rem;
   resize: vertical;
   padding: var(--space);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   font:
     1.15rem/1.7 Georgia,
     serif;
@@ -49,13 +127,50 @@ textarea {
 }
 button {
   font: inherit;
-  padding: 0.6rem 0.8rem;
+  font-family: var(--control-font);
+  min-height: var(--touch-target);
+  padding: 0.5rem 0.75rem;
   margin: 0.5rem 0.5rem 0.5rem 0;
   color: var(--accent);
   background: white;
   border: 1px solid var(--border);
-  border-radius: 0.3rem;
+  border-radius: var(--radius-control);
   cursor: pointer;
+}
+/*
+ * Every field on the page, in the control font at the shared target size.
+ * Zero specificity, so a feature's own width and spacing still apply.
+ */
+:where(input, select) {
+  font-family: var(--control-font);
+}
+:where(
+  select,
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"])
+) {
+  min-height: var(--touch-target);
+  padding: 0.5rem;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+}
+/*
+ * Checkboxes and radios keep their native size, in Pine Ink. The ID raises
+ * this above panel field rules that would stretch them to full width.
+ */
+:is(#app, aside) input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+label,
+legend {
+  font-family: var(--control-font);
 }
 .help {
   font:
@@ -75,6 +190,109 @@ dialog::backdrop {
 }
 nav {
   margin-bottom: var(--space);
+}
+/* The writing page starts close to the top, so the chapter fits above the fold. */
+#app {
+  margin-top: var(--space);
+}
+/* The skip link stays out of sight until a keyboard reaches it. */
+.skip-link {
+  position: fixed;
+  top: var(--space);
+  left: var(--space);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0.5rem var(--space);
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font: 600 1rem var(--control-font);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* A compact header: the chapter, not the page chrome, fills the first screen. */
+.writing-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem var(--space);
+  margin-bottom: var(--space);
+}
+.writing-header .bookshelf-link {
+  padding-inline-start: 0;
+}
+.writing-header h1 {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.writing-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 0.5rem;
+  margin: 0;
+}
+.writing-header nav a,
+.writing-header nav button {
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  font: 1rem var(--control-font);
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  text-decoration: none;
+}
+.writing-header nav a:hover,
+.writing-header nav button:hover {
+  border-color: var(--accent);
+}
+.writing-header nav button[aria-pressed="true"] {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+/* The chapter title and the chapter switcher share one row above the text. */
+.chapter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem var(--space);
+  margin-bottom: var(--space);
+}
+.chapter-bar h2 {
+  flex: 1 1 12rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#chapter-switcher {
+  flex: 0 1 18rem;
+  min-width: 0;
+}
+#chapter-switcher label {
+  margin-bottom: 0.25rem;
+  font: 0.9rem var(--control-font);
+  color: var(--muted);
+}
+#chapter-switcher select {
+  width: 100%;
+  padding: 0.5rem;
+  font: 1rem var(--control-font);
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+}
+.book-planning {
+  margin-top: calc(var(--space) * 2);
 }
 /* Page links, disclosures and file pickers meet the shared touch target. */
 header nav a {
@@ -134,9 +352,10 @@ button:disabled {
   padding: 0.5rem;
   margin-bottom: var(--space);
   font: inherit;
+  font-family: var(--control-font);
   color: inherit;
   background: inherit;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
 }
 @media (max-width: 48rem) {
   .writing-columns {
@@ -150,10 +369,11 @@ form > input,
   padding: calc(var(--space) / 2);
   margin-bottom: var(--space);
   font: inherit;
+  font-family: var(--control-font);
   color: inherit;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
 }
 fieldset {
   border: 1px solid var(--border);
@@ -170,7 +390,8 @@ fieldset label {
   max-width: 100%;
   padding: calc(var(--space) / 2);
   font: inherit;
-  border: 1px solid var(--border);
+  font-family: var(--control-font);
+  border: 1px solid var(--control-border);
   margin-bottom: var(--space);
 }
 summary {
@@ -181,13 +402,18 @@ summary {
 }
 #rich-editor .ProseMirror {
   min-height: 24rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   padding: var(--writing-margin, 16px);
   font-family: var(--writing-font, Georgia, serif);
   font-size: var(--writing-size, 18px);
   line-height: var(--writing-line-height, 1.7);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* While writing, the text's own edge turns Pine Ink instead of a second frame. */
+#rich-editor .ProseMirror:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 #rich-editor .ProseMirror p,
 #rich-editor .ProseMirror blockquote {
@@ -202,6 +428,7 @@ summary {
 #writing-preferences select {
   max-width: 100%;
   font: inherit;
+  font-family: var(--control-font);
   padding: 0.4rem;
   margin: 0.4rem;
 }
@@ -305,9 +532,10 @@ summary {
   padding: 0.5rem;
   margin-bottom: var(--space);
   font: inherit;
+  font-family: var(--control-font);
   color: inherit;
   background: inherit;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
 }
 
 .setup > aside:not(#offline) {
@@ -330,6 +558,15 @@ summary {
   font-family: system-ui, sans-serif;
   font-weight: 600;
   cursor: pointer;
+}
+/* The hidden "Footnote" label sits inside its marker, never above it, so
+   the marker's own box is the whole pointer target. */
+#rich-editor .footnote-marker {
+  position: relative;
+}
+#rich-editor .footnote-marker .visually-hidden {
+  top: 50%;
+  left: 50%;
 }
 #rich-editor .footnote-marker.ProseMirror-selectednode {
   outline-offset: 1px;
@@ -359,6 +596,7 @@ summary {
 #citation-dialog select {
   max-width: 100%;
   font: inherit;
+  font-family: var(--control-font);
 }
 #citation-dialog [data-cite-error]:empty {
   display: none;

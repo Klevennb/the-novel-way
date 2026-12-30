@@ -208,7 +208,7 @@ See [measured evidence and limits](docs/experiments/phase-0.md) and the
 
 Ticket 04 implements the first writing slice at `/writing.html`: pure book/count rules, an injected save-session application boundary, DOM presentation, and an IndexedDB adapter. `src/features/manuscript/content.ts` is the public editor-independent domain contract; `src/features/book/index.ts` exposes writing commands and presentation. Domain/application files do not import React, editor libraries, or browser storage. ESLint and `scripts/check-boundaries.mjs` enforce imports and runtime cycles. See [the first-chapter persistence decision](docs/adr/0003-first-chapter-persistence.md).
 
-Ticket 05 adds `EditingWorkspace` over an injected controlled repository, ownership-aware save sessions, guarded navigation/dialogs and an editor presentation boundary. Browser adapters own lifecycle events and notification/polling behavior. Ownership is fenced by a per-page ID and generation inside every write transaction; notification delivery never authorizes a save. See [the editing-control decision](docs/adr/0004-fenced-editing-control.md).
+Ticket 05 adds `EditingWorkspace` over an injected controlled repository, ownership-aware save sessions, guarded navigation/dialogs and an editor presentation boundary. Browser adapters own lifecycle events and notification/polling behavior. Ownership is fenced by a per-page ID and generation inside every write transaction; notification delivery never authorizes a save. See [the editing-control decision](docs/adr/0004-fenced-editing-control.md). Control ends when its page is gone: each writing page holds a Web Lock through `platform/browser/owner-presence.ts`, and the workspace and Trash consult the `OwnerPresence` port before fenced claims. See [ADR 0053](docs/adr/0053-editing-control-follows-the-page.md).
 
 Ticket 11 connects the validated manuscript editor to the production writing
 session through `editDocument`, preserving the canonical content boundary and
@@ -217,6 +217,22 @@ admission and history; the writing view owns draft recovery and autosave.
 Writing preferences live in book schema 5 separately from manuscript content,
 reader and print inputs. Existing schema 1–4 snapshots normalize in memory;
 loading never rewrites source records. See [the formatted-writing decision](docs/adr/0010-formatted-writing-and-preferences.md).
+
+Autosave (`book/autosave.ts`) keeps saving after a failure: on the next
+change and on a growing backoff, never for read-only tabs or conflicts. The
+writing view renders save status and recovery actions in one save bar that
+stays in view (`book/save-bar-view.ts`). `shared/ui/dialog-guard.ts` keeps
+dialogs with entered text open on Escape. See
+[ADR 0052](docs/adr/0052-save-recovery-on-the-writing-page.md).
+
+The writing page opens on the chapter: `book/writing-page-markup.ts` fixes
+the order (skip link, header, save bar, chapter, then planning tools), and
+`book/chapter-switcher-view.ts` puts the switcher beside the chapter title.
+`book/place-memory.ts` restores the cursor and scroll position in the last
+edited chapter through the `WritingPlaces` port; the browser adapter
+`platform/browser/writing-place-store.ts` keeps it in local storage, per
+device and outside the book. See
+[ADR 0054](docs/adr/0054-writing-page-opens-on-the-chapter.md).
 
 Ticket 12 attaches notes to passages in book schema 6. The manuscript adapter
 maps range anchors through each editor transaction, refreshes their private

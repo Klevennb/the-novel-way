@@ -1,5 +1,6 @@
 import { mountTrashView } from "../features/library";
 import { BrowserBookTrash } from "../platform/browser/book-trash";
+import { browserOwnerPresence } from "../platform/browser/owner-presence";
 import { downloadStorageDiagnostic } from "../platform/browser/storage-diagnostic";
 import { WRITING_DATABASE_NAME } from "../platform/browser/writing-database";
 import { watchWritingChanges } from "../platform/browser/writing-signals";
@@ -13,7 +14,9 @@ const offline = document.querySelector<HTMLElement>("#offline");
 if (offline && import.meta.env.PROD) mountOffline(offline);
 
 async function withTrash<T>(command: (trash: BrowserBookTrash) => Promise<T>) {
-  const trash = new BrowserBookTrash();
+  const trash = new BrowserBookTrash(undefined, {
+    presence: browserOwnerPresence,
+  });
   try {
     return await command(trash);
   } finally {

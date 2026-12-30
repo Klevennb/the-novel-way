@@ -160,3 +160,34 @@ export const footnoteClick =
     open(String(node.attrs.id));
     return true;
   };
+
+/**
+ * Open a clicked marker in a read-only view. Browsers find no caret position
+ * in text that cannot be edited, so ProseMirror never reports such a click
+ * to `handleClickOn`; the marker is found by its identity instead.
+ */
+export const footnoteReadOnlyClick =
+  (opener: () => ((id: string) => void) | undefined) =>
+  (view: EditorView, event: MouseEvent): boolean => {
+    const open = opener();
+    if (view.editable || !open || !(event.target instanceof Element))
+      return false;
+    const marker = event.target.closest<HTMLElement>(".footnote-marker");
+    const id = marker?.dataset.footnoteId;
+    if (!marker || !id || !view.dom.contains(marker)) return false;
+    let position: number | undefined;
+    view.state.doc.descendants((node, at) => {
+      if (position !== undefined) return false;
+      if (node.type.name === "footnote" && String(node.attrs.id) === id)
+        position = at;
+      return true;
+    });
+    if (position === undefined) return false;
+    view.dispatch(
+      view.state.tr.setSelection(
+        NodeSelection.create(view.state.doc, position),
+      ),
+    );
+    open(id);
+    return true;
+  };

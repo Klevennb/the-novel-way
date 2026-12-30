@@ -40,14 +40,19 @@ export {
   BookInTrashError,
   BookMissingError,
   WritingConflictError,
+  releaseVanishedOwner,
+  unknownPresence,
 } from "./writing-control";
 export type {
+  OwnerPresence,
   EditingControl,
   WritingObservation,
   ControlExpectation,
   ControlledWritingRepository,
 } from "./writing-control";
 export { EditingWorkspace } from "./editing-workspace";
+export { forgetfulPlaces } from "./writing-place";
+export type { WritingPlace, WritingPlaces } from "./writing-place";
 export {
   createStartingBook,
   isNewWritingBook,

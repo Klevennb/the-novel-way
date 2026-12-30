@@ -29,6 +29,12 @@ and technical debt.
 
 <!-- Improvements to existing functionality. -->
 
+- [ ] **[Writing page critique: open items](reviews/writing-page-critique.md)**
+  - The 12 most serious findings are fixed. About 40 remain, grouped as
+    saving and recovery, chapters, writing and notes, layout, and polish.
+  - Next up: one solid main button per form (F42), toolbar groups (F47),
+    and space below the line being typed (F48).
+
 ## Bugs
 
 <!-- Known issues that need to be resolved. -->

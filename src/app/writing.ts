@@ -17,7 +17,12 @@ import {
 } from "../platform/browser/writing-repository";
 import { watchWritingChanges } from "../platform/browser/writing-signals";
 import { protectWritingLifecycle } from "../platform/browser/writing-lifecycle";
+import {
+  browserOwnerPresence,
+  holdOwnerPresence,
+} from "../platform/browser/owner-presence";
 import { downloadRecovery } from "../platform/browser/recovery-download";
+import { browserWritingPlaces } from "../platform/browser/writing-place-store";
 import { BrowserBackupRepository } from "../platform/browser/backup-repository";
 import { downloadBackup } from "../platform/browser/backup-download";
 import { BrowserPictureLibrary } from "../platform/browser/picture-library";
@@ -66,6 +71,18 @@ const repository = new BrowserWritingRepository(
   selection,
 );
 const shelfLink = mountRequired(".bookshelf-link");
+// The page restores the author's remembered place itself, so the browser's
+// own restoration on reload must not compete with it.
+history.scrollRestoration = "manual";
+// Held before this page can become owner, so others see when it closes.
+const presence = holdOwnerPresence(repository.ownerId).catch(
+  (error: unknown) => {
+    console.error(
+      "Could not hold the editing page lock",
+      error instanceof Error ? error.name : "Unknown error",
+    );
+  },
+);
 let openedId: string | undefined;
 const ports = {
   id: () => crypto.randomUUID(),
@@ -78,22 +95,35 @@ let currentWorkspace: EditingWorkspace | undefined;
 let currentView: WritingView | undefined;
 async function openWorkspace(root: HTMLElement): Promise<void> {
   cleanup();
-  const workspace = await EditingWorkspace.open(repository, ports);
+  const workspace = await EditingWorkspace.open(
+    repository,
+    ports,
+    browserOwnerPresence,
+  );
   const pictures = new BrowserPictureLibrary(
     undefined,
     repository.context.entryId,
   );
-  const view = mountWritingView(
-    root,
-    workspace,
-    {
-      download: downloadRecovery,
-      navigate: (href) => location.assign(href),
-    },
-    pictures,
-  );
-  bindBookLinks(root, repository.context.entryId);
+  // The view has its own Bookshelf link. Hiding this one first keeps the
+  // page from shifting after the view restores the author's scroll position.
   shelfLink.hidden = true;
+  let view: WritingView;
+  try {
+    view = mountWritingView(
+      root,
+      workspace,
+      {
+        download: downloadRecovery,
+        navigate: (href) => location.assign(href),
+      },
+      pictures,
+      browserWritingPlaces,
+    );
+  } catch (error) {
+    shelfLink.hidden = false;
+    throw error;
+  }
+  bindBookLinks(root, repository.context.entryId);
   currentWorkspace = workspace;
   currentView = view;
   const unwatch = watchWritingChanges(
@@ -146,6 +176,7 @@ async function recordOpening(id: string | undefined) {
 }
 
 async function start(root: HTMLElement): Promise<void> {
+  await presence;
   const setup =
     location.pathname === "/setup.html" && !repository.context.entryId;
   replacement.setAvailable(false);

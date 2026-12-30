@@ -19,6 +19,37 @@ export interface ControlledWritingRepository extends WritingRepository {
   claim(expected: ControlExpectation): Promise<WritingObservation>;
   release(): Promise<void>;
 }
+/**
+ * Whether the page recorded as the editing owner still exists. Browsers
+ * know when a page closes, crashes or navigates away even when the page
+ * itself could not hand control back. "Unknown" must answer false.
+ */
+export interface OwnerPresence {
+  /** True only when `owner`'s page is certainly gone; waits up to `wait` ms. */
+  isGone(owner: string, wait: number): Promise<boolean>;
+}
+/** For environments that cannot tell: every owner is presumed present. */
+export const unknownPresence: OwnerPresence = {
+  isGone: () => Promise.resolve(false),
+};
+
+/**
+ * The control to judge a change by, once `vanished` (an owner found gone)
+ * is known. It is treated as released only if nothing changed since the
+ * check; the generation still advances on the next claim or Trash move.
+ */
+export function releaseVanishedOwner(
+  control: EditingControl,
+  vanished: EditingControl | undefined,
+): EditingControl {
+  return vanished &&
+    vanished.owner !== null &&
+    control.owner === vanished.owner &&
+    control.generation === vanished.generation
+    ? { ...control, owner: null }
+    : control;
+}
+
 export class WritingConflictError extends Error {
   constructor(
     readonly reason: "ownership" | "revision",

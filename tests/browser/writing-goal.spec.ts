@@ -42,13 +42,11 @@ test("create, explicitly revise and remove a goal without changing saved writing
     "suggested target: 2 words",
   );
   await page.getByRole("link", { name: "Write", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Take editing control", exact: true })
-    .click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Take control", exact: true })
-    .click();
+  // The page that left no longer exists, so returning edits at once.
+  await expect(page.locator("#access-notice")).toHaveAttribute(
+    "data-access",
+    "editable",
+  );
   await page
     .getByRole("button", { name: "Remove writing goal", exact: true })
     .click();

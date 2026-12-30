@@ -7,7 +7,11 @@ import {
   type TrashChange,
   type TrashedNovel,
 } from "../../features/library";
-import type { EditingControl } from "../../features/book";
+import {
+  releaseVanishedOwner,
+  type EditingControl,
+  type OwnerPresence,
+} from "../../features/book";
 import { BookContext } from "./book-context";
 import { removeEntryData } from "./book-removal";
 import { forgetBackupRequest } from "./backup-request-log";
@@ -20,6 +24,11 @@ export interface BookTrashOptions {
   now?: () => string;
   /** Test hook inside the committing transaction; a throw aborts it. */
   beforeCommit?: () => void;
+  /**
+   * Tells when a recorded editing page is gone, so a book left owned by a
+   * closed tab can still move to Trash. Without it, any owner refuses.
+   */
+  presence?: OwnerPresence;
 }
 
 type Rule = (entry: LibraryEntry, control: EditingControl) => TrashChange;
@@ -64,6 +73,7 @@ export class BrowserBookTrash {
    */
   async remove(entryId: string, confirmedTrashedAt: string): Promise<void> {
     const db = this.db;
+    const vanished = await this.vanishedOwner(entryId);
     const removed = await db.transaction("rw", db.tables, async () => {
       if (!(await db.library.get(entryId)))
         throw new Error(
@@ -74,7 +84,7 @@ export class BrowserBookTrash {
       if (!entry) throw new Error("Missing library entry");
       checkRemoval(
         entry,
-        await context.control(),
+        releaseVanishedOwner(await context.control(), vanished),
         confirmedTrashedAt,
         this.now(),
       );
@@ -86,8 +96,27 @@ export class BrowserBookTrash {
     forgetBackupRequest(removed.id, removed.storageKey === LEGACY_SLOT_KEY);
     publishWritingChange(db.name, entryId);
   }
+  /**
+   * The recorded control, if its editing page is gone. Checked before the
+   * transaction, since a lock query cannot run inside one; the transaction
+   * then honours it only if control is unchanged.
+   */
+  private async vanishedOwner(
+    entryId: string,
+  ): Promise<EditingControl | undefined> {
+    const presence = this.options.presence;
+    if (!presence || !(await this.db.library.get(entryId))) return undefined;
+    const control = await new BookContext(
+      this.db,
+      entryId,
+      "include",
+    ).control();
+    if (control.owner === null) return undefined;
+    return (await presence.isGone(control.owner, 0)) ? control : undefined;
+  }
   private async change(entryId: string, rule: Rule): Promise<void> {
     const db = this.db;
+    const vanished = await this.vanishedOwner(entryId);
     await db.transaction("rw", db.tables, async () => {
       if (!(await db.library.get(entryId)))
         throw new Error(
@@ -97,7 +126,10 @@ export class BrowserBookTrash {
       const context = new BookContext(db, entryId, "include");
       const entry = await context.entry();
       if (!entry) throw new Error("Missing library entry");
-      const next = rule(entry, await context.control());
+      const next = rule(
+        entry,
+        releaseVanishedOwner(await context.control(), vanished),
+      );
       await db.library.update(entry.id, { payload: next.entry });
       await db.control.put({ id: entry.storageKey, payload: next.control });
       this.options.beforeCommit?.();

@@ -13,6 +13,7 @@
 #idea-board input,
 #idea-board select {
   font: inherit;
+  font-family: var(--control-font);
   min-height: var(--touch-target);
   margin-bottom: 0.5rem;
 }

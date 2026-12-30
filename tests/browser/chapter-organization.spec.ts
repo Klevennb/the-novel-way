@@ -190,21 +190,18 @@ test("structural transactions roll back, retry without duplicate activity and pr
   expect(result.group).toEqual([result.first]);
 });
 
-test("chapter forms preserve unapplied details for recovery, assign acts, and support dragging", async ({
+test("typed chapter details apply on leaving the field, assign acts, and support dragging", async ({
   page,
 }) => {
   await openBook(page);
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await page.getByText("Organize chapters", { exact: true }).click();
-  await page
-    .getByLabel("Chapter title", { exact: true })
-    .fill("Renamed chapter");
-  await expect(page.getByLabel("Current chapter")).toBeDisabled();
-  await page.getByRole("link", { name: "Bookshelf" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Keep your writing before leaving" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Stay here", exact: true }).click();
+  const chapterTitle = page.getByLabel("Chapter title", { exact: true });
+  // A half-typed title or new chapter name never locks the page.
+  await page.getByLabel("New chapter title", { exact: true }).fill("Unmade");
+  await chapterTitle.fill("Renamed chapter");
+  await expect(page.getByLabel("Current chapter")).toBeEnabled();
+  // Leaving the field applies the title, and the recovery copy carries it.
   const downloading = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download recovery copy", exact: true })
@@ -213,9 +210,21 @@ test("chapter forms preserve unapplied details for recovery, assign acts, and su
   if (!path) throw new Error("Missing recovery download");
   const { readFile } = await import("node:fs/promises");
   const draft = JSON.parse(await readFile(path, "utf8"));
+  expect(draft.book.chapter.title).toBe("Renamed chapter");
   expect(draft.unprocessedChapterDetails).toMatchObject({
-    title: "Renamed chapter",
+    newChapterTitle: "Unmade",
   });
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByLabel("New chapter title", { exact: true }).fill("");
+  // A title that cannot be applied is named, and Discard restores it.
+  await chapterTitle.fill("");
+  await chapterTitle.press("Tab");
+  await expect(page.getByText("Enter a chapter title.")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Discard chapter details", exact: true })
+    .click();
+  await expect(chapterTitle).toHaveValue("Renamed chapter");
+  await expect(chapterTitle).toBeFocused();
   await page
     .getByLabel("Chapter status", { exact: true })
     .selectOption("Drafting");

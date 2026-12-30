@@ -5,6 +5,8 @@ export interface WritingActions {
   recover(): void;
   navigate(href: string): void;
   showError(error: unknown): void;
+  /** Return focus to the chapter text. */
+  focusEditor(): void;
 }
 
 export function mountWritingDialogs(
@@ -92,7 +94,7 @@ export function mountWritingDialogs(
         await workspace.takeControl();
         if (workspace.session.state.access === "editable") {
           takeover.close();
-          root.querySelector<HTMLTextAreaElement>("#chapter-text")?.focus();
+          actions.focusEditor();
         } else {
           const message = takeover.querySelector(".dialog-message");
           if (message)

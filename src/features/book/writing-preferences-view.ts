@@ -19,19 +19,34 @@ export function mountWritingPreferencesView(
   ]
     .map(
       ([name, label, min, max, step]) =>
-        `<label>${label}<input aria-label="${label}" name="${name}" type="number" min="${min}" max="${max}" step="${step}"></label>`,
+        `<label>${label}<input aria-label="${label}" aria-describedby="preference-message" name="${name}" type="number" min="${min}" max="${max}" step="${step}"></label>`,
     )
-    .join("")}</details>`;
+    .join("")}<p id="preference-message" role="alert"></p></details>`;
+  const message = root.querySelector<HTMLElement>("#preference-message");
+  if (!message) throw new Error("Missing writing preference message");
+  /** An unfinished number is never saved; the last good setting stays. */
+  const unfinished = (input: HTMLInputElement) => {
+    input.setAttribute("aria-invalid", "true");
+    message.textContent = `${input.getAttribute("aria-label") ?? "This setting"} must be a number from ${input.min} to ${input.max}. Your last setting is kept until then.`;
+  };
+  const finished = (input: HTMLInputElement) => {
+    input.removeAttribute("aria-invalid");
+    message.textContent = "";
+  };
   root.addEventListener("input", (event) => {
     const target = event.target;
     if (!(
       target instanceof HTMLInputElement || target instanceof HTMLSelectElement
     ))
       return;
-    if (target instanceof HTMLInputElement && !target.checkValidity()) {
-      target.reportValidity();
+    if (
+      target instanceof HTMLInputElement &&
+      (target.value.trim() === "" || !target.checkValidity())
+    ) {
+      unfinished(target);
       return;
     }
+    if (target instanceof HTMLInputElement) finished(target);
     try {
       const value =
         target.name === "font" ? target.value : Number(target.value);
@@ -45,6 +60,16 @@ export function mountWritingPreferencesView(
       ports.failed(error);
     }
   });
+  // Leaving an unfinished field shows the setting that is still in use.
+  root.addEventListener("focusout", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.getAttribute("aria-invalid") !== "true") return;
+    finished(target);
+    const name =
+      target.name as keyof typeof session.state.book.writingPreferences;
+    target.value = String(session.state.book.writingPreferences[name]);
+  });
   return {
     render() {
       const preferences = session.state.book.writingPreferences;
@@ -52,7 +77,9 @@ export function mountWritingPreferencesView(
         HTMLInputElement | HTMLSelectElement
       >("input,select")) {
         const name = input.name as keyof typeof preferences;
-        input.value = String(preferences[name]);
+        // Never overwrite a number while the author is still typing it.
+        if (input !== input.ownerDocument.activeElement)
+          input.value = String(preferences[name]);
         input.disabled =
           session.state.access !== "editable" || !!session.state.conflict;
       }

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
+import { breakBookSaves, retrySaveAfterRepair } from "./storage-failure";
 import { prose } from "./transfer-helpers";
 
 const TEXT = "The tide turned early.";
@@ -142,19 +143,7 @@ test("blank footnotes are refused and a failed save keeps the footnote for retry
   await press(dialog(page).getByRole("button", { name: "Cancel" }));
   await expect(markers(page)).toHaveCount(0);
 
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    (window as unknown as { restorePut: () => void }).restorePut = () => {
-      IDBObjectStore.prototype.put = original;
-    };
-    IDBObjectStore.prototype.put = function (
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      if (this.name === "books")
-        throw new DOMException("No space", "QuotaExceededError");
-      return original.apply(this, args);
-    };
-  });
+  await breakBookSaves(page);
   await insertFootnote(page, "Unsaved source");
   await expect(page.locator("#save-status")).toHaveText("Save failed");
   const downloading = page.waitForEvent("download");
@@ -165,10 +154,7 @@ test("blank footnotes are refused and a failed save keeps the footnote for retry
   if (!path) throw new Error("Missing recovery copy");
   const recovery = JSON.parse(await readFile(path, "utf8"));
   expect(JSON.stringify(recovery.book)).toContain("Unsaved source");
-  await page.evaluate(() =>
-    (window as unknown as { restorePut: () => void }).restorePut(),
-  );
-  await page.getByRole("button", { name: "Retry save", exact: true }).click();
+  await retrySaveAfterRepair(page);
   await saved(page);
   await page.reload();
   await expectMarkers(page, ["Unsaved source"]);

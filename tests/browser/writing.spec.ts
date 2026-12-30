@@ -1,5 +1,6 @@
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
+import { breakBookSaves, retrySaveAfterRepair } from "./storage-failure";
 import { readFile } from "node:fs/promises";
 
 test(
@@ -71,21 +72,7 @@ test(
   async ({ page }) => {
     await openBook(page);
     await page.getByRole("button", { name: "Create book" }).click();
-    await page.evaluate(() => {
-      const original = IDBObjectStore.prototype.put;
-      IDBObjectStore.prototype.put = function (
-        ...args: Parameters<IDBObjectStore["put"]>
-      ) {
-        if (this.name === "books") {
-          IDBObjectStore.prototype.put = original;
-          throw new DOMException(
-            "Injected storage failure",
-            "QuotaExceededError",
-          );
-        }
-        return original.apply(this, args);
-      };
-    });
+    await breakBookSaves(page);
     const editor = page.getByRole("textbox", { name: "Chapter text" });
     await editor.fill("Keep this writing");
     await expect(page.getByRole("status")).toHaveText("Save failed");
@@ -103,7 +90,7 @@ test(
         },
       },
     });
-    await page.getByRole("button", { name: "Retry save" }).click();
+    await retrySaveAfterRepair(page);
     await expect(page.getByRole("status")).toHaveText("Saved");
     await page.reload();
     await expect(editor).toHaveText("Keep this latest writing");
