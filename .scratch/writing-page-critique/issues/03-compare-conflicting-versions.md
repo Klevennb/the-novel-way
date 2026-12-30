@@ -6,7 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] Show both versions large enough to read a paragraph, with added and removed text marked in a way that does not rely on color alone.
-- [ ] Add "Copy my draft" that puts this tab's text on the clipboard.
-- [ ] Keep both versions intact; nothing in the comparison changes stored data.
-- [ ] Unit tests cover the text difference on paragraphs, emphasis and an empty side. A browser test covers a two-tab conflict, the marked differences and Copy my draft.
+**Completed:** 2026-12-30
+
+- [x] Show both versions large enough to read a paragraph, with added and removed text marked in a way that does not rely on color alone.
+- [x] Add "Copy my draft" that puts this tab's text on the clipboard.
+- [x] Keep both versions intact; nothing in the comparison changes stored data.
+- [x] Unit tests cover the text difference on paragraphs, emphasis and an empty side. A browser test covers a two-tab conflict, the marked differences and Copy my draft.

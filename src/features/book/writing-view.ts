@@ -1,4 +1,5 @@
-import { chapterText, orderedChapters } from "./writing-book";
+import { orderedChapters } from "./writing-book";
+import { mountConflictView } from "./conflict-view";
 import type { EditingWorkspace } from "./editing-workspace";
 import { mountRichWritingView } from "./rich-writing-view";
 import type { ManuscriptDocument } from "../manuscript/content";
@@ -73,6 +74,7 @@ export function mountWritingView(
   let editorFailed = false;
   let leaving = false;
   let hadConflict = false;
+  const renderConflict = mountConflictView(element("#conflict"));
   // Saving resumes after a failure: on the next change, and on a backoff.
   const autosave = createAutosave(session, () => refresh());
   const scheduleSave = () => autosave.schedule();
@@ -325,23 +327,14 @@ export function mountWritingView(
     takeover.hidden = !readOnly || !!state.conflict;
     release.hidden = readOnly;
     release.disabled = hasUnsafeWork();
-    element<HTMLElement>("#conflict").hidden = !state.conflict;
-    if (state.conflict) {
-      element<HTMLTextAreaElement>("#draft-copy").value = chapterText(
-        state.book,
-        activeChapter()?.id,
-      );
-      element<HTMLTextAreaElement>("#committed-copy").value = chapterText(
-        state.conflict.book,
-        orderedChapters(state.conflict.book).some(
-          (chapter) => chapter.id === activeChapter()?.id,
-        )
-          ? activeChapter()?.id
-          : state.conflict.book.chapter?.id,
-      );
-      if (!hadConflict && !dialogs.navigationOpen())
-        element<HTMLElement>("#conflict-title").focus();
-    }
+    const chapter = state.conflict ? activeChapter() : undefined;
+    renderConflict(
+      state.conflict,
+      chapter?.id,
+      rawDraft?.document ?? chapter?.document,
+    );
+    if (state.conflict && !hadConflict && !dialogs.navigationOpen())
+      element<HTMLElement>("#conflict-title").focus();
     hadConflict = !!state.conflict;
   };
   const refresh = () => {

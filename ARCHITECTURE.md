@@ -229,6 +229,14 @@ Routine success stays visible without a second announcement.
 dialogs with entered text open on Escape. See
 [ADR 0052](docs/adr/0052-save-recovery-on-the-writing-page.md).
 
+The conflict view compares the active chapter with the same chapter ID in
+the committed snapshot. It never merges or writes either version.
+`book/chapter-comparison.ts` uses jsdiff to align words, punctuation and
+spacing with their emphasis. It bounds the search at 1,000 token edits so
+an extensive rewrite can still be recovered with both sides marked in full.
+Clipboard text comes from the draft’s canonical prose, independent of the
+comparison markup. The existing recovery download retains the full draft.
+
 The writing page opens on the chapter: `book/writing-page-markup.ts` fixes
 the order (skip link, header, save bar, chapter, then planning tools), and
 `book/chapter-switcher-view.ts` puts the switcher beside the chapter title.

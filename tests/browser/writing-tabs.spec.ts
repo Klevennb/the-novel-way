@@ -1,4 +1,5 @@
 import { pauseNextSave } from "./pause-save";
+import { breakBookSaves } from "./storage-failure";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
@@ -33,19 +34,14 @@ test("takeover preserves a failed draft beside committed content with explicit r
 }) => {
   await openBook(page);
   await page.getByRole("button", { name: "Create book" }).click();
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      if (this.name === "books")
-        throw new DOMException("No space", "QuotaExceededError");
-      return original.apply(this, args);
-    };
-  });
+  await breakBookSaves(page);
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Losing irreplaceable draft");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Keep this too.");
+  const draftText = "Losing irreplaceable draft\nKeep this too.";
   await expect(page.getByRole("status")).toHaveText("Save failed");
   const second = await context.newPage();
   await openBook(second);
@@ -62,12 +58,54 @@ test("takeover preserves a failed draft beside committed content with explicit r
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("New owner committed prose");
   await expect(second.getByRole("status")).toHaveText("Saved");
-  await expect(
-    page.getByRole("textbox", { name: "Committed chapter", exact: true }),
-  ).toHaveValue("New owner committed prose");
-  await expect(
-    page.getByRole("textbox", { name: "Your unsaved draft", exact: true }),
-  ).toHaveValue("Losing irreplaceable draft");
+  const saved = page.getByRole("region", {
+    name: "Committed chapter",
+    exact: true,
+  });
+  const draft = page.getByRole("region", {
+    name: "Your unsaved draft",
+    exact: true,
+  });
+  await expect(saved).toHaveText("New owner committed prose");
+  await expect(draft).toHaveText(draftText);
+  const lineBreak = draft.locator("ins .changed-break");
+  await expect(lineBreak).toHaveCount(1);
+  expect(
+    await lineBreak.evaluate(
+      (node) => getComputedStyle(node, "::before").content,
+    ),
+  ).toContain("¶");
+  await expect(saved.locator("del").first()).toContainText("New");
+  await expect(draft.locator("ins").first()).toContainText("Losing");
+  // Exercise denied and allowed writes without touching the system clipboard.
+  const clipboard = await page.evaluateHandle(() => {
+    const writes: string[] = [];
+    let denied = true;
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async writeText(text: string) {
+          if (denied) {
+            denied = false;
+            throw new DOMException("Denied", "NotAllowedError");
+          }
+          writes.push(text);
+        },
+      },
+    });
+    return writes;
+  });
+  const copy = page.getByRole("button", { name: "Copy my draft" });
+  await copy.click();
+  await expect(page.getByText(/Copy the selected draft/)).toBeVisible();
+  // Firefox on Windows uses CRLF for selected text. The clipboard API
+  // below still receives the exact canonical chapter text.
+  const selected = await page.evaluate(() => window.getSelection()?.toString());
+  expect(selected?.replaceAll("\r\n", "\n")).toBe(draftText);
+  await copy.click();
+  await expect(page.getByText("Draft copied.")).toBeVisible();
+  expect(await clipboard.jsonValue()).toEqual([draftText]);
+  await expect(draft).toHaveText(draftText);
+  await expect(saved).toHaveText("New owner committed prose");
   const downloading = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download draft and use saved version" })
