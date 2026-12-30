@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { prose } from "./transfer-helpers";
+import { breakBookSaves, repairBookSaves } from "./storage-failure";
 
 const status = (page: Page) => page.locator("#save-status");
 
@@ -12,32 +13,11 @@ async function createBook(page: Page, text = "The tide turned early.") {
   await expect(status(page)).toHaveText("Saved");
 }
 
-/** Book saves fail until `window.restorePut()` repairs storage. */
-async function breakBookSaves(page: Page) {
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      if (this.name === "books")
-        throw new DOMException("Injected storage failure", "UnknownError");
-      return original.apply(this, args);
-    };
-    (window as unknown as { restorePut: () => void }).restorePut = () => {
-      IDBObjectStore.prototype.put = original;
-    };
-  });
-}
-const repairBookSaves = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { restorePut: () => void }).restorePut(),
-  );
-
 test("autosave keeps trying after a failure, and the failure stays in view", async ({
   page,
 }) => {
   await createBook(page);
-  await breakBookSaves(page);
+  await breakBookSaves(page, "UnknownError");
   await prose(page).fill("Kept through a storage failure.");
   await expect(status(page)).toHaveText("Save failed");
   const bar = page.locator("#save-bar");
@@ -70,7 +50,7 @@ test("a failed save is retried automatically once storage recovers", async ({
   page,
 }) => {
   await createBook(page);
-  await breakBookSaves(page);
+  await breakBookSaves(page, "UnknownError");
   await prose(page).fill("Saved without pressing Retry.");
   await expect(status(page)).toHaveText("Save failed");
   await repairBookSaves(page);

@@ -1,5 +1,6 @@
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
+import { breakBookSaves, retrySaveAfterRepair } from "./storage-failure";
 import { readFile } from "node:fs/promises";
 
 test("keyboard notes editing saves beside prose and survives reopening, removal and undo", async ({
@@ -93,21 +94,7 @@ test("failed notes retain new edits for recovery, retry and guarded navigation",
   await page.getByRole("button", { name: "Create book" }).click();
   await page.getByRole("button", { name: "Add chapter note" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      // Saves keep failing until the test repairs storage, so the automatic
-      // retry cannot save before the author's own Retry save.
-      if (this.name === "books")
-        throw new DOMException("No storage space", "QuotaExceededError");
-      return original.apply(this, args);
-    };
-    (window as unknown as { restorePut: () => void }).restorePut = () => {
-      IDBObjectStore.prototype.put = original;
-    };
-  });
+  await breakBookSaves(page);
   const body = page.getByRole("textbox", { name: "Note text", exact: true });
   await body.fill("A note that failed to save");
   await expect(page.getByRole("status")).toHaveText("Save failed");
@@ -127,14 +114,7 @@ test("failed notes retain new edits for recovery, retry and guarded navigation",
     page.getByRole("dialog", { name: "Keep your writing before leaving" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Stay here" }).click();
-  const retry = page.getByRole("button", { name: "Retry save", exact: true });
-  await expect(retry).toBeVisible();
-  // Repair storage and press Retry save in one step, so the automatic retry
-  // cannot save in between and take Retry save away.
-  await page.evaluate(() => {
-    (window as unknown as { restorePut: () => void }).restorePut();
-    document.querySelector<HTMLButtonElement>("#retry")?.click();
-  });
+  await retrySaveAfterRepair(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.reload();
   await expect(body).toHaveValue("The newest private text after failure");

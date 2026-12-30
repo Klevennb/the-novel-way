@@ -1,5 +1,6 @@
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
+import { breakBookSaves, retrySaveAfterRepair } from "./storage-failure";
 import type { Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -121,18 +122,7 @@ test("a failed save keeps prose and attachments together until retry", async ({
     .getByRole("textbox", { name: "Note text", exact: true })
     .fill("Note on this");
   await expect(page.getByRole("status")).toHaveText("Saved");
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      if (this.name === "books") {
-        IDBObjectStore.prototype.put = original;
-        throw new DOMException("No storage space", "QuotaExceededError");
-      }
-      return original.apply(this, args);
-    };
-  });
+  await breakBookSaves(page);
   await selectWithKeyboard(page, 0, 0);
   // Apply one edit so the injected failure cannot land between keystrokes.
   await page.keyboard.insertText("Please ");
@@ -151,7 +141,7 @@ test("a failed save keeps prose and attachments together until retry", async ({
     to: { offset: 16 },
     excerpt: "this",
   });
-  await page.getByRole("button", { name: "Retry save", exact: true }).click();
+  await retrySaveAfterRepair(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.reload();
   await expect(prose(page)).toHaveText("Please Keep this passage safe");

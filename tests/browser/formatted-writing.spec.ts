@@ -1,5 +1,6 @@
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
+import { breakBookSaves, retrySaveAfterRepair } from "./storage-failure";
 
 test("formatted writing survives undo, redo, preferences and reopening", async ({
   page,
@@ -214,18 +215,7 @@ test("failed rich saves preserve the latest formatted draft and dated undo/redo 
   const editor = page.getByLabel("Chapter text", { exact: true });
   await editor.fill("Keep this draft");
   await expect(page.getByRole("status")).toHaveText("Saved");
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      if (this.name === "books") {
-        IDBObjectStore.prototype.put = original;
-        throw new DOMException("Injected failure", "QuotaExceededError");
-      }
-      return original.apply(this, args);
-    };
-  });
+  await breakBookSaves(page);
   await editor.press("ControlOrMeta+a");
   await page.getByRole("button", { name: "Heading 1", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Save failed");
@@ -258,7 +248,7 @@ test("failed rich saves preserve the latest formatted draft and dated undo/redo 
     [3, 3],
     [3, 3],
   ]);
-  await page.getByRole("button", { name: "Retry save", exact: true }).click();
+  await retrySaveAfterRepair(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.reload();
   await expect(editor.locator("h1 strong")).toHaveText("Keep this draft");
