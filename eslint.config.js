@@ -59,6 +59,7 @@ export default ts.config(
       "src/features/book/writing-goal.ts",
       "src/features/book/writing-preferences.ts",
       "src/features/book/chapter-commands.ts",
+      "src/features/book/chapter-comparison.ts",
       "src/features/book/writing-transition.ts",
       "src/features/book/onboarding.ts",
       "src/features/book/starting-templates.ts",

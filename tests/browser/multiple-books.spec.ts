@@ -152,7 +152,7 @@ test("concurrent setup and edits are independent and a delayed stale save cannot
   await expect(page.locator("body")).toHaveAttribute("data-rejected", "yes");
   await expect(
     page.getByLabel("Your unsaved draft", { exact: true }),
-  ).toHaveValue("Late draft");
+  ).toHaveText("Late draft");
   await expect(prose(other)).toBeEditable();
   await other.reload();
   await expect(prose(other)).toHaveText("Beta text");

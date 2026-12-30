@@ -84,6 +84,13 @@ Autosave shows **Unsaved**, **Saving**, **Saved**, or **Save failed**. Wait for
 **Retry save** or **Download recovery copy**. The save bar suggests a next step.
 After a successful retry, you can keep typing at your place in the chapter.
 
+If another tab takes control while you have unsaved changes, compare the
+two versions of the chapter under **Your draft needs recovery**. Underlining
+shows additions in your draft and strikethrough shows deletions from the
+saved chapter. **Copy my draft** copies this chapter’s plain text without
+switching versions. If the browser blocks copying, use its Copy command on
+the selected draft. Use the recovery download to keep formatting and notes.
+
 **Keep full backups outside the browser.** Choose **Download full backup** and
 keep the `.novelway` file somewhere safe. Browser storage belongs to one browser
 profile and one exact address (scheme, host, and port). Clearing site data can

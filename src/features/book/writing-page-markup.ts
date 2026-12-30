@@ -1,4 +1,5 @@
 import { saveBarMarkup } from "./save-bar-view";
+import { conflictMarkup } from "./conflict-view";
 
 /**
  * The writing page in reading and focus order. The chapter comes first,
@@ -17,5 +18,5 @@ ${saveBarMarkup}<div id="access-notice" class="access-notice" data-access="edita
 <div class="book-planning"><section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><section id="idea-board" aria-label="Idea board"></section><section id="mind-maps" aria-label="Mind maps"></section></div>
 </div>
 <section aria-label="Writing controls"><button id="release">Release editing control</button><button id="refresh">Check for changes</button></section>
-<section id="conflict" hidden aria-labelledby="conflict-title"><h2 id="conflict-title" tabindex="-1">Your draft needs recovery</h2><p>The saved version and your draft are separate. Download your draft before continuing with the saved version.</p><label for="draft-copy">Your unsaved draft</label><textarea id="draft-copy" readonly></textarea><label for="committed-copy">Committed chapter</label><textarea id="committed-copy" readonly></textarea><button id="use-saved">Download draft and use saved version</button><p id="conflict-message" aria-live="polite"></p></section>
+${conflictMarkup}
 <p class="help">Writing is stored in this browser on this device. Keep recovery copies. Browser warnings cannot protect against every crash or shutdown.</p>`;
