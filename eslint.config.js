@@ -13,6 +13,8 @@ export default ts.config(
       "playwright-report/**",
       // Wrangler's local bundles and state, from the pilot and the service.
       "**/.wrangler/**",
+      // Per-machine Claude Code skills and agents, such as Impeccable.
+      ".claude/**",
     ],
   },
   js.configs.recommended,
