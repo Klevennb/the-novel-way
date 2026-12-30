@@ -96,7 +96,7 @@ export async function pendingRequests(
 // never be recorded without a place or race a decline on the same request.
 const APPROVE = `INSERT OR IGNORE INTO readers
   (id, round_id, version, name, credential_hash, invited_at, pseudonym)
-  SELECT a.id, r.id, v.number, a.name, a.credential_hash, ?4, 'Reader ' || (g.admitted + 1)
+  SELECT ?5, r.id, v.number, a.name, a.credential_hash, ?4, 'Reader ' || (g.admitted + 1)
   FROM access_request_status a JOIN rounds r ON a.round_id = r.id
   JOIN current_general_links g ON g.round_id = r.id
   JOIN versions v ON v.round_id = r.id AND v.number = 1
@@ -117,9 +117,14 @@ export async function decideRequest(
   await grantedBook(context, bookId);
   const { db, request, now } = context;
   const { requestId, decision } = await body(request, decisionSchema);
-  const change = decision === "approved" ? APPROVE : DECLINE;
+  const change =
+    decision === "approved"
+      ? db
+          .prepare(APPROVE)
+          .bind(requestId, roundId, bookId, now, crypto.randomUUID())
+      : db.prepare(DECLINE).bind(requestId, roundId, bookId, now);
   const [, check] = await db.batch([
-    db.prepare(change).bind(requestId, roundId, bookId, now),
+    change,
     db
       .prepare(
         `SELECT a.status, g.admitted >= g.reader_limit AS full

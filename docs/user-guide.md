@@ -449,8 +449,9 @@ Decisions are final. If a save is interrupted, refresh the list or retry
 the same decision.
 
 Approving takes one place. If the round is full, raise the limit under
-**General link…** and choose **Save settings**. Reopen a closed round
-before deciding. Pausing or replacing a link or changing the entry method
+**General link…** and choose **Save settings**. You can review pending
+requests in a closed round. Reopen it before deciding.
+Pausing or replacing a link or changing the entry method
 leaves existing requests for you to decide.
 
 ### Join through a general link

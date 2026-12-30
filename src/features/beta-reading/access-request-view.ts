@@ -30,7 +30,7 @@ export function requestForm(
   const name = container.querySelector("input");
   const introduction = container.querySelector("textarea");
   const preview = container.querySelector("section");
-  const [who, what] = container.querySelectorAll("dd");
+  const [previewName, previewIntroduction] = container.querySelectorAll("dd");
   const edit = container.querySelector<HTMLButtonElement>("[data-edit]");
   const send = container.querySelector<HTMLButtonElement>("[data-send]");
   if (
@@ -38,8 +38,8 @@ export function requestForm(
     !name ||
     !introduction ||
     !preview ||
-    !who ||
-    !what ||
+    !previewName ||
+    !previewIntroduction ||
     !edit ||
     !send
   )
@@ -63,8 +63,8 @@ export function requestForm(
       return;
     }
     const details = result.data;
-    who.textContent = details.name;
-    what.textContent = details.introduction || "No introduction";
+    previewName.textContent = details.name;
+    previewIntroduction.textContent = details.introduction || "No introduction";
     form.hidden = true;
     preview.hidden = false;
     preview.querySelector("h2")?.focus();

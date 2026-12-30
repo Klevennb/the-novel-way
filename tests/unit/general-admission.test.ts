@@ -47,7 +47,55 @@ test("failure to read or reserve a browser credential never sends a join request
     kind: "failed",
     error: "storage",
   });
+  expect(
+    await admission.apply(roundId, { name: "Lee", introduction: "" }),
+  ).toEqual({ kind: "failed", error: "storage" });
   expect(methods).toEqual(["GET"]);
+});
+
+test("a lost application response can be checked without resending the introduction", async () => {
+  let saved: string | undefined;
+  const sent: string[] = [];
+  const service = generalInvitationService(url, link, async (input, init) => {
+    const path = new URL(String(input)).pathname;
+    sent.push(`${init?.method} ${path}`);
+    if (init?.method === "POST") throw new TypeError("Response lost");
+    if (path === "/v1/general")
+      return Response.json({ roundId, state: "full", approval: true });
+    if (path === "/v1/reading")
+      return Response.json({ error: "no-access" }, { status: 401 });
+    expect(new Headers(init?.headers).get("authorization")).toBe(
+      "Bearer " + saved,
+    );
+    return Response.json({ roundId, status: "declined" });
+  });
+  const admission = new GeneralAdmission(service, {
+    find: async () => saved,
+    claim: async (_id, credential) => (saved ??= credential),
+  });
+  expect(
+    await admission.apply(roundId, { name: "Lee", introduction: "Hello" }),
+  ).toEqual({ kind: "failed", error: "unavailable" });
+  expect(await admission.inspect()).toEqual({ kind: "declined" });
+  expect(sent.filter((request) => request.startsWith("POST"))).toEqual([
+    "POST /v1/access-request",
+  ]);
+});
+
+test("a decision for a different round never opens a reader", async () => {
+  const service = generalInvitationService(url, link, async () =>
+    Response.json({
+      roundId: "42de7f51-9966-4355-9f54-722bfdb3b142",
+      status: "approved",
+    }),
+  );
+  const admission = new GeneralAdmission(service, {
+    find: async () => undefined,
+    claim: async (_id, credential) => credential,
+  });
+  expect(
+    await admission.apply(roundId, { name: "Lee", introduction: "" }),
+  ).toEqual({ kind: "failed", error: "unavailable" });
 });
 
 test("a lost join response reports uncertain access and keeps the reserved identity for a retry", async () => {

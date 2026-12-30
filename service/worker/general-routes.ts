@@ -10,13 +10,12 @@ import { bearer, body, json, Refusal, sha256Hex } from "./http";
 import { requireOpen } from "./reader-routes";
 import { bookRound, type RoundParams } from "./round-records";
 
+const storedFlag = z
+  .union([z.literal(0), z.literal(1)])
+  .transform((value) => value === 1);
 const savedSettings = generalSummarySchema.extend({
-  approval: z
-    .union([z.literal(0), z.literal(1)])
-    .transform((value) => value === 1),
-  paused: z
-    .union([z.literal(0), z.literal(1)])
-    .transform((value) => value === 1),
+  approval: storedFlag,
+  paused: storedFlag,
   hash: z.string(),
 });
 

@@ -68,7 +68,8 @@ async function noReading(
 }
 
 test("a manual link accepts one private request per browser and only an approval opens the copy", async () => {
-  const { roundId, round, invitation, requests, decide } = await setup();
+  const { author, book, roundId, round, invitation, requests, decide } =
+    await setup();
   const key = secret();
   expect(await invitation.inspect()).toEqual({
     ok: true,
@@ -97,6 +98,13 @@ test("a manual link accepts one private request per browser and only an approval
   ]);
   const [request] = queue;
   if (!request) throw new Error("Missing request");
+  // A personal invitation can already have the same ID as this request.
+  const personal = {
+    readerId: request.requestId,
+    name: "Personal",
+    credential: secret(),
+  };
+  expect((await author.rounds.invite(book, roundId, personal)).ok).toBe(true);
   expect(await decide(request.requestId, "approved")).toEqual({
     ok: true,
     value: undefined,
@@ -109,6 +117,7 @@ test("a manual link accepts one private request per browser and only an approval
   expect(await invitation.reading(key).open()).toMatchObject({
     ok: true,
     value: {
+      readerId: expect.not.stringMatching(request.requestId),
       name: "Lee",
       pseudonym: "Reader 1",
       approved: true,

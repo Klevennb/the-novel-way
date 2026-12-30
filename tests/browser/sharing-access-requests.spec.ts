@@ -62,6 +62,11 @@ test("same-name applicants check their own decisions and only the approved brows
       .filter({ hasText: "mysteries" });
     await expect(request).toContainText(intro);
     await expect(queue.getByRole("listitem")).toHaveCount(2);
+    for (const name of ["Approve", "Decline"]) {
+      await expect(
+        request.getByRole("button", { name }),
+      ).toHaveAccessibleDescription(/Lee Requested .*I love mysteries/);
+    }
     await page.route(
       SERVICE + "/v1/books/*/rounds/*/requests",
       async (route) => {
@@ -133,6 +138,14 @@ test("a request is shown only in its own round and a stale approval cannot reope
     await expect(first.locator(".round-item-state")).toHaveText("Closed");
     await requests.getByRole("button", { name: "Approve" }).click();
     await expect(requests.getByRole("alert")).toContainText(/closed/i);
+    await expect(first).toContainText("1 pending request");
+    await first.getByRole("button", { name: "Access requests…" }).click();
+    const closedList = closing.getByRole("dialog", { name: "Access requests" });
+    await expect(closedList).toContainText("Spring only");
+    await expect(closedList).toContainText(/reopen/i);
+    await expect(
+      closedList.getByRole("button", { name: /Approve|Decline/ }),
+    ).toHaveCount(0);
     await reader.goto(spring);
     await expect(reader.getByRole("alert")).toContainText(/closed/i);
     await expect(reader.getByRole("article")).toHaveCount(0);

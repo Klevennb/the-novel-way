@@ -77,11 +77,16 @@ function details(round: SharedRound): string[] {
   const reopened = round.reopenedAt
     ? [`Reopened ${day(round.reopenedAt)}.`]
     : [];
+  const pending =
+    round.general?.approval || round.pendingRequests
+      ? [`${plural(round.pendingRequests ?? 0, "pending request")}.`]
+      : [];
   if (round.state === "closed")
     return [
       published,
       ...reopened,
       `Closed ${round.closedAt === round.closesAt ? "at its closing date, " : ""}${day(round.closedAt)}. Readers have no access; you keep this record and can reopen it.`,
+      ...pending,
     ];
   const audience = round.readers
     ? `${plural(round.readers, "reader")} invited`
@@ -95,11 +100,9 @@ function details(round: SharedRound): string[] {
     ...(link
       ? [
           `General link · ${link.admitted} of ${link.limit} places taken. ${generalAvailability(link)}`,
-          ...(link.approval || round.pendingRequests
-            ? [`${plural(round.pendingRequests ?? 0, "pending request")}.`]
-            : []),
         ]
       : []),
+    ...pending,
   ];
 }
 
@@ -119,11 +122,11 @@ function roundItem(round: SharedRound): HTMLLIElement {
   const actions = element("p", "", "round-item-actions");
   if (round.state === "open" || round.state === "closed")
     actions.append(button("View published copy", "view"));
+  if (round.general) actions.append(button("Access requests…", "requests"));
   if (round.state === "open")
     actions.append(
       button("Invite reader…", "invite"),
       button("General link…", "general"),
-      ...(round.general ? [button("Access requests…", "requests")] : []),
       button("Change closing date…", "schedule"),
       button("Close round…", "ask-close"),
     );
