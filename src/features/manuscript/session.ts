@@ -51,6 +51,7 @@ import {
 } from "./footnote-commands";
 import {
   footnoteClick,
+  footnoteReadOnlyClick,
   footnoteNodeView,
   footnoteNumbers,
   markerStyleOf,
@@ -466,6 +467,7 @@ export class EditorSession<T extends AnchoredItem> {
       handleClickOn: footnoteClick(() => this.onFootnote),
       handleDOMEvents: {
         blur: syncSelectionOnBlur,
+        click: footnoteReadOnlyClick(() => this.onFootnote),
         paste: (_view, event) => {
           if (!options.onPaste) return false;
           event.preventDefault();

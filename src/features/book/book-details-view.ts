@@ -12,6 +12,8 @@ export function mountBookDetailsView(
     pictures: PictureLibrary;
     scheduleSave(): void;
     canSwitch(): boolean;
+    /** Apply or drop other pending forms before a switch; false refuses it. */
+    settle(): boolean;
   },
 ) {
   root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><button>Save book details</button><p data-pending aria-live="polite"></p><p data-message role="alert"></p></form><div data-cover></div><div data-marker-style></div><div data-goal></div></details><label for="current-chapter">Current chapter</label><select id="current-chapter"></select>`;
@@ -61,7 +63,9 @@ export function mountBookDetailsView(
     }
   });
   selector.addEventListener("change", () => {
-    if (ports.canSwitch()) session.selectChapter(selector.value);
+    // Settling may re-render this list, so read the choice first.
+    const chosen = selector.value;
+    if (ports.canSwitch() && ports.settle()) session.selectChapter(chosen);
     render();
   });
   let structureKey = "";

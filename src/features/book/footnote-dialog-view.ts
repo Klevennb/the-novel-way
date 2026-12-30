@@ -1,3 +1,4 @@
+import { guardDialogEntries } from "../../shared/ui/dialog-guard";
 import { FootnoteError, type Footnote } from "../manuscript";
 
 /**
@@ -139,13 +140,18 @@ export function mountFootnoteDialog(
     finish(target?.mode === "edit" ? target.id : undefined),
   );
   // Escape never discards typed text: Cancel is the explicit discard.
-  dialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    if (dirty()) {
+  guardDialogEntries(dialog, {
+    dirty,
+    refused: () => {
       error.textContent =
         "Save the footnote, or choose Cancel to discard your changes.";
-      return;
-    }
+      text.focus();
+    },
+  });
+  // With nothing typed, Escape returns to the reference like Cancel does.
+  dialog.addEventListener("cancel", (event) => {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
     finish(target?.mode === "edit" ? target.id : undefined);
   });
 

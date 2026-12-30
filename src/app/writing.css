@@ -23,13 +23,89 @@ section {
   border-radius: 0.5rem;
   padding: clamp(1rem, 4vw, 2rem);
 }
-.writing-meta {
+/* Focused controls scroll clear of the save bar, never beneath it. */
+:root {
+  scroll-padding-top: 7rem;
+}
+/* The save bar stays in view while the book scrolls beneath it. */
+.save-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
-  justify-content: space-between;
-  gap: var(--space);
-  font:
-    0.9rem system-ui,
-    sans-serif;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space);
+  margin-block: var(--space);
+  padding: 0.25rem var(--space);
+  font: 0.9rem/1.5 var(--control-font);
+  color: var(--muted);
+  background: var(--background);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+.save-bar p {
+  margin: 0;
+}
+#save-status {
+  font-weight: 600;
+  color: var(--ink);
+}
+.save-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  margin-inline-start: auto;
+}
+.save-bar button {
+  min-height: var(--touch-target);
+  margin: 0.25rem 0;
+  font: 600 0.9rem var(--control-font);
+}
+#save-error:empty {
+  display: none;
+}
+/* A failed save is written in Correction Red with its recovery beside it. */
+.save-bar[data-state="failed"] {
+  background: var(--surface);
+  border-color: var(--error);
+}
+.save-bar[data-state="failed"] #save-status,
+#save-error {
+  color: var(--error);
+}
+#save-error,
+#save-retry-note {
+  flex-basis: 100%;
+}
+/* Read-only: a notice right above the text and a page that looks inert. */
+.access-notice[data-access="read-only"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space);
+  margin-block: var(--space);
+  padding: 0.5rem var(--space);
+  font: 1rem/1.5 var(--control-font);
+  background: var(--aside);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+}
+.access-notice[data-access="read-only"] p {
+  flex: 1 1 20rem;
+  margin: 0.5rem 0;
+}
+.access-notice[data-access="editable"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#writing-page[data-access="read-only"] #rich-editor .ProseMirror {
+  background: var(--aside);
+  border-style: dashed;
 }
 label {
   display: block;
@@ -330,6 +406,15 @@ summary {
   font-family: system-ui, sans-serif;
   font-weight: 600;
   cursor: pointer;
+}
+/* The hidden "Footnote" label sits inside its marker, never above it, so
+   the marker's own box is the whole pointer target. */
+#rich-editor .footnote-marker {
+  position: relative;
+}
+#rich-editor .footnote-marker .visually-hidden {
+  top: 50%;
+  left: 50%;
 }
 #rich-editor .footnote-marker.ProseMirror-selectednode {
   outline-offset: 1px;

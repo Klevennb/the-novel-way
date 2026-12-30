@@ -218,6 +218,13 @@ Writing preferences live in book schema 5 separately from manuscript content,
 reader and print inputs. Existing schema 1–4 snapshots normalize in memory;
 loading never rewrites source records. See [the formatted-writing decision](docs/adr/0010-formatted-writing-and-preferences.md).
 
+Autosave (`book/autosave.ts`) keeps saving after a failure: on the next
+change and on a growing backoff, never for read-only tabs or conflicts. The
+writing view renders save status and recovery actions in one save bar that
+stays in view (`book/save-bar-view.ts`). `shared/ui/dialog-guard.ts` keeps
+dialogs with entered text open on Escape. See
+[ADR 0052](docs/adr/0052-save-recovery-on-the-writing-page.md).
+
 Ticket 12 attaches notes to passages in book schema 6. The manuscript adapter
 maps range anchors through each editor transaction, refreshes their private
 excerpt/context and detaches anchors whose text is gone. Anchors placed after an

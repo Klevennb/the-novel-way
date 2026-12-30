@@ -2,6 +2,7 @@ import { chapterText, orderedChapters } from "./writing-book";
 import type { EditingWorkspace } from "./editing-workspace";
 import { mountRichWritingView } from "./rich-writing-view";
 import type { ManuscriptDocument } from "../manuscript/content";
+import type { SaveStatus } from "./writing-session";
 import type { TrackedAnchor } from "../manuscript";
 import { countWords, proseOf } from "../manuscript/content";
 import { mountWritingDialogs } from "./writing-dialogs";
@@ -11,6 +12,8 @@ import { mountBookDetailsView } from "./book-details-view";
 import type { PictureLibrary } from "../media";
 import { mountIdeaBoardView, mountMindMapView } from "../brainstorming";
 import { mountCitationsPage } from "./citations-page";
+import { createAutosave } from "./autosave";
+import { renderSaveBar, saveBarMarkup } from "./save-bar-view";
 
 export interface WritingDownloads {
   download(text: string): void;
@@ -31,8 +34,8 @@ export function mountWritingView(
   const session = workspace.session;
   const activeChapter = () =>
     session.hasActiveChapter ? session.activeChapter : undefined;
-  root.innerHTML = `<header><nav><a class="bookshelf-link" href="/">Bookshelf</a></nav><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/reader.html">Read book</a> <a href="/print.html">Print and PDF</a> <a href="/progress.html">Writing progress</a> <a href="/beta-reading.html">Beta Reading</a> <button type="button" id="open-citations" aria-pressed="false">Citations and references</button></nav></header>
-    <section aria-label="Writing controls"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button><button id="release">Release editing control</button><button id="refresh">Check for changes</button><button id="download">Download recovery copy</button><button id="download-saved" hidden>Download saved version</button></section>
+  root.innerHTML = `<header><nav><a class="bookshelf-link" href="/">Bookshelf</a></nav><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/reader.html">Read book</a> <a href="/print.html">Print and PDF</a> <a href="/progress.html">Writing progress</a> <a href="/beta-reading.html">Beta Reading</a> <button type="button" id="open-citations" aria-pressed="false">Citations and references</button></nav></header>${saveBarMarkup}<div id="access-notice" class="access-notice" data-access="editable"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button></div>
+    <section aria-label="Writing controls"><button id="release">Release editing control</button><button id="refresh">Check for changes</button></section>
     <section id="citations" aria-labelledby="citations-heading" hidden></section><div id="writing-page"><section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><section id="idea-board" aria-label="Idea board"></section><section id="mind-maps" aria-label="Mind maps"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
     <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section></div>
     <section id="conflict" hidden aria-labelledby="conflict-title"><h2 id="conflict-title" tabindex="-1">Your draft needs recovery</h2><p>The saved version and your draft are separate. Download your draft before continuing with the saved version.</p><label for="draft-copy">Your unsaved draft</label><textarea id="draft-copy" readonly></textarea><label for="committed-copy">Committed chapter</label><textarea id="committed-copy" readonly></textarea><button id="use-saved">Download draft and use saved version</button><p id="conflict-message" aria-live="polite"></p></section>
@@ -47,7 +50,6 @@ export function mountWritingView(
   const takeover = element<HTMLButtonElement>("#takeover");
   const release = element<HTMLButtonElement>("#release");
   const recovery = element<HTMLButtonElement>("#download");
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let rawDraft:
     | {
         bookId: string;
@@ -68,13 +70,9 @@ export function mountWritingView(
   let editorFailed = false;
   let leaving = false;
   let hadConflict = false;
-  const scheduleSave = () => {
-    clearTimeout(timer);
-    if (session.state.status !== "failed")
-      timer = setTimeout(() => {
-        void session.flush();
-      }, 300);
-  };
+  // Saving resumes after a failure: on the next change, and on a backoff.
+  const autosave = createAutosave(session, () => refresh());
+  const scheduleSave = () => autosave.schedule();
   const notes = mountChapterNotesView(element("#notes-region"), {
     read: () => {
       const state = session.state;
@@ -144,7 +142,7 @@ export function mountWritingView(
     };
   };
   const retrySave = () => {
-    void session.flush();
+    void autosave.retryNow();
   };
   const board = mountIdeaBoardView(element("#idea-board"), {
     read: () => {
@@ -179,8 +177,8 @@ export function mountWritingView(
       rawDraft === undefined &&
       !editorFailed &&
       !richEditor?.hasUnsafeWork() &&
-      !notes.hasUnsafeWork() &&
-      !organization.hasUnsafeWork(),
+      !notes.hasUnsafeWork(),
+    settle: () => organization.settle(),
   });
   const hasUnsafeWork = () =>
     !leaving &&
@@ -202,7 +200,7 @@ export function mountWritingView(
         !richEditor?.hasUnsafeWork() &&
         !notes.hasUnsafeWork() &&
         !details.hasUnsafeWork() &&
-        !organization.hasUnsafeWork() &&
+        organization.recoveryDraft() === undefined &&
         !board.hasUnsafeWork() &&
         !maps.hasUnsafeWork() &&
         !citations.hasUnsafeWork()
@@ -231,9 +229,9 @@ export function mountWritingView(
               ...(notes.hasUnsafeWork()
                 ? { unprocessedNotes: notes.recoveryDraft() }
                 : {}),
-              ...(organization.hasUnsafeWork()
-                ? { unprocessedChapterDetails: organization.recoveryDraft() }
-                : {}),
+              ...(organization.recoveryDraft() === undefined
+                ? {}
+                : { unprocessedChapterDetails: organization.recoveryDraft() }),
               ...(details.hasUnsafeWork()
                 ? { unprocessedMetadata: details.recoveryDraft() }
                 : {}),
@@ -276,7 +274,19 @@ export function mountWritingView(
       }
     },
     showError,
+    focusEditor: () => richEditor?.focus(),
   });
+  const statusLabel = (status: SaveStatus) =>
+    notes.hasUnsafeWork()
+      ? "Save failed"
+      : richEditor?.hasUnsafeWork()
+        ? "Unsaved"
+        : {
+            saved: "Saved",
+            unsaved: "Unsaved",
+            saving: "Saving…",
+            failed: "Save failed",
+          }[status];
   const render = () => {
     details.render();
     organization.render();
@@ -299,33 +309,26 @@ export function mountWritingView(
       if (!rawDraft && !editorFailed) richEditor.render();
       element<HTMLElement>("#editor-region h2").textContent =
         activeChapter()?.title ?? "No chapters";
-      element<HTMLElement>("#save-status").textContent = notes.hasUnsafeWork()
-        ? "Save failed"
-        : richEditor.hasUnsafeWork()
-          ? "Unsaved"
-          : {
-              saved: "Saved",
-              unsaved: "Unsaved",
-              saving: "Saving…",
-              failed: "Save failed",
-            }[state.status];
-      element<HTMLElement>("#word-count").textContent =
-        `${activeChapter() ? countWords(session.activeChapter.document) : 0} words`;
-      element<HTMLElement>("#save-error").textContent = state.error ?? "";
-      element<HTMLButtonElement>("#retry").hidden =
-        state.status !== "failed" ||
-        state.access !== "editable" ||
-        !!state.conflict;
     }
-    element<HTMLElement>("#ownership").textContent =
-      state.access === "editable"
-        ? "This tab controls editing."
-        : "Read-only. Take editing control to write here; another tab may own editing.";
-    takeover.hidden = state.access === "editable" || !!state.conflict;
-    release.hidden = state.access !== "editable";
+    renderSaveBar(root, {
+      label: statusLabel(state.status),
+      words: activeChapter() ? countWords(session.activeChapter.document) : 0,
+      state,
+      retrying: autosave.retrying,
+    });
+    const readOnly = state.access !== "editable";
+    element<HTMLElement>("#ownership").textContent = readOnly
+      ? "Read-only. Another tab or window may be editing this book, so nothing typed here is saved. Take editing control to write here."
+      : "This tab controls editing.";
+    element<HTMLElement>("#access-notice").dataset.access = readOnly
+      ? "read-only"
+      : "editable";
+    element<HTMLElement>("#writing-page").dataset.access = readOnly
+      ? "read-only"
+      : "editable";
+    takeover.hidden = !readOnly || !!state.conflict;
+    release.hidden = readOnly;
     release.disabled = hasUnsafeWork();
-    element<HTMLButtonElement>("#download-saved").hidden =
-      !state.conflict && !state.error;
     element<HTMLElement>("#conflict").hidden = !state.conflict;
     if (state.conflict) {
       element<HTMLTextAreaElement>("#draft-copy").value = chapterText(
@@ -369,7 +372,7 @@ export function mountWritingView(
         );
       if (editorFailed && !rawDraft) richEditor?.applyFailedDraft();
       richEditor?.dispose();
-      region.innerHTML = `<h2>Chapter 1</h2><div class="writing-meta"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p></div><div id="rich-editor"></div><p id="save-error" role="alert"></p><button id="retry" hidden>Retry save</button>`;
+      region.innerHTML = `<h2>Chapter 1</h2><div id="rich-editor"></div>`;
       richEditor = mountRichWritingView(element("#rich-editor"), session, {
         changed: (document, anchors) => {
           if (!session.hasActiveChapter) return;
@@ -402,9 +405,6 @@ export function mountWritingView(
       if (rawDraft) session.editDocument(rawDraft.document, rawDraft.anchors);
       rawDraft = undefined;
       if (session.state.status === "unsaved") scheduleSave();
-      element<HTMLButtonElement>("#retry").addEventListener("click", () => {
-        void session.flush();
-      });
       editorFailed = false;
       region.hidden = false;
       fallback.hidden = true;
@@ -414,6 +414,7 @@ export function mountWritingView(
     }
   };
   const unsubscribe = session.subscribe(refresh);
+  element<HTMLButtonElement>("#retry").addEventListener("click", retrySave);
   recovery.addEventListener("click", () => {
     try {
       recover();
@@ -476,7 +477,7 @@ export function mountWritingView(
       leaving = false;
     },
     dispose: () => {
-      clearTimeout(timer);
+      autosave.dispose();
       unsubscribe();
       board.dispose();
       details.dispose();

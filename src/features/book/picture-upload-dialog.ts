@@ -1,4 +1,5 @@
 import { isQuotaFailure } from "../../shared/primitives/storage-errors";
+import { guardDialogEntries } from "../../shared/ui/dialog-guard";
 import type { PictureBlock } from "../manuscript";
 import { PictureRejectedError, type AssetMetadata } from "../media";
 
@@ -52,6 +53,9 @@ export function mountPictureUpload(
   const error = part("[data-upload-error]");
   const confirm = part<HTMLButtonElement>("[data-upload-confirm]");
   let busy = false;
+  /** The entries the dialog opened with; unset once it closes on purpose. */
+  let initial: Described | undefined;
+  let returnFocus: HTMLElement | undefined;
   const chosenWidth = (): PictureBlock["width"] =>
     width.value === "small" || width.value === "full" ? width.value : "medium";
   const setBusy = (value: boolean) => {
@@ -59,6 +63,33 @@ export function mountPictureUpload(
     for (const control of [file, alt, decorative, caption, width, confirm])
       control.disabled = value;
   };
+  const draft = (): Described => ({
+    alt: alt.value,
+    decorative: decorative.checked,
+    caption: caption.value,
+    width: chosenWidth(),
+  });
+  // Typed descriptions and a chosen file survive Escape and stray closes.
+  const dirty = () =>
+    busy ||
+    (!!initial &&
+      (!!file.files?.length ||
+        JSON.stringify(draft()) !== JSON.stringify(initial)));
+  const close = () => {
+    initial = undefined;
+    if (dialog.open) dialog.close();
+  };
+  guardDialogEntries(dialog, {
+    dirty,
+    refused: () => {
+      error.textContent = busy
+        ? "The picture is still being added. Wait for it to finish."
+        : "Add the picture, or choose Cancel to discard what you entered.";
+    },
+  });
+  dialog.addEventListener("close", () => {
+    if (!dialog.open) returnFocus?.focus();
+  });
   confirm.addEventListener("click", () => {
     const chosen = file.files?.[0];
     error.textContent = "";
@@ -82,7 +113,7 @@ export function mountPictureUpload(
     })
       .then(
         (added) => {
-          if (added) dialog.close();
+          if (added) close();
         },
         (cause: unknown) => {
           console.error(
@@ -98,23 +129,19 @@ export function mountPictureUpload(
       });
   });
   part("[data-upload-cancel]").addEventListener("click", () => {
-    if (!busy) dialog.close();
-  });
-  dialog.addEventListener("cancel", (event) => {
-    if (busy) event.preventDefault();
+    if (!busy) close();
   });
   return {
-    open(title: string, initial: Described, returnFocus: HTMLElement) {
+    open(title: string, entries: Described, trigger: HTMLElement) {
       part("#upload-title").textContent = title;
       file.value = "";
-      alt.value = initial.alt;
-      decorative.checked = initial.decorative;
-      caption.value = initial.caption;
-      width.value = initial.width;
+      alt.value = entries.alt;
+      decorative.checked = entries.decorative;
+      caption.value = entries.caption;
+      width.value = entries.width;
       error.textContent = status.textContent = "";
-      dialog.addEventListener("close", () => returnFocus.focus(), {
-        once: true,
-      });
+      initial = draft();
+      returnFocus = trigger;
       dialog.showModal();
       file.focus();
     },
@@ -124,12 +151,7 @@ export function mountPictureUpload(
     },
     busy: () => busy,
     /** Entered descriptions, retained in recovery downloads while busy. */
-    draft: (): Described => ({
-      alt: alt.value,
-      decorative: decorative.checked,
-      caption: caption.value,
-      width: chosenWidth(),
-    }),
-    close: () => dialog.close(),
+    draft,
+    close,
   };
 }

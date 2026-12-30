@@ -17,6 +17,8 @@
   --touch-target: 2.75rem;
   /* Decorative edges only: never the sole cue that identifies a control. */
   --hairline: #e0e0d7;
+  /* Notices that change what a page can do, such as a read-only book. */
+  --aside: #f1efe4;
   --radius-small: 0.375rem;
   --radius-pill: 999px;
   --page-width: min(72rem, 90%);
