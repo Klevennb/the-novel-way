@@ -111,7 +111,8 @@ export function mountChapterNotesView(
           failed:
             "Notes are not saved. Your draft is retained; use Retry save or download a recovery copy.",
         }[state.status];
-    element("[data-error]").textContent = commandError;
+    const alert = element("[data-error]");
+    if (alert.textContent !== commandError) alert.textContent = commandError;
   };
   const run = (command: () => void) => {
     try {
@@ -124,9 +125,10 @@ export function mountChapterNotesView(
         "Chapter note command failed",
         error instanceof Error ? error.name : "Unknown error",
       );
-      commandError =
-        "Could not change this note. Your entered text is still available; download a recovery copy before reopening.";
-      element("[data-error]").textContent = commandError;
+      // Rejected text already has a visible note status and a save-bar announcement.
+      commandError = rawDraft
+        ? ""
+        : "Could not change this note. Your entered text is still available; download a recovery copy before reopening.";
       render();
       ports.draftChanged?.();
     }
@@ -209,7 +211,7 @@ export function mountChapterNotesView(
   const edit = () =>
     run(() => {
       if (!selected) return;
-      rawDraft = {
+      const draft = {
         id: selected,
         chapterId:
           rawDraft?.chapterId ??
@@ -217,8 +219,14 @@ export function mountChapterNotesView(
         title: title.value,
         body: body.value,
       };
-      ports.edit(selected, title.value, body.value);
-      rawDraft = undefined;
+      // An accepted edit renders synchronously. Only a rejection needs recovery.
+      try {
+        ports.edit(selected, draft.title, draft.body);
+        rawDraft = undefined;
+      } catch (error) {
+        rawDraft = draft;
+        throw error;
+      }
       render();
     });
   title.addEventListener("input", edit);

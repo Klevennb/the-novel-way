@@ -410,8 +410,11 @@ export function mountWritingView(
     }
   };
   const unsubscribe = session.subscribe(refresh);
-  element<HTMLButtonElement>("#retry").addEventListener("click", async () => {
+  const retry = element<HTMLButtonElement>("#retry");
+  retry.addEventListener("click", async () => {
     await autosave.retryNow();
+    const { activeElement, body } = root.ownerDocument;
+    if (activeElement !== body && activeElement !== retry) return;
     if (session.state.status === "saved" && session.state.access === "editable")
       richEditor?.focus();
   });

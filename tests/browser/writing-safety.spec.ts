@@ -35,7 +35,7 @@ test("one save announcement covers text and notes, and Retry returns to the curs
       }
     });
     for (const region of document.querySelectorAll(
-      "#save-bar :is([role=status],[role=alert],[aria-live]), #notes-region :is([role=status],[role=alert],[aria-live])",
+      ':is(#save-bar, #notes-region) :is([role=status],[role=alert],[aria-live]):not([aria-live="off"])',
     ))
       observer.observe(region, { childList: true, subtree: true });
     return messages;
@@ -54,11 +54,16 @@ test("one save announcement covers text and notes, and Retry returns to the curs
     .getByRole("button", { name: "Add chapter note", exact: true })
     .click();
   await expect(status(page)).toHaveText("Saved");
+  await page
+    .getByRole("textbox", { name: "Note text", exact: true })
+    .fill("Check the tide.");
+  await expect(status(page)).toHaveText("Saved");
   expect(await announcements.jsonValue()).toEqual([
     "Saving…",
     expect.stringContaining("Free up space"),
     "Saving…",
     "Changes saved.",
+    "Saving…",
     "Saving…",
     "Saving…",
   ]);

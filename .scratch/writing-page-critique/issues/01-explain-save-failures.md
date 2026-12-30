@@ -6,7 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] Map storage failures (quota, unknown, blocked, version change) to plain messages that say what happened and what to do, such as freeing space or downloading a recovery copy. Keep the raw error name in development logs only.
-- [ ] Announce saving through one live region for chapter text and notes together. Announce failures and recovery, not every routine "Saved".
-- [ ] After Retry save succeeds, return focus to the chapter text where the cursor was.
-- [ ] Unit tests cover the message mapping, including an unrecognized error. Browser tests cover a failure message, a single announcement for one pause in typing, and focus after Retry save.
+**Completed:** 2026-12-30
+
+- [x] Map storage failures (quota, unknown, blocked, version change) to plain messages that say what happened and what to do, such as freeing space or downloading a recovery copy. Keep the raw error name in development logs only.
+- [x] Announce saving through one live region for chapter text and notes together. Announce failures and recovery, not every routine "Saved".
+- [x] After Retry save succeeds, return focus to the chapter text where the cursor was.
+- [x] Unit tests cover the message mapping, including an unrecognized error. Browser tests cover a failure message, a single announcement for one pause in typing, and focus after Retry save.

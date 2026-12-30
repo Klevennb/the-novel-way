@@ -28,8 +28,10 @@ point to the right place.
   checkboxes beside their labels (F43), Restore points and Storage in the
   page column (F44), a quieter focus edge on the text (F49) and the
   Bookshelf link's indent (F59).
-- **Partly fixed:** taking control now returns focus to the text (part of
-  F21).
+- **Save failures (F13, F22)** now explain what to do. Text and notes share
+  one announcement when saving starts, fails or recovers.
+- **Partly fixed (F21)** Taking control and retrying a save now return
+  focus to the text.
 
 ## Tried and dropped
 
@@ -42,9 +44,6 @@ point to the right place.
 
 ## Saving, errors and recovery
 
-- [ ] **F13** Save errors show raw system text such as
-      "QuotaExceededError". Show a plain message with a next step.
-      (`drain()` in `writing-session.ts`)
 - [ ] **F14** Some fields save themselves and others wait for a button.
       Autosave valid fields, or show pending forms in the main status.
       (`book-details-view.ts`, `writing-goal-view.ts`,
@@ -64,11 +63,8 @@ point to the right place.
       `recovery-download.ts`)
 - [ ] **F20** The backup reminder sits far down the page. Show a quiet
       notice beside the save status when a backup is overdue.
-- [ ] **F21** Focus is lost after Retry save and after moving a chapter.
-      Focus the text after Retry save; after a move, focus the next move
+- [ ] **F21** After moving a chapter, focus the next move
       button and announce the new position.
-- [ ] **F22** Screen readers hear every save twice, once for the chapter and
-      once for notes. Use one announcer, for failures and recovery only.
 
 ## Chapters
 
