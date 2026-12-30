@@ -10,6 +10,8 @@ import type { SharedRound } from "./sharing-contract";
 import type { Answer } from "./sharing-ports";
 import { problemMessages } from "./sharing-markup";
 import type { PublishProgress, PublishRequest } from "./sharing-rounds";
+import { closingDescription, deadlineField } from "./round-deadline-field";
+import { deadlineReached } from "./round-deadline";
 
 export interface PublishPorts {
   pictures: PictureFiles;
@@ -39,6 +41,7 @@ interface Confirmed {
   round: PreparedRound;
   plan: UploadPlan;
   roundId: string;
+  closesAt: string | null;
 }
 
 const messages = {
@@ -50,6 +53,8 @@ const messages = {
     "Publishing couldn't continue. Nothing is visible to readers. Reload the page to try again.",
   incomplete:
     " Readers can't see any of this round until every part has arrived.",
+  deadlinePassed:
+    "The closing date passed before the round was published, so nothing was uploaded. Choose a later date, then review the round again.",
 } as const;
 
 const copyKey = (round: PreparedRound) => JSON.stringify(round);
@@ -73,6 +78,12 @@ export function mountRoundPublishing(
   const status = find<HTMLElement>("#round-publish-status");
   const publishButton = find<HTMLButtonElement>("#round-publish-button");
   const back = find<HTMLButtonElement>("#round-confirm-back");
+  const closesInput = find<HTMLInputElement>("#round-closes");
+  const closes = deadlineField(
+    closesInput,
+    find("#round-closes-help"),
+    find("#round-closes-error"),
+  );
   let confirmed: Confirmed | undefined;
   let busy = false;
 
@@ -87,8 +98,9 @@ export function mountRoundPublishing(
       control.disabled = next;
   };
 
-  function showConfirmation(round: PreparedRound) {
+  function showConfirmation(round: PreparedRound, closesAt: string | null) {
     find("#round-confirm-name").textContent = round.name;
+    find("#round-confirm-closes").textContent = closingDescription(closesAt);
     find("#round-confirm-copy").textContent = summaryMessage(
       roundSummary(round),
     );
@@ -104,6 +116,11 @@ export function mountRoundPublishing(
 
   /** Plan the copy for confirmation, or explain why it can't be shared. */
   async function confirm(round: PreparedRound): Promise<boolean> {
+    const deadline = closes.read();
+    if (!deadline.ok) {
+      closesInput.focus();
+      return false;
+    }
     const planned = await planUpload(round, ports.pictures);
     if (planned.kind === "pictures-unavailable") {
       say(unavailableMessage(planned.count), true);
@@ -118,8 +135,9 @@ export function mountRoundPublishing(
       round,
       plan: planned.plan,
       roundId: crypto.randomUUID(),
+      closesAt: deadline.closesAt,
     };
-    showConfirmation(round);
+    showConfirmation(round, deadline.closesAt);
     return true;
   }
 
@@ -137,13 +155,22 @@ export function mountRoundPublishing(
     try {
       if (await confirm(round))
         find<HTMLElement>("#round-confirm-title").focus();
-      else status.focus();
+      else if (document.activeElement !== closesInput) status.focus();
     } finally {
       setBusy(false);
     }
   }
 
+  function deadlinePassed() {
+    confirmed = undefined;
+    panel.hidden = true;
+    closes.problem("Choose a closing date in the future.");
+    say(messages.deadlinePassed, true);
+  }
+
   async function publish(current: Confirmed) {
+    if (deadlineReached(current.closesAt, new Date().toISOString()))
+      return deadlinePassed();
     await ports.reload();
     const latest = ports.prepared();
     if (!latest || copyKey(latest) !== current.key) {
@@ -158,10 +185,13 @@ export function mountRoundPublishing(
         roundId: current.roundId,
         name: current.round.name,
         plan: current.plan,
+        closesAt: current.closesAt,
       },
       (sent, total) =>
         say(`Uploading the copy: ${sent} of ${total} parts sent.`),
     );
+    if (!answer.ok && answer.error === "deadline-passed")
+      return deadlinePassed();
     if (!answer.ok) {
       // A clash or a taken name needs a new round; anything else is retried as is.
       if (
@@ -175,6 +205,7 @@ export function mountRoundPublishing(
     confirmed = undefined;
     panel.hidden = true;
     say("");
+    closes.clear();
     await ports.published(answer.value);
   }
 
@@ -199,6 +230,13 @@ export function mountRoundPublishing(
         if (!panel.hidden) status.focus();
       });
   });
+  closesInput.addEventListener("input", () => {
+    closes.problem(undefined);
+    if (busy || !confirmed) return;
+    confirmed = undefined;
+    panel.hidden = true;
+    say("");
+  });
   back.addEventListener("click", () => {
     confirmed = undefined;
     panel.hidden = true;
@@ -209,6 +247,7 @@ export function mountRoundPublishing(
   return {
     enable(enabled) {
       review.hidden = !enabled;
+      find("#round-closes-field").hidden = !enabled;
       if (enabled) return;
       confirmed = undefined;
       panel.hidden = true;

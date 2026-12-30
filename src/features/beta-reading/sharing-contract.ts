@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalTimestamp } from "./round-deadline";
 
 /**
  * The sharing service's request and response shapes, version 1. The service
@@ -16,6 +17,8 @@ export const activationCodeSchema = z.string().regex(ACTIVATION_CODE_PATTERN);
 export const PORTABLE_ID_MAX_LENGTH = 200;
 const portableIdSchema = z.string().min(1).max(PORTABLE_ID_MAX_LENGTH);
 const timestampSchema = z.iso.datetime();
+/** A closing date, normalized so the service can compare it as text. */
+export const deadlineSchema = timestampSchema.transform(normalTimestamp);
 
 export const activationRequestSchema = z.strictObject({
   code: activationCodeSchema,
@@ -119,8 +122,30 @@ export type ManifestPicture = z.infer<typeof manifestPictureSchema>;
 export const createRoundRequestSchema = z.strictObject({
   name: roundNameSchema,
   manifest: versionManifestSchema,
+  /** Optional: readers lose access at this moment by the service's clock. */
+  closesAt: deadlineSchema.nullable(),
 });
 export type CreateRoundRequest = z.input<typeof createRoundRequestSchema>;
+
+const generalSettings = z.strictObject({
+  revision: count,
+  limit: count.positive(),
+  paused: z.boolean(),
+  approval: z.boolean().optional(),
+});
+export const generalSummarySchema = generalSettings.extend({ admitted: count });
+export const generalChangeSchema = generalSettings.extend({
+  /** Supply a new secret only to create or replace a link. */
+  credential: secretSchema.optional(),
+});
+export const admissionSchema = z.strictObject({ roundId: z.uuid() });
+export const generalOfferSchema = admissionSchema.extend({
+  state: z.enum(["open", "full", "paused", "replaced"]),
+  approval: z.boolean().optional(),
+});
+export type GeneralSummary = z.infer<typeof generalSummarySchema>;
+export type GeneralChange = z.infer<typeof generalChangeSchema>;
+export type GeneralOffer = z.infer<typeof generalOfferSchema>;
 
 /**
  * `uploading` rounds are invisible to readers until every part has arrived
@@ -140,11 +165,17 @@ export const sharedRoundSchema = z.strictObject({
   state: z.enum(ROUND_STATES),
   createdAt: timestampSchema,
   publishedAt: timestampSchema.nullable(),
+  /** For a closed round, when it closed: by the author or at its deadline. */
   closedAt: timestampSchema.nullable(),
+  /** The deadline in force; kept on a closed round as its history. */
+  closesAt: timestampSchema.nullable(),
+  reopenedAt: timestampSchema.nullable(),
   chapters: count,
   words: count,
   pictures: count,
   readers: count,
+  pendingRequests: count.optional(),
+  general: generalSummarySchema.optional(),
 });
 export type SharedRound = z.infer<typeof sharedRoundSchema>;
 export const roundUploadSchema = z.strictObject({
@@ -160,10 +191,29 @@ export const roundRecordSchema = z.strictObject({
   round: sharedRoundSchema,
   manifest: versionManifestSchema,
 });
+/**
+ * Set, move or remove an open round's deadline. `current` is the deadline
+ * the author saw, so a change made meanwhile elsewhere is never overwritten.
+ */
+export const deadlineChangeSchema = z.strictObject({
+  closesAt: deadlineSchema.nullable(),
+  current: deadlineSchema.nullable(),
+});
+/** Reopen the closure the author saw, with an optional new deadline. */
+export const reopenRequestSchema = z.strictObject({
+  closesAt: deadlineSchema.nullable(),
+  closedAt: deadlineSchema,
+});
+export type DeadlineChange = z.input<typeof deadlineChangeSchema>;
+export type ReopenRequest = z.input<typeof reopenRequestSchema>;
 export type RoundUpload = z.infer<typeof roundUploadSchema>;
 export type RoundRecord = z.infer<typeof roundRecordSchema>;
 
 export const READER_NAME_MAX_LENGTH = 120;
+export const joinRequestSchema = z.strictObject({
+  credential: secretSchema,
+  displayName: z.string().trim().max(READER_NAME_MAX_LENGTH).default(""),
+});
 export const namedReaderSchema = z.strictObject({
   readerId: z.uuid(),
   name: z.string().trim().min(1).max(READER_NAME_MAX_LENGTH),
@@ -172,6 +222,8 @@ export const invitationSchema = namedReaderSchema.extend({
   credential: secretSchema,
 });
 export const readerAccessSchema = namedReaderSchema.extend({
+  approved: z.literal(true).optional(),
+  pseudonym: z.string().min(1).max(READER_NAME_MAX_LENGTH).optional(),
   roundId: z.uuid(),
   roundName: roundNameSchema,
   version: z.number().int().positive(),
@@ -211,6 +263,13 @@ export const SERVICE_ERRORS = [
   "round-unpublished",
   "round-published",
   "round-closed",
+  "round-changed",
+  "deadline-passed",
+  "link-paused",
+  "link-full",
+  "link-replaced",
+  "link-changed",
+  "request-changed",
   "unavailable",
 ] as const;
 export type ServiceError = (typeof SERVICE_ERRORS)[number];

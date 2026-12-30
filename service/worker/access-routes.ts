@@ -13,7 +13,10 @@ export interface Context {
   db: D1Database;
   pictures: KVNamespace;
   request: Request;
+  /** The service clock when the request arrived. */
   now: string;
+  /** The service clock, read again. */
+  clock: () => string;
 }
 
 async function credentialHash(request: Request, missing: Refusal["code"]) {
@@ -33,11 +36,11 @@ async function activatedInstallation({ db, request }: Context) {
 }
 
 async function sharedBook(
-  db: D1Database,
+  { db, now }: Context,
   bookId: string,
   enabledAt: string,
 ): Promise<SharedBook> {
-  return { bookId, enabledAt, rounds: await bookRounds(db, bookId) };
+  return { bookId, enabledAt, rounds: await bookRounds(db, bookId, now) };
 }
 
 /** The book this grant controls, or a refusal that names no book. */
@@ -164,13 +167,13 @@ export async function enableBook(context: Context) {
   if (!row) throw new Refusal("book-exists");
   return json(
     created?.meta.changes === 1 ? 201 : 200,
-    await sharedBook(db, input.bookId, row.enabledAt),
+    await sharedBook(context, input.bookId, row.enabledAt),
   );
 }
 
 export async function bookStatus(context: Context, bookId: string) {
   const enabledAt = await grantedBook(context, bookId);
-  return json(200, await sharedBook(context.db, bookId, enabledAt));
+  return json(200, await sharedBook(context, bookId, enabledAt));
 }
 
 /**
@@ -209,7 +212,7 @@ export async function recoverBook(context: Context, bookId: string) {
   if (owner?.bookId !== bookId) throw new Refusal("invalid-request");
   return json(
     inserted.meta.changes === 1 ? 201 : 200,
-    await sharedBook(db, bookId, book.enabledAt),
+    await sharedBook(context, bookId, book.enabledAt),
   );
 }
 

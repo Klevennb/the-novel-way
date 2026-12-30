@@ -396,6 +396,23 @@ upload**.
 all access, including withdrawing feedback they sent. You keep the round's
 record and can still view its copy. Your book and other rounds don't change.
 
+### Set a closing date or reopen a round
+
+When you prepare a round, you can give it a **Closing date**. Leave it empty
+to keep the round open until you close it. The date and time are in your
+time zone, which the page names. Readers see the deadline in their own time
+zone. At that moment the round closes by itself, whether or not you are
+online, and readers lose all access, including withdrawing feedback.
+Closing the round yourself ends access at any time, with or without a date.
+
+On an open round, **Change closing date…** moves the deadline or, with the
+field cleared, removes it. On a closed round, including one closed by its
+date, **Reopen round…** gives your invited readers access again with the
+same links, with an optional new closing date. The copy and invitations are
+kept. If you changed the round in another window meanwhile, nothing changes
+and the dashboard shows its current state, so you can check it and try
+again.
+
 ### Invite a reader
 
 Under **Your rounds**, choose **Invite reader…** on an open round. Enter
@@ -408,6 +425,54 @@ conversations, submitting feedback and withdrawing it when those features
 are available. Closing the round cuts off every reader's access. It cannot
 retrieve copies someone already saved.
 
+### Invite a group with a general link
+
+Choose **General link…** on an open round. Set the **Reader limit** and
+**Entry method**, then choose **Create general link**. Copy it before you
+close the window. **Immediate entry** lets anyone with the link join while
+there are places left. **Manual approval** lets you decide who joins.
+You can also invite individual readers with personal links. They use none
+of the general link's places.
+
+Open **General link…** again to change the limit, pause new invitations or
+resume them. If the link gets into the wrong hands, select **Replace
+general link** and copy the new one. The old link stops admitting new
+readers. Anyone already admitted can still return in the same browser.
+Replacing a paused link keeps it paused. Close the round to end all access.
+
+### Decide who can join
+
+Choose **Access requests…** on the round. Use **Refresh list** to check
+for new requests. Names are self-reported and may repeat. Check the
+introduction and request time before choosing **Approve** or **Decline**.
+Decisions are final. If a save is interrupted, refresh the list or retry
+the same decision.
+
+Approving takes one place. If the round is full, raise the limit under
+**General link…** and choose **Save settings**. You can review pending
+requests in a closed round. Reopen it before deciding.
+Pausing or replacing a link or changing the entry method
+leaves existing requests for you to decide.
+
+### Join through a general link
+
+If the author requires approval, enter your name and an optional
+introduction. Choose **Review request** to see what the author will
+receive. You can edit it before choosing **Send request**. Keep the
+original link and open it in the same browser to check the decision.
+You can start reading once approved. A pending or declined request
+gives no access to the book.
+
+For immediate entry, optionally enter a display name and choose **Join round**.
+You get a pseudonym such as **Reader 1**. Reopen the link in the same
+browser to return without using another place. Use your own browser profile
+on a shared device, since anyone with that profile and link can return as you.
+
+Clearing site data or using a different browser creates a new identity
+when you join again. Entering the same name cannot recover your old
+history, drafts or conversations. If invitations are paused or the round
+is full, ask the author before trying again.
+
 ### Read a personal invitation
 
 Open the original link on any device. Check the name and privacy information,
@@ -415,7 +480,8 @@ then choose **Start reading** or **Continue reading**. No sign-in is needed.
 Use **Contents**, the chapter buttons or the left and right arrow keys to
 change chapters. Select a footnote or citation to read it and press Escape
 to return. **Reading settings** and your place stay in this browser.
-**Privacy & sharing** explains what the author can see.
+**Privacy & sharing** explains what the author can see and when the round
+closes, in your time zone. When it closes, the page stops showing the book.
 
 The page removes the secret from the address bar. Keep the original link
 to come back, including after a reload. If you lose your connection, keep

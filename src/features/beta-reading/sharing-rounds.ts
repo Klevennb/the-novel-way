@@ -1,4 +1,5 @@
 import type { ReaderChapter } from "../reader";
+import type { Decision, PendingRequest } from "./access-request-contract";
 import type { PreparedRound } from "./prepared-round";
 import {
   publishedRound,
@@ -6,7 +7,15 @@ import {
   verifiedPart,
 } from "./published-copy";
 import type { UploadPlan } from "./round-upload";
-import type { Invitation, RoundRecord, SharedRound } from "./sharing-contract";
+import type {
+  DeadlineChange,
+  GeneralChange,
+  GeneralSummary,
+  Invitation,
+  ReopenRequest,
+  RoundRecord,
+  SharedRound,
+} from "./sharing-contract";
 import type { SharingBook } from "./sharing-access";
 import type {
   Answer,
@@ -20,6 +29,8 @@ export interface PublishRequest {
   roundId: string;
   name: string;
   plan: UploadPlan;
+  /** The confirmed deadline, or null for a round that stays open until closed. */
+  closesAt: string | null;
 }
 /** How much of the copy has reached the service. */
 export type PublishProgress = (sent: number, total: number) => void;
@@ -72,6 +83,7 @@ export class SharingRounds {
       const created = await this.service.rounds.create(at, {
         name: request.name,
         manifest: request.plan.manifest,
+        closesAt: request.closesAt,
       });
       if (!created.ok) return created;
       const { round, missing } = created.value;
@@ -103,6 +115,41 @@ export class SharingRounds {
     return ok(undefined);
   }
 
+  async requests(
+    book: SharingBook,
+    roundId: string,
+  ): Promise<Answer<PendingRequest[]>> {
+    const at = await this.#address(book, roundId);
+    return at ? this.service.rounds.requests(at) : noAccess;
+  }
+
+  async decide(
+    book: SharingBook,
+    roundId: string,
+    decision: Decision,
+  ): Promise<Answer<void>> {
+    const at = await this.#address(book, roundId);
+    if (!at) return noAccess;
+    const answer = await this.service.rounds.decide(at, decision);
+    if (!answer.ok) return answer;
+    if (
+      answer.value.requestId !== decision.requestId ||
+      answer.value.decision !== decision.decision
+    )
+      return { ok: false, error: "unavailable" };
+    return ok(undefined);
+  }
+
+  async general(
+    book: SharingBook,
+    roundId: string,
+    change: GeneralChange,
+  ): Promise<Answer<GeneralSummary>> {
+    const at = await this.#address(book, roundId);
+    if (!at) return noAccess;
+    return this.service.rounds.general(at, change);
+  }
+
   async invite(
     book: SharingBook,
     roundId: string,
@@ -129,6 +176,30 @@ export class SharingRounds {
     if (!at) return noAccess;
     const closed = await this.service.rounds.close(at);
     return closed.ok ? ok(closed.value.round) : closed;
+  }
+
+  /** Set, move or remove an open round's deadline, from the one the author saw. */
+  async changeDeadline(
+    book: SharingBook,
+    roundId: string,
+    change: DeadlineChange,
+  ): Promise<Answer<SharedRound>> {
+    const at = await this.#address(book, roundId);
+    if (!at) return noAccess;
+    const changed = await this.service.rounds.changeDeadline(at, change);
+    return changed.ok ? ok(changed.value.round) : changed;
+  }
+
+  /** Reopen the closure the author saw, keeping invitations and the copy. */
+  async reopen(
+    book: SharingBook,
+    roundId: string,
+    request: ReopenRequest,
+  ): Promise<Answer<SharedRound>> {
+    const at = await this.#address(book, roundId);
+    if (!at) return noAccess;
+    const reopened = await this.service.rounds.reopen(at, request);
+    return reopened.ok ? ok(reopened.value.round) : reopened;
   }
 
   /** Remove a round that was never published. A round already gone counts as done. */

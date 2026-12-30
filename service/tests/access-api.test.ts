@@ -226,6 +226,8 @@ describe("books and recovery keys", () => {
         createdAt: "2026-12-27T10:00:00.000Z",
         publishedAt: null,
         closedAt: null,
+        closesAt: null,
+        reopenedAt: null,
         chapters: 0,
         words: 0,
         pictures: 0,

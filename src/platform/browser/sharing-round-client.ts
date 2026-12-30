@@ -1,4 +1,7 @@
 import {
+  decisionSchema,
+  pendingRequestsSchema,
+  generalSummarySchema,
   namedReaderSchema,
   partStoredSchema,
   roundAnswerSchema,
@@ -19,6 +22,39 @@ const roundPath = ({ bookId, roundId }: RoundAddress) =>
 /** A book's rounds over HTTPS, each call authorized by the book's grant. */
 export class HttpRoundService implements RoundService {
   constructor(private readonly transport: ServiceTransport) {}
+
+  requests(at: RoundAddress) {
+    return this.transport.call(
+      "GET",
+      `${roundPath(at)}/requests`,
+      pendingRequestsSchema,
+      { credential: at.grant },
+    );
+  }
+
+  decide(at: RoundAddress, decision: Parameters<RoundService["decide"]>[1]) {
+    return this.transport.call(
+      "PUT",
+      `${roundPath(at)}/requests`,
+      decisionSchema,
+      {
+        credential: at.grant,
+        body: decision,
+      },
+    );
+  }
+
+  general(at: RoundAddress, request: Parameters<RoundService["general"]>[1]) {
+    return this.transport.call(
+      "PUT",
+      `${roundPath(at)}/general`,
+      generalSummarySchema,
+      {
+        credential: at.grant,
+        body: request,
+      },
+    );
+  }
 
   invite(at: RoundAddress, request: Parameters<RoundService["invite"]>[1]) {
     return this.transport.call(
@@ -64,6 +100,25 @@ export class HttpRoundService implements RoundService {
       `${roundPath(at)}/closure`,
       roundAnswerSchema,
       { credential: at.grant },
+    );
+  }
+  changeDeadline(
+    at: RoundAddress,
+    request: Parameters<RoundService["changeDeadline"]>[1],
+  ) {
+    return this.transport.call(
+      "PUT",
+      `${roundPath(at)}/deadline`,
+      roundAnswerSchema,
+      { credential: at.grant, body: request },
+    );
+  }
+  reopen(at: RoundAddress, request: Parameters<RoundService["reopen"]>[1]) {
+    return this.transport.call(
+      "POST",
+      `${roundPath(at)}/reopening`,
+      roundAnswerSchema,
+      { credential: at.grant, body: request },
     );
   }
   discard(at: RoundAddress) {

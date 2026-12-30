@@ -2,6 +2,15 @@ import type { AccessProblem } from "./sharing-access";
 
 /** What each refusal or failure means for the author. No message repeats a code or key. */
 export const problemMessages: Record<AccessProblem, string> = {
+  "link-paused": "The author has paused new invitations. Try again later.",
+  "link-full":
+    "All places for this general link are taken. Ask the author for a place.",
+  "link-replaced":
+    "The author replaced this link. Ask for the new general link.",
+  "link-changed":
+    "The invitation settings changed. Check again before continuing.",
+  "request-changed":
+    "This request already has a different result. Check again for its current status.",
   "code-empty": "Enter the activation code you were given.",
   "code-malformed":
     "That doesn't look like an activation code. Codes have 20 letters and digits, usually in four groups of five.",
@@ -33,7 +42,12 @@ export const problemMessages: Record<AccessProblem, string> = {
     "This round was never published, so there's nothing to close. Discard its unfinished upload instead.",
   "round-published":
     "This round has been published, so it can't be discarded. Close it instead.",
-  "round-closed": "This round is closed, so its copy can't change.",
+  "round-closed":
+    "This round has closed, so nothing was changed. Reopen it to give readers access again.",
+  "round-changed":
+    "This round was changed in another window or browser, so nothing was changed here. Its current state is shown under Your rounds. Check it, then try again.",
+  "deadline-passed":
+    "That closing date has already passed by the sharing service's clock. Choose a later date and time.",
   "other-service":
     "This recovery key belongs to a different sharing service, so it can't be used here.",
   "not-a-key":

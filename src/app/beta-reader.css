@@ -49,6 +49,25 @@
   margin: 1rem auto;
   overflow-wrap: anywhere;
 }
+.general-entry dd {
+  margin: 0 0 1rem;
+  white-space: pre-wrap;
+}
+.general-entry dt {
+  font-weight: 600;
+}
+.general-entry input,
+.general-entry textarea {
+  display: block;
+  width: 100%;
+  padding: 0.5rem;
+  margin-block: 0.25rem 1rem;
+  min-height: var(--touch-target);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  font: inherit;
+}
+.general-entry button,
 #start {
   background: var(--accent);
   color: var(--surface);
@@ -58,6 +77,12 @@
   min-height: var(--touch-target);
   padding: 0.5rem 1rem;
   cursor: pointer;
+}
+.general-entry [data-edit] {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  margin-block-start: 0.5rem;
 }
 .personal-reader .disclosure {
   overflow-wrap: anywhere;

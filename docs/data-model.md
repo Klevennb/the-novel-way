@@ -681,6 +681,23 @@ blocks. The app validates it strictly on reading. The author page keeps
 an unfinished plan only in memory.
 See [ADR 0046](adr/0046-publish-and-close-rounds.md).
 
+### Round deadlines (beta reading ticket 06)
+
+`service/migrations/0004_round_deadlines.sql` adds two nullable columns to
+`rounds`: `closes_at`, the optional deadline, and `reopened_at`, when the
+round was last reopened. Both are UTC timestamps in the `toISOString`
+form, so they compare as text. Reaching a deadline changes no row: a round
+whose state is `open` and whose `closes_at` is at or before the service
+clock is reported as `closed`, with `closedAt` equal to its deadline.
+Reopening sets `state` to `open`, clears `closed_at` and sets a new
+`closes_at`, which may be null. No row of `versions`, `readers` or their
+parts is touched by closing, extending or reopening.
+
+The round summary (`sharedRoundSchema`) gains `closesAt` and `reopenedAt`.
+The create request gains a required, nullable `closesAt`. Nothing changes
+in the browser's storage.
+See [ADR 0049](adr/0049-round-deadlines.md).
+
 ### Personal links (beta reading ticket 05)
 
 `service/migrations/0003_readers.sql` adds `readers`. Each row holds a
@@ -693,3 +710,35 @@ for the validated scrolling reader's preferences and semantic place.
 The invitation secret, name, text and pictures are excluded. No writing
 database, backup or transfer version changes.
 See [ADR 0047](adr/0047-personal-links.md).
+
+### General links (beta reading ticket 07)
+
+`service/migrations/0005_general_links.sql` adds a nullable `pseudonym` to
+`readers`. Existing personal invitations keep null. A partial unique index
+keeps pseudonyms distinct within each round. The `general_links` table
+stores a unique credential hash, positive reader limit and pause flag for
+each (round ID, revision). The `current_general_links` view selects the
+highest revision and counts readers with a pseudonym. A new link gets a
+new row. Limit and pause changes advance the current row's revision.
+
+The separate IndexedDB database `the-novel-way-general-readers` version 1
+stores one credential per service URL and round ID in `identities`.
+Each browser reserves its credential before asking for a place. The store
+contains no author grants, names, invitations or shared content. No changes
+to writing storage, backups or transfers. See
+[ADR 0050](adr/0050-general-links.md).
+
+### Access requests (beta reading ticket 08)
+
+`service/migrations/0006_access_requests.sql` adds the `approval` flag to
+`general_links`, defaulting to 0 for immediate entry. Each `access_requests`
+row has a UUID, round ID, unique credential hash, self-reported name,
+optional introduction (empty when omitted), request time and nullable
+decline time. The `access_request_status` view reports pending, declined or
+approved. Approval creates the reader with the same credential hash. Only
+readers with a pseudonym count toward the general link's limit.
+
+The existing general-reader database keeps the applicant's credential.
+The browser stores no application text in the author's book or backups.
+No local database migration is needed. See
+[ADR 0051](adr/0051-access-requests.md).

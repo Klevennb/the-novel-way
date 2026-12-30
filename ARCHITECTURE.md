@@ -20,6 +20,29 @@ See [release verification](docs/reviews/bookshelf-release.md).
 Version numbers below describe the changes at each step. The
 [data model](docs/data-model.md) lists the current contracts.
 
+Beta reading ticket 08 adds manual approval. `GeneralAdmission` uses the
+existing browser identity to submit and check a private request. Only an
+author's approval creates a reader. `SharingRounds` loads pending requests
+on demand for one round and saves decisions under its book's grant. See
+[ADR 0051](docs/adr/0051-access-requests.md).
+
+Beta reading ticket 07 adds general links. Authors manage them through
+`SharingRounds`. The reader page uses a `GeneralInvitationService` and a
+separate `GeneralReaderStore` to join or recognize the returning browser.
+Only an individual credential opens the existing reader. A conditional D1
+insert enforces the invitation limit. See
+[ADR 0050](docs/adr/0050-general-links.md).
+
+Beta reading ticket 06 adds closing dates and reopening. The feature's
+pure `roundAt` decides, for the service and the app alike, whether a round
+is open at a moment. The service applies it on every read, on its own
+clock, so a deadline needs no scheduled job. `service/worker/service.ts`
+builds the worker from a clock. The deployed entry, `worker/index.ts`,
+passes the real one, and tests run `service/tests/clock-worker.ts`, whose
+clock they can stop. Deadline changes and reopening are conditional
+updates against what the author saw. See
+[ADR 0049](docs/adr/0049-round-deadlines.md).
+
 Beta reading ticket 05 adds personal links. The dashboard creates an
 invitation through `SharingRounds`. The dedicated `/beta-reader.html`
 entry point mounts `mountPersonalReader` with a link-bound service and a

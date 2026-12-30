@@ -105,11 +105,19 @@ measurements:
 
 Browser runs other than `test:offline` also start a local sharing service on
 port 8788 and a second dev server on port 4174 built with its address. Only
-`sharing-access.spec.ts`, `sharing-rounds.spec.ts` and
-`sharing-personal-links.spec.ts` use them. Every other journey uses the
-app on port 4173, which has no service. The service keeps
-D1 and KV state in `.wrangler/sharing-e2e`, which persists between runs;
-migrations are applied each time it starts.
+`sharing-access.spec.ts`, `sharing-rounds.spec.ts`,
+`sharing-personal-links.spec.ts`, `sharing-schedule.spec.ts`,
+`sharing-general-links.spec.ts` and `sharing-access-requests.spec.ts` use them.
+Every other journey uses the app on port 4173, which has no service. The
+service keeps D1 and KV state in `.wrangler/sharing-e2e`, which persists
+between runs; migrations are applied each time it starts.
+
+Tests run the service from `service/tests/clock-worker.ts`, which adds
+`PUT /__test/clock`. Send `{"now": "<ISO time>"}` to stop the service's
+clock at that time, or `{"now": null}` to let it run on real time. Browser
+journeys run one at a time against the shared service, so a spec that
+stops the clock resets it before and after each test. `npm run sharing:dev`
+serves the real entry point, which has no clock route.
 
 ### The sharing service locally
 
@@ -360,5 +368,8 @@ drafting tickets.
 - [Publishing and closing rounds](adr/0046-publish-and-close-rounds.md)
 - [Reading through a personal link](adr/0047-personal-links.md)
 - [Hosting the app at exact file paths](adr/0048-app-hosting.md)
+- [Closing dates and reopening rounds](adr/0049-round-deadlines.md)
+- [General links and browser identities](adr/0050-general-links.md)
+- [Manual approval of access requests](adr/0051-access-requests.md)
 - [Implementation review and resolved findings](reviews/phase-0.md)
 - [Release verification: evidence, measured limits, and findings](reviews/ticket-28.md)

@@ -40,6 +40,20 @@
 .round-invitation input {
   width: 100%;
 }
+.request-list ul {
+  list-style: none;
+  padding: 0;
+}
+.request-list li {
+  border-top: 1px solid var(--border);
+  padding-block: 0.75rem;
+}
+.request-list .introduction {
+  white-space: pre-wrap;
+}
+.request-list [role="alert"] {
+  color: var(--error);
+}
 .round-list {
   display: grid;
   gap: 1rem;
@@ -79,4 +93,10 @@
   margin-top: 2rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border);
+}
+/* Help beside a closing-date field: its time zone and what closing means. */
+.round-help {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted);
 }

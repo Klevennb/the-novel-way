@@ -1,9 +1,20 @@
 import type {
+  Applicant,
+  Decision,
+  PendingRequest,
+  RequestStatus,
+} from "./access-request-contract";
+import type {
   CreateRoundRequest,
+  DeadlineChange,
   EnableBookRequest,
+  GeneralChange,
+  GeneralOffer,
+  GeneralSummary,
   Invitation,
   ReaderAccess,
   RecoverBookRequest,
+  ReopenRequest,
   RoundRecord,
   RoundUpload,
   ServiceError,
@@ -65,6 +76,24 @@ export interface PersonalReadingService {
   part(sha256: string): Promise<Answer<Uint8Array>>;
 }
 
+/** A general invitation is never a credential for reading the book. */
+export interface GeneralInvitationService {
+  inspect(): Promise<Answer<GeneralOffer>>;
+  apply(credential: string, details: Applicant): Promise<Answer<RequestStatus>>;
+  status(credential: string): Promise<Answer<RequestStatus>>;
+  join(
+    credential: string,
+    displayName: string,
+  ): Promise<Answer<{ roundId: string }>>;
+  reading(credential: string): PersonalReadingService;
+}
+
+export interface GeneralReaderStore {
+  find(roundId: string): Promise<string | undefined>;
+  /** Reserve one credential for this browser and round, even across tabs. */
+  claim(roundId: string, credential: string): Promise<string>;
+}
+
 /** The sharing service. Network failures and malformed answers are `unavailable`. */
 export interface SharingService {
   readonly url: string;
@@ -99,6 +128,12 @@ export interface RoundAddress {
 
 /** A book's rounds on the sharing service, all authorized by a book grant. */
 export interface RoundService {
+  requests(at: RoundAddress): Promise<Answer<PendingRequest[]>>;
+  decide(at: RoundAddress, decision: Decision): Promise<Answer<Decision>>;
+  general(
+    at: RoundAddress,
+    request: GeneralChange,
+  ): Promise<Answer<GeneralSummary>>;
   invite(
     at: RoundAddress,
     request: Invitation,
@@ -113,6 +148,14 @@ export interface RoundService {
   ): Promise<Answer<{ stored: string }>>;
   publish(at: RoundAddress): Promise<Answer<{ round: SharedRound }>>;
   close(at: RoundAddress): Promise<Answer<{ round: SharedRound }>>;
+  changeDeadline(
+    at: RoundAddress,
+    request: DeadlineChange,
+  ): Promise<Answer<{ round: SharedRound }>>;
+  reopen(
+    at: RoundAddress,
+    request: ReopenRequest,
+  ): Promise<Answer<{ round: SharedRound }>>;
   discard(at: RoundAddress): Promise<Answer<{ discarded: string }>>;
   record(at: RoundAddress): Promise<Answer<RoundRecord>>;
   part(at: RoundAddress, sha256: string): Promise<Answer<Uint8Array>>;

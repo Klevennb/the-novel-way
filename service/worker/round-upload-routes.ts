@@ -5,6 +5,7 @@ import {
   roundNameKey,
   type VersionManifest,
 } from "../../src/features/beta-reading/sharing-contract";
+import { deadlineReached } from "../../src/features/beta-reading/round-deadline";
 import { grantedBook, type Context } from "./access-routes";
 import { body, bytesBody, json, Refusal, sha256Hex } from "./http";
 import {
@@ -35,7 +36,7 @@ const manifestParts = (manifest: VersionManifest) =>
 async function insertRound(
   { db, now }: Context,
   { bookId, roundId }: RoundParams,
-  name: string,
+  { name, closesAt }: { name: string; closesAt: string | null },
   manifest: VersionManifest,
   manifestText: string,
   manifestHash: string,
@@ -47,10 +48,11 @@ async function insertRound(
   await db.batch([
     db
       .prepare(
-        `INSERT OR IGNORE INTO rounds (id, book_id, name, name_key, state, created_at)
-         VALUES (?, ?, ?, ?, 'uploading', ?)`,
+        `INSERT OR IGNORE INTO rounds
+           (id, book_id, name, name_key, state, created_at, closes_at)
+         VALUES (?, ?, ?, ?, 'uploading', ?, ?)`,
       )
-      .bind(roundId, bookId, name, roundNameKey(name), now),
+      .bind(roundId, bookId, name, roundNameKey(name), now, closesAt),
     db
       .prepare(
         `INSERT OR IGNORE INTO versions
@@ -91,21 +93,28 @@ async function insertRound(
 export async function createRound(context: Context, params: RoundParams) {
   const { db } = context;
   await grantedBook(context, params.bookId);
-  const { name, manifest } = await body(
+  const { name, manifest, closesAt } = await body(
     context.request,
     createRoundRequestSchema,
     MAX_MANIFEST_BYTES,
   );
   const manifestText = JSON.stringify(manifest);
   const manifestHash = await sha256Hex(manifestText);
-  const before = await bookRound(db, params.bookId, params.roundId);
+  const before = await bookRound(
+    db,
+    params.bookId,
+    params.roundId,
+    context.now,
+  );
   if (!before) {
     if (await nameTaken(db, params.bookId, roundNameKey(name), params.roundId))
       throw new Refusal("round-name-taken");
+    if (deadlineReached(closesAt, context.now))
+      throw new Refusal("deadline-passed");
     await insertRound(
       context,
       params,
-      name,
+      { name, closesAt },
       manifest,
       manifestText,
       manifestHash,
@@ -113,19 +122,28 @@ export async function createRound(context: Context, params: RoundParams) {
   }
   const stored = await db
     .prepare(
-      `SELECT r.book_id AS bookId, r.name AS name, v.manifest_hash AS manifestHash
+      `SELECT r.book_id AS bookId, r.name AS name, r.closes_at AS closesAt,
+         v.manifest_hash AS manifestHash
        FROM rounds r LEFT JOIN versions v ON v.round_id = r.id AND v.number = 1
        WHERE r.id = ?`,
     )
     .bind(params.roundId)
-    .first<{ bookId: string; name: string; manifestHash: string | null }>();
+    .first<{
+      bookId: string;
+      name: string;
+      closesAt: string | null;
+      manifestHash: string | null;
+    }>();
+  // A published round's deadline may have changed since; only an upload
+  // still in progress must match the request exactly.
   if (
     stored?.bookId !== params.bookId ||
     stored.name !== name ||
-    stored.manifestHash !== manifestHash
+    stored.manifestHash !== manifestHash ||
+    (!before?.publishedAt && stored.closesAt !== closesAt)
   )
     throw new Refusal("round-exists");
-  const round = await bookRound(db, params.bookId, params.roundId);
+  const round = await bookRound(db, params.bookId, params.roundId, context.now);
   if (!round) throw new Refusal("no-round");
   return json(before ? 200 : 201, {
     round,
@@ -266,7 +284,7 @@ export async function publishRound(context: Context, params: RoundParams) {
       )
       .bind(params.roundId, now),
   ]);
-  const round = await bookRound(db, params.bookId, params.roundId);
+  const round = await bookRound(db, params.bookId, params.roundId, context.now);
   if (!round || round.state === "discarding") throw new Refusal("no-round");
   if (round.state === "open" || round.state === "closed")
     return json(opened?.meta.changes === 1 ? 201 : 200, { round });

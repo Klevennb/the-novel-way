@@ -1,11 +1,15 @@
 import type { z } from "zod";
 import {
   activationSchema,
+  admissionSchema,
+  generalOfferSchema,
+  requestStatusSchema,
   keyReplacedSchema,
   readerAccessSchema,
   serviceErrorSchema,
   sharedBookSchema,
   type Answer,
+  type GeneralInvitationService,
   type PersonalReadingService,
   type SharingService,
 } from "../../features/beta-reading";
@@ -118,6 +122,35 @@ export class ServiceTransport {
       return unavailable;
     }
   }
+}
+
+export function generalInvitationService(
+  url: string,
+  link: string,
+  fetcher: typeof fetch = (input, init) => fetch(input, init),
+): GeneralInvitationService {
+  const transport = new ServiceTransport(url, fetcher, SERVICE_TIMEOUT_MS);
+  return {
+    inspect: () =>
+      transport.call("GET", "v1/general", generalOfferSchema, {
+        credential: link,
+      }),
+    apply: (credential, details) =>
+      transport.call("POST", "v1/access-request", requestStatusSchema, {
+        credential: link,
+        body: { credential, ...details },
+      }),
+    status: (credential) =>
+      transport.call("GET", "v1/access-request", requestStatusSchema, {
+        credential,
+      }),
+    join: (credential, displayName) =>
+      transport.call("POST", "v1/general", admissionSchema, {
+        credential: link,
+        body: { credential, displayName },
+      }),
+    reading: (credential) => personalReadingService(url, credential, fetcher),
+  };
 }
 
 export function personalReadingService(
