@@ -39,7 +39,7 @@ export function mountMindMapView(
 ): MindMapView {
   root.innerHTML = `<details data-mind-maps><summary>Mind maps</summary>
     <p data-ownership></p>
-    <p><span data-save-status></span> <button type="button" data-retry hidden>Retry saving mind maps</button></p><p data-save-error role="alert"></p>
+    <p><span data-save-status></span> <button type="button" data-retry hidden>Retry saving mind maps</button></p><p data-save-error></p>
     <p data-map-error role="alert"></p><p class="visually-hidden" aria-live="polite" data-announce></p>
     <div data-manager></div><p data-empty></p>
     <div data-map-presentations><div role="group" aria-label="Mind map presentation"><button type="button" data-view="map" aria-pressed="true">Map view</button><button type="button" data-view="outline" aria-pressed="false">Outline view</button></div>

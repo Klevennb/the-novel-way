@@ -125,7 +125,7 @@ test("serializes edits across midnight, retaining the latest buffer and original
     ...repository,
     save: async (revision, book) => {
       await blocked;
-      if (fail) throw new Error("Disk full");
+      if (fail) throw new DOMException("Disk full", "QuotaExceededError");
       return repository.save(revision, book);
     },
   };
@@ -144,7 +144,10 @@ test("serializes edits across midnight, retaining the latest buffer and original
   session.edit("one two");
   release();
   await first;
-  expect(session.state).toMatchObject({ status: "failed", error: "Disk full" });
+  expect(session.state).toMatchObject({
+    status: "failed",
+    error: expect.stringContaining("Free up space"),
+  });
   session.edit("one two three");
   expect(session.state.status).toBe("failed");
   expect(JSON.parse(session.recoveryDownload())).toMatchObject({
@@ -264,20 +267,33 @@ test("activity validates identities, dates, count continuity, and deletion witho
   );
 });
 
-test("storage errors without Error objects still produce an actionable failed state", async () => {
-  const { ports, repository, saved } = fixture();
-  const session = new WritingSession(
-    saved,
-    { ...repository, save: () => Promise.reject("unavailable") },
-    ports,
-  );
-  session.edit("Do not lose this");
-  await session.flush();
-  expect(session.state).toMatchObject({
-    status: "failed",
-    error: "Storage is unavailable.",
-  });
-});
+test.each([
+  [new DOMException("private details", "UnknownError"), "Choose Retry save"],
+  [new DOMException("private details", "BlockedError"), "Close other tabs"],
+  [new DOMException("private details", "VersionError"), "before reloading"],
+  [
+    new DOMException("private details", "UnexpectedError"),
+    "download a recovery copy",
+  ],
+  ["unavailable", "download a recovery copy"],
+] as const)(
+  "keeps storage details private and offers a next step for %s",
+  async (failure, advice) => {
+    const { ports, repository, saved } = fixture();
+    const session = new WritingSession(
+      saved,
+      { ...repository, save: () => Promise.reject(failure) },
+      ports,
+    );
+    session.edit("Do not lose this");
+    await session.flush();
+    expect(session.state).toMatchObject({
+      status: "failed",
+      error: expect.stringContaining(advice),
+    });
+    expect(session.state.error).not.toMatch(/private details|Error/);
+  },
+);
 
 test("malformed persisted activity timestamps remain downloadable recovery data", () => {
   const { saved } = fixture();

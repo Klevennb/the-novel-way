@@ -14,6 +14,7 @@ import {
 } from "./writing-book";
 import { openWritingBook } from "./writing-validation";
 import { WritingConflictError } from "./writing-control";
+import { saveFailureMessage } from "./save-failure";
 import {
   createChapterNote,
   createPassageNote,
@@ -445,8 +446,7 @@ export class WritingSession {
               conflict: structuredClone(error.committed),
             }
           : {}),
-        error:
-          error instanceof Error ? error.message : "Storage is unavailable.",
+        error: saveFailureMessage(error),
       });
     }
   }

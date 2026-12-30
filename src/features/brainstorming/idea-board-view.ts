@@ -39,7 +39,7 @@ export function mountIdeaBoardView(
 ): IdeaBoardView {
   root.innerHTML = `<details data-board><summary>Idea board</summary>
     <p data-ownership></p>
-    <p><span data-save-status></span> <button type="button" data-retry hidden>Retry saving board</button></p><p data-save-error role="alert"></p>
+    <p><span data-save-status></span> <button type="button" data-retry hidden>Retry saving board</button></p><p data-save-error></p>
     <p data-board-error role="alert"></p><p class="visually-hidden" aria-live="polite" data-announce></p>
     <div role="group" aria-label="Board presentation"><button type="button" data-view="board" aria-pressed="true">Board view</button><button type="button" data-view="list" aria-pressed="false">List view</button></div>
     <p data-empty></p><div data-board-presentation></div><div data-list-presentation hidden></div>

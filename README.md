@@ -81,7 +81,8 @@ for testing commands, build notes, and contribution guidance.
 
 Autosave shows **Unsaved**, **Saving**, **Saved**, or **Save failed**. Wait for
 **Saved** before closing the app. If saving fails, keep the tab open and use
-**Retry save** or **Download recovery copy**.
+**Retry save** or **Download recovery copy**. The save bar suggests a next step.
+After a successful retry, you can keep typing at your place in the chapter.
 
 **Keep full backups outside the browser.** Choose **Download full backup** and
 keep the `.novelway` file somewhere safe. Browser storage belongs to one browser

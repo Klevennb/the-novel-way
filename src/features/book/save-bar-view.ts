@@ -3,10 +3,9 @@ import type { SaveStatus, WritingState } from "./writing-session";
 
 /**
  * The save bar stays in view while the author scrolls the book, so a failed
- * save and its recovery actions are never thousands of pixels away. Only
- * `#save-status` is a live status; the error is an alert.
+ * save and its recovery actions are never thousands of pixels away.
  */
-export const saveBarMarkup = `<div id="save-bar" class="save-bar" data-state="saved"><p id="save-status" role="status" aria-live="polite"></p><p id="word-count"></p><p id="save-error" role="alert"></p><p id="save-retry-note" hidden>Trying again automatically. Keep this tab open, or download a recovery copy.</p><div class="save-bar-actions"><button type="button" id="retry" hidden>Retry save</button><button type="button" id="download">Download recovery copy</button><button type="button" id="download-saved" hidden>Download saved version</button></div></div>`;
+export const saveBarMarkup = `<div id="save-bar" class="save-bar" data-state="saved"><span id="save-announcement" role="status" class="visually-hidden"></span><p id="save-status"></p><p id="word-count"></p><p id="save-error"></p><p id="save-retry-note" hidden>Trying again automatically. Keep this tab open, or download a recovery copy.</p><div class="save-bar-actions"><button type="button" id="retry" hidden>Retry save</button><button type="button" id="download">Download recovery copy</button><button type="button" id="download-saved" hidden>Download saved version</button></div></div>`;
 
 const STATUS_WORDS: Record<SaveStatus, string> = {
   saved: "Saved",
@@ -38,6 +37,30 @@ export interface SaveBarContent {
   retrying: boolean;
 }
 
+/** A retry passes through Saving before we know whether it recovered. */
+function announceSave(region: HTMLElement, { label, state }: SaveBarContent) {
+  let message = "";
+  if (state.error || label === STATUS_WORDS.failed) {
+    if (state.status === "failed" && canRetrySave(state))
+      region.dataset.failed = "true";
+    else delete region.dataset.failed;
+    message =
+      state.error ??
+      "Note changes could not be saved. Download a recovery copy.";
+  } else if (state.status === "saving") {
+    message = STATUS_WORDS.saving;
+  } else if (state.status === "saved" && region.dataset.failed) {
+    delete region.dataset.failed;
+    message = "Changes saved.";
+  } else if (
+    state.status === "saved" &&
+    region.textContent === "Changes saved."
+  ) {
+    return;
+  }
+  if (region.textContent !== message) region.textContent = message;
+}
+
 export function renderSaveBar(root: HTMLElement, content: SaveBarContent) {
   const part = <T extends HTMLElement>(selector: string): T => {
     const found = root.querySelector<T>(selector);
@@ -51,6 +74,7 @@ export function renderSaveBar(root: HTMLElement, content: SaveBarContent) {
     : state.access === "editable"
       ? "editable"
       : "read-only";
+  announceSave(part("#save-announcement"), content);
   part("#save-status").textContent = content.label;
   part("#word-count").textContent = `${content.words} words`;
   part("#save-error").textContent = state.error ?? "";
