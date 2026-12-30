@@ -30,6 +30,11 @@ export type { PictureSource } from "./picture-view";
 export type { EditorCommand } from "./commands";
 export type { Footnote } from "./footnote-commands";
 export { FootnoteError } from "./footnote-commands";
+export {
+  EDITOR_SHORTCUTS,
+  describeShortcut,
+  type EditorShortcut,
+} from "./shortcuts";
 export type { EditorSession } from "./session";
 export { documentSchema, omittedPictureSourceSchema } from "./validation";
 export {

@@ -1,5 +1,8 @@
 import {
+  EDITOR_SHORTCUTS,
+  describeShortcut,
   openAnchoredEditor,
+  type EditorShortcut,
   validatePaste,
   plainTextPaste,
   type ManuscriptDocument,
@@ -13,6 +16,20 @@ import { mountWritingPreferencesView } from "./writing-preferences-view";
 import { mountPicturePanel } from "./picture-panel-view";
 import { markerDialogsMarkup, mountMarkerControls } from "./marker-controls";
 import { bookCitations, bookMarkerStyle } from "./writing-book";
+
+// The same platform test ProseMirror's keymap uses for "Mod".
+const mac =
+  typeof navigator !== "undefined" &&
+  /Mac|iP(hone|[oa]d)/.test(navigator.platform);
+/** Show a control's shortcut on hover and to assistive technology. */
+const hasShortcut = (kind: string): kind is EditorShortcut =>
+  kind in EDITOR_SHORTCUTS;
+function describeKeys(button: HTMLButtonElement, kind: string, label: string) {
+  if (!hasShortcut(kind)) return;
+  const keys = describeShortcut(kind, mac);
+  button.title = `${label} (${keys.text})`;
+  button.setAttribute("aria-keyshortcuts", keys.aria);
+}
 
 type RichSession = Extract<
   ReturnType<typeof openAnchoredEditor>,
@@ -141,9 +158,12 @@ export function mountRichWritingView(
         ports.failed(error);
       }
     });
+    describeKeys(button, kind, label);
     toolbar.append(button);
     buttons.set(kind, button);
   }
+  const [footnoteButton] = markers.buttons;
+  describeKeys(footnoteButton, "footnote", "Insert or open footnote");
   for (const control of markers.buttons)
     toolbar.insertBefore(control, buttons.get("undo") ?? null);
   const closePaste = () => {
@@ -212,6 +232,8 @@ export function mountRichWritingView(
             onError: ports.failed,
             pictureSource: (assetId) => ports.pictures.display(assetId),
             onFootnote: (id) => markers.open(id),
+            // The same choice as the toolbar button, and refused when it is.
+            onInsertFootnote: () => footnoteButton.click(),
             onPaste: (html, text) => {
               const paste = validatePaste(html, text);
               if (paste.kind === "supported") editor?.paste(paste.document);

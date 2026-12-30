@@ -58,6 +58,7 @@ import {
   withMarkerStyle,
 } from "./footnote-view";
 import type { MarkerStyle } from "./marker-labels";
+import { EDITOR_SHORTCUTS as KEYS } from "./shortcuts";
 import { EditorView } from "prosemirror-view";
 import { keymap } from "prosemirror-keymap";
 import {
@@ -92,6 +93,9 @@ function syncSelectionOnBlur(view: EditorView) {
   return false;
 }
 
+type FormatKind =
+  "bold" | "italic" | "paragraph" | "quotation" | "heading" | "scene-break";
+
 export class EditorSession<T extends AnchoredItem> {
   private state: EditorState;
   private stamps = 0;
@@ -100,6 +104,7 @@ export class EditorSession<T extends AnchoredItem> {
   private editable = true;
   private onError?: (error: unknown) => void;
   private onFootnote?: (id: string) => void;
+  private onInsertFootnote?: () => void;
 
   constructor(
     document: ManuscriptDocument,
@@ -120,9 +125,23 @@ export class EditorSession<T extends AnchoredItem> {
           Enter: () => this.activateSelectedFootnote(),
           Home: selectTextblockStart,
           End: selectTextblockEnd,
-          "Mod-z": () => this.undo(),
-          "Mod-y": () => this.redo(),
+          [KEYS.undo]: () => this.undo(),
+          [KEYS.redo]: () => this.redo(),
           "Mod-Shift-z": () => this.redo(),
+          // Formatting keys are always claimed, so a read-only tab never
+          // falls through to a browser shortcut such as Ctrl+B for bookmarks.
+          [KEYS.bold]: this.formatKey("bold"),
+          [KEYS.italic]: this.formatKey("italic"),
+          [KEYS.paragraph]: this.formatKey("paragraph"),
+          [KEYS.heading1]: this.formatKey("heading", 1),
+          [KEYS.heading2]: this.formatKey("heading", 2),
+          [KEYS.heading3]: this.formatKey("heading", 3),
+          [KEYS["scene-break"]]: this.formatKey("scene-break"),
+          [KEYS.footnote]: () => {
+            if (!this.onInsertFootnote) return false;
+            this.onInsertFootnote();
+            return true;
+          },
           "Alt-ArrowUp": () => this.moveSelectedMedia(-1),
           "Alt-ArrowDown": () => this.moveSelectedMedia(1),
         }),
@@ -341,11 +360,13 @@ export class EditorSession<T extends AnchoredItem> {
     return redo(this.state, (transaction) => this.dispatch(transaction));
   }
 
-  format(
-    kind:
-      "bold" | "italic" | "paragraph" | "quotation" | "heading" | "scene-break",
-    level: 1 | 2 | 3 = 2,
-  ): void {
+  private formatKey(kind: FormatKind, level?: 1 | 2 | 3) {
+    return () => {
+      this.format(kind, level);
+      return true;
+    };
+  }
+  format(kind: FormatKind, level: 1 | 2 | 3 = 2): void {
     if (!this.editable) return;
     const dispatch = (transaction: Transaction) =>
       this.dispatch(closeHistory(transaction));
@@ -441,12 +462,15 @@ export class EditorSession<T extends AnchoredItem> {
       pictureSource?: PictureSource;
       /** Open a footnote activated by pointer or by Enter on its marker. */
       onFootnote?: (id: string) => void;
+      /** The footnote shortcut: open the selected marker or start a new one. */
+      onInsertFootnote?: () => void;
     } = {},
   ): () => void {
     this.view?.destroy();
     this.onChange = onChange;
     this.onError = options.onError;
     this.onFootnote = options.onFootnote;
+    this.onInsertFootnote = options.onInsertFootnote;
     this.view = new EditorView(element, {
       state: this.state,
       dispatchTransaction: (transaction) => {
@@ -499,6 +523,7 @@ export class EditorSession<T extends AnchoredItem> {
       this.view = undefined;
       this.onChange = undefined;
       this.onFootnote = undefined;
+      this.onInsertFootnote = undefined;
     };
   }
 
