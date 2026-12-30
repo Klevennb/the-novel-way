@@ -30,6 +30,8 @@ point to the right place.
   Bookshelf link's indent (F59).
 - **Save failures (F13, F22)** now explain what to do. Text and notes share
   one announcement when saving starts, fails or recovers.
+- **Conflicting versions (F17)** show both chapters with changes marked.
+  Copy my draft puts the unsaved chapter’s plain text on the clipboard.
 - **Partly fixed (F21)** Taking control and retrying a save now return
   focus to the text.
 
@@ -53,9 +55,6 @@ point to the right place.
       Add Discard and compare values.
 - [ ] **F16** A pending goal blocks chapter moves with a message that blames
       chapter text and notes. Name the form that is waiting and link to it.
-- [ ] **F17** Two conflicting versions are shown in small boxes with no
-      differences marked. Highlight changes, enlarge the boxes and add
-      "Copy my draft".
 - [ ] **F18** Four similar download actions. Offer one "Back up this book"
       action and put transfer and recovery files elsewhere.
 - [ ] **F19** Every backup downloads as `the-novel-way.novelway`. Name it

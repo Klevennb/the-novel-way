@@ -62,6 +62,16 @@ test("splitting a word around a footnote does not change its prose", () => {
   expect(result.draft).toEqual([{ ...plain("seaside"), changed: false }]);
 });
 
+test("an inserted blank paragraph is marked independently of the surrounding words", () => {
+  const before = chapter([plain("First")], [plain("Last")]);
+  const after = chapter([plain("First")], [], [plain("Last")]);
+  const { saved, draft } = compareChapters(before, after);
+  expect(draft.filter((run) => run.changed)).toEqual([
+    { ...plain("\n"), changed: true },
+  ]);
+  expect(saved).toEqual([{ ...plain("First\nLast"), changed: false }]);
+});
+
 test("a large rewrite still recovers both complete chapters", () => {
   const oldText = "before ".repeat(1200);
   const newText = "after ".repeat(1200);

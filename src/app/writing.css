@@ -346,12 +346,14 @@ section + section {
   overflow-wrap: anywhere;
 }
 .chapter-copy ins {
-  color: var(--accent);
   text-decoration: underline double;
   text-underline-offset: 0.18em;
 }
 .chapter-copy del {
   text-decoration: line-through;
+}
+.chapter-copy .changed-break::before {
+  content: "¶";
 }
 @media (max-width: 48rem) {
   .conflict-columns {

@@ -38,6 +38,10 @@ test("takeover preserves a failed draft beside committed content with explicit r
   await page
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Losing irreplaceable draft");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Keep this too.");
+  const draftText = "Losing irreplaceable draft\nKeep this too.";
   await expect(page.getByRole("status")).toHaveText("Save failed");
   const second = await context.newPage();
   await openBook(second);
@@ -63,7 +67,14 @@ test("takeover preserves a failed draft beside committed content with explicit r
     exact: true,
   });
   await expect(saved).toHaveText("New owner committed prose");
-  await expect(draft).toHaveText("Losing irreplaceable draft");
+  await expect(draft).toHaveText(draftText);
+  const lineBreak = draft.locator("ins .changed-break");
+  await expect(lineBreak).toHaveCount(1);
+  expect(
+    await lineBreak.evaluate(
+      (node) => getComputedStyle(node, "::before").content,
+    ),
+  ).toContain("¶");
   await expect(saved.locator("del").first()).toContainText("New");
   await expect(draft.locator("ins").first()).toContainText("Losing");
   // Exercise denied and allowed writes without touching the system clipboard.
@@ -86,13 +97,14 @@ test("takeover preserves a failed draft beside committed content with explicit r
   const copy = page.getByRole("button", { name: "Copy my draft" });
   await copy.click();
   await expect(page.getByText(/Copy the selected draft/)).toBeVisible();
-  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
-    "Losing irreplaceable draft",
-  );
+  // Firefox on Windows uses CRLF for selected text. The clipboard API
+  // below still receives the exact canonical chapter text.
+  const selected = await page.evaluate(() => window.getSelection()?.toString());
+  expect(selected?.replaceAll("\r\n", "\n")).toBe(draftText);
   await copy.click();
   await expect(page.getByText("Draft copied.")).toBeVisible();
-  expect(await clipboard.jsonValue()).toEqual(["Losing irreplaceable draft"]);
-  await expect(draft).toHaveText("Losing irreplaceable draft");
+  expect(await clipboard.jsonValue()).toEqual([draftText]);
+  await expect(draft).toHaveText(draftText);
   await expect(saved).toHaveText("New owner committed prose");
   const downloading = page.waitForEvent("download");
   await page

@@ -24,6 +24,24 @@ export const conflictMarkup = `
   <p id="conflict-message" aria-live="polite"></p>
 </section>`;
 
+// CSS draws a paragraph sign at each changed break. The selectable text
+// contains just the actual newline, including when clipboard access fails.
+function runText(run: ComparedRun): Node {
+  if (!run.changed || !run.text.includes("\n"))
+    return document.createTextNode(run.text);
+  const fragment = document.createDocumentFragment();
+  run.text.split("\n").forEach((line, index) => {
+    if (index) {
+      const marker = document.createElement("span");
+      marker.className = "changed-break";
+      marker.textContent = "\n";
+      fragment.append(marker);
+    }
+    fragment.append(line);
+  });
+  return fragment;
+}
+
 function renderSide(
   panel: HTMLElement,
   runs: ComparedRun[],
@@ -32,7 +50,7 @@ function renderSide(
 ) {
   const fragment = document.createDocumentFragment();
   for (const run of runs) {
-    let node: Node = document.createTextNode(run.text);
+    let node = runText(run);
     for (const tag of run.marks) {
       const emphasis = document.createElement(tag === "bold" ? "strong" : "em");
       emphasis.append(node);
@@ -119,7 +137,7 @@ export function mountConflictView(root: HTMLElement) {
         ? "No differences in chapter text or emphasis."
         : "";
     text = local?.blocks.map(proseOf).join("\n") ?? "";
-    copy.toggleAttribute("disabled", !text);
+    copy.toggleAttribute("disabled", !text.trim());
     message.textContent = "";
     previous = { revision: conflict.revision, chapterId };
   };
