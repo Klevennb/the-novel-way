@@ -31,6 +31,9 @@ function describeKeys(button: HTMLButtonElement, kind: string, label: string) {
   button.setAttribute("aria-keyshortcuts", keys.aria);
 }
 
+/** Room kept above the caret for the sticky save bar (7rem at 16px). */
+const SAVE_BAR_CLEARANCE_PX = 112;
+
 type RichSession = Extract<
   ReturnType<typeof openAnchoredEditor>,
   { kind: "editable" }
@@ -234,6 +237,7 @@ export function mountRichWritingView(
             onFootnote: (id) => markers.open(id),
             // The same choice as the toolbar button, and refused when it is.
             onInsertFootnote: () => footnoteButton.click(),
+            topClearance: SAVE_BAR_CLEARANCE_PX,
             onPaste: (html, text) => {
               const paste = validatePaste(html, text);
               if (paste.kind === "supported") editor?.paste(paste.document);
@@ -274,6 +278,10 @@ export function mountRichWritingView(
     pictureDraft: () => pictures.recoveryDraft(),
     footnoteDraft: () => markers.footnoteDraft(),
     focus: focusText,
+    cursor: () => editor?.cursor(),
+    placeCursor(cursor: { anchor: number; head: number }, reveal: boolean) {
+      editor?.placeCursor(cursor, reveal);
+    },
     applyFailedDraft() {
       if (!editor) return;
       const chapter = session.hasActiveChapter

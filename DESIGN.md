@@ -207,7 +207,7 @@ Georgia gives titles and prose a bookish, sturdy voice. The system sans keeps co
 Most pages are one centered column on the desk, with panels stacked inside it. Spacing is built on a 1rem step (`--space`), with 0.5rem and 0.75rem inside controls and groups, and 1.5rem or more between sections.
 
 - **Page widths:** min(72rem, 90%) for the bookshelf and Beta Reading, 72rem for Progress and 56rem for writing. Print uses the full width.
-- **Writing:** two columns, chapter 2 to notes 1, becoming one at 48rem.
+- **Writing:** a compact header, the save bar, then two columns, chapter 2 to notes 1, becoming one at 48rem. The chapter's title and switcher share a row above the text, and the book's details and planning tools follow the chapter.
 - **Print:** two columns, 3 to 2, from 64rem.
 - **Reader:** a 17rem contents sidebar beside the chapter from 64rem. Below that, contents opens as a drawer of min(22rem, 90vw).
 - **Bookshelf:** covers fill the row at a minimum of 9.5rem each, giving six at 1280px and two at 360px.
@@ -273,6 +273,8 @@ Plain, labeled and steady. They have no motion or hover color unless noted.
 
 - **Bookshelf link:** a left arrow and "Bookshelf" at the top left of every book page, weight 600.
 - **Top bar:** Page White with a bottom rule. The book title is on the left and page links are outline buttons on the right. The Reader's bar stays in view while scrolling.
+- **Writing header:** no bar. The Bookshelf link and the book title share a row, with the page links as outline buttons on the row below. The save bar beneath it stays in view.
+- **Skip link:** "Skip to chapter text" is the first stop on the writing page. It appears at the top left, outlined in Pine Ink, only while it has focus.
 - **Contents entry:** a full-width outline button. The current chapter has a 2px Pine Ink border and weight 700.
 
 ### Status Text

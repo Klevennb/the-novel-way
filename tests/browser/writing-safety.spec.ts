@@ -192,7 +192,7 @@ test("switching chapters applies a typed chapter title instead of locking", asyn
   await page.getByLabel("Chapter title", { exact: true }).fill("Harbour");
   await expect(current).toBeEnabled();
   await current.selectOption({ label: "Second" });
-  await expect(page.locator("#editor-region > h2")).toHaveText("Second");
+  await expect(page.locator("#chapter-heading")).toHaveText("Second");
   await expect(current.locator("option").first()).toHaveText("Harbour");
   await expect(status(page)).toHaveText("Saved");
   // Leaving after typing a title does not ask to keep anything.

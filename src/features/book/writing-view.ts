@@ -2,7 +2,6 @@ import { chapterText, orderedChapters } from "./writing-book";
 import type { EditingWorkspace } from "./editing-workspace";
 import { mountRichWritingView } from "./rich-writing-view";
 import type { ManuscriptDocument } from "../manuscript/content";
-import type { SaveStatus } from "./writing-session";
 import type { TrackedAnchor } from "../manuscript";
 import { countWords, proseOf } from "../manuscript/content";
 import { mountWritingDialogs } from "./writing-dialogs";
@@ -13,7 +12,12 @@ import type { PictureLibrary } from "../media";
 import { mountIdeaBoardView, mountMindMapView } from "../brainstorming";
 import { mountCitationsPage } from "./citations-page";
 import { createAutosave } from "./autosave";
-import { renderSaveBar, saveBarMarkup } from "./save-bar-view";
+import { renderSaveBar, saveStatusLabel } from "./save-bar-view";
+import { writingPageMarkup } from "./writing-page-markup";
+import { mountChapterSwitcher } from "./chapter-switcher-view";
+import { forgetfulPlaces, type WritingPlaces } from "./writing-place";
+import { createPlaceMemory } from "./place-memory";
+import { withUnprocessedDrafts } from "./writing-recovery";
 
 export interface WritingDownloads {
   download(text: string): void;
@@ -21,6 +25,8 @@ export interface WritingDownloads {
 }
 export interface WritingView {
   hasUnsafeWork(): boolean;
+  /** Remember the chapter, cursor and scroll position on this device. */
+  rememberPlace(): void;
   resume(): void;
   dispose(): void;
 }
@@ -30,22 +36,19 @@ export function mountWritingView(
   workspace: EditingWorkspace,
   files: WritingDownloads,
   pictures: PictureLibrary,
+  places: WritingPlaces = forgetfulPlaces,
 ): WritingView {
   const session = workspace.session;
   const activeChapter = () =>
     session.hasActiveChapter ? session.activeChapter : undefined;
-  root.innerHTML = `<header><nav><a class="bookshelf-link" href="/">Bookshelf</a></nav><p>THE NOVEL WAY</p><h1>My book</h1><nav><a href="/reader.html">Read book</a> <a href="/print.html">Print and PDF</a> <a href="/progress.html">Writing progress</a> <a href="/beta-reading.html">Beta Reading</a> <button type="button" id="open-citations" aria-pressed="false">Citations and references</button></nav></header>${saveBarMarkup}<div id="access-notice" class="access-notice" data-access="editable"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button></div>
-    <section aria-label="Writing controls"><button id="release">Release editing control</button><button id="refresh">Check for changes</button></section>
-    <section id="citations" aria-labelledby="citations-heading" hidden></section><div id="writing-page"><section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><section id="idea-board" aria-label="Idea board"></section><section id="mind-maps" aria-label="Mind maps"></section><div class="writing-columns"><section id="editor-region"></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
-    <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section></div>
-    <section id="conflict" hidden aria-labelledby="conflict-title"><h2 id="conflict-title" tabindex="-1">Your draft needs recovery</h2><p>The saved version and your draft are separate. Download your draft before continuing with the saved version.</p><label for="draft-copy">Your unsaved draft</label><textarea id="draft-copy" readonly></textarea><label for="committed-copy">Committed chapter</label><textarea id="committed-copy" readonly></textarea><button id="use-saved">Download draft and use saved version</button><p id="conflict-message" aria-live="polite"></p></section>
-    <p class="help">Writing is stored in this browser on this device. Keep recovery copies. Browser warnings cannot protect against every crash or shutdown.</p>`;
+  root.innerHTML = writingPageMarkup;
   function element<T extends HTMLElement>(selector: string): T {
     const value = root.querySelector<T>(selector);
     if (!value) throw new Error(`Writing control is missing: ${selector}`);
     return value;
   }
   const region = element<HTMLElement>("#editor-region");
+  const editorHost = element<HTMLElement>("#editor-host");
   const fallback = element<HTMLElement>("#feature-error");
   const takeover = element<HTMLButtonElement>("#takeover");
   const release = element<HTMLButtonElement>("#release");
@@ -173,12 +176,27 @@ export function mountWritingView(
   const details = mountBookDetailsView(element("#book-details"), session, {
     pictures,
     scheduleSave,
+  });
+  // Return to the chapter, cursor and scroll position of the last visit.
+  const place = createPlaceMemory(session, places, {
+    cursor: () => richEditor?.cursor(),
+    placeCursor: (cursor, reveal) => richEditor?.placeCursor(cursor, reveal),
+    usable: () => !editorFailed,
+    scrollY: () => root.ownerDocument.defaultView?.scrollY ?? 0,
+  });
+  const switcher = mountChapterSwitcher(element("#chapter-switcher"), session, {
     canSwitch: () =>
       rawDraft === undefined &&
       !editorFailed &&
       !richEditor?.hasUnsafeWork() &&
       !notes.hasUnsafeWork(),
     settle: () => organization.settle(),
+    leaving: place.remember,
+    // The new chapter's text takes focus, at its remembered cursor.
+    opened: () => {
+      place.returnToCursor(true);
+      richEditor?.focus();
+    },
   });
   const hasUnsafeWork = () =>
     !leaving &&
@@ -193,61 +211,45 @@ export function mountWritingView(
       citations.hasUnsafeWork() ||
       session.state.status !== "saved" ||
       !!session.state.conflict);
+  const editorDrafts = () =>
+    richEditor?.hasUnsafeWork()
+      ? {
+          unprocessedPicture: richEditor.pictureDraft(),
+          unprocessedFootnote: richEditor.footnoteDraft(),
+        }
+      : {};
+  // Every draft that is not yet in the session goes into the recovery copy.
   const recover = () =>
     files.download(
-      rawDraft === undefined &&
-        !editorFailed &&
-        !richEditor?.hasUnsafeWork() &&
-        !notes.hasUnsafeWork() &&
-        !details.hasUnsafeWork() &&
-        organization.recoveryDraft() === undefined &&
-        !board.hasUnsafeWork() &&
-        !maps.hasUnsafeWork() &&
-        !citations.hasUnsafeWork()
-        ? session.recoveryDownload()
-        : JSON.stringify(
-            {
-              ...JSON.parse(session.recoveryDownload()),
-              ...(editorFailed
-                ? { unprocessedEditor: richEditor?.recoveryData() }
-                : {}),
-              ...(rawDraft === undefined
-                ? {}
-                : {
-                    unprocessedText: rawDraft.text,
-                    unprocessedDocument: rawDraft.document,
-                    unprocessedAnchors: rawDraft.anchors,
-                    unprocessedChapterId: rawDraft.chapterId,
-                    unprocessedBookId: rawDraft.bookId,
-                  }),
-              ...(richEditor?.hasUnsafeWork()
-                ? {
-                    unprocessedPicture: richEditor.pictureDraft(),
-                    unprocessedFootnote: richEditor.footnoteDraft(),
-                  }
-                : {}),
-              ...(notes.hasUnsafeWork()
-                ? { unprocessedNotes: notes.recoveryDraft() }
-                : {}),
-              ...(organization.recoveryDraft() === undefined
-                ? {}
-                : { unprocessedChapterDetails: organization.recoveryDraft() }),
-              ...(details.hasUnsafeWork()
-                ? { unprocessedMetadata: details.recoveryDraft() }
-                : {}),
-              ...(board.hasUnsafeWork()
-                ? { unprocessedIdeaBoard: board.recoveryDraft() }
-                : {}),
-              ...(maps.hasUnsafeWork()
-                ? { unprocessedMindMaps: maps.recoveryDraft() }
-                : {}),
-              ...(citations.hasUnsafeWork()
-                ? { unprocessedCitations: citations.recoveryDraft() }
-                : {}),
-            },
-            null,
-            2,
-          ),
+      withUnprocessedDrafts(session.recoveryDownload(), {
+        unprocessedEditor: editorFailed
+          ? richEditor?.recoveryData()
+          : undefined,
+        ...(rawDraft && {
+          unprocessedText: rawDraft.text,
+          unprocessedDocument: rawDraft.document,
+          unprocessedAnchors: rawDraft.anchors,
+          unprocessedChapterId: rawDraft.chapterId,
+          unprocessedBookId: rawDraft.bookId,
+        }),
+        ...editorDrafts(),
+        unprocessedNotes: notes.hasUnsafeWork()
+          ? notes.recoveryDraft()
+          : undefined,
+        unprocessedChapterDetails: organization.recoveryDraft(),
+        unprocessedMetadata: details.hasUnsafeWork()
+          ? details.recoveryDraft()
+          : undefined,
+        unprocessedIdeaBoard: board.hasUnsafeWork()
+          ? board.recoveryDraft()
+          : undefined,
+        unprocessedMindMaps: maps.hasUnsafeWork()
+          ? maps.recoveryDraft()
+          : undefined,
+        unprocessedCitations: citations.hasUnsafeWork()
+          ? citations.recoveryDraft()
+          : undefined,
+      }),
     );
   const showError = (error: unknown) => {
     editorFailed = true;
@@ -276,19 +278,9 @@ export function mountWritingView(
     showError,
     focusEditor: () => richEditor?.focus(),
   });
-  const statusLabel = (status: SaveStatus) =>
-    notes.hasUnsafeWork()
-      ? "Save failed"
-      : richEditor?.hasUnsafeWork()
-        ? "Unsaved"
-        : {
-            saved: "Saved",
-            unsaved: "Unsaved",
-            saving: "Saving…",
-            failed: "Save failed",
-          }[status];
   const render = () => {
     details.render();
+    switcher.render();
     organization.render();
     notes.render();
     board.render();
@@ -307,11 +299,14 @@ export function mountWritingView(
     if (richEditor) {
       // A failed editor keeps its unprocessed draft until retry or recovery.
       if (!rawDraft && !editorFailed) richEditor.render();
-      element<HTMLElement>("#editor-region h2").textContent =
+      element<HTMLElement>("#chapter-heading").textContent =
         activeChapter()?.title ?? "No chapters";
     }
     renderSaveBar(root, {
-      label: statusLabel(state.status),
+      label: saveStatusLabel(state.status, {
+        notesFailed: notes.hasUnsafeWork(),
+        editorUnsaved: !!richEditor?.hasUnsafeWork(),
+      }),
       words: activeChapter() ? countWords(session.activeChapter.document) : 0,
       state,
       retrying: autosave.retrying,
@@ -372,7 +367,7 @@ export function mountWritingView(
         );
       if (editorFailed && !rawDraft) richEditor?.applyFailedDraft();
       richEditor?.dispose();
-      region.innerHTML = `<h2>Chapter 1</h2><div id="rich-editor"></div>`;
+      editorHost.innerHTML = `<div id="rich-editor"></div>`;
       richEditor = mountRichWritingView(element("#rich-editor"), session, {
         changed: (document, anchors) => {
           if (!session.hasActiveChapter) return;
@@ -459,7 +454,7 @@ export function mountWritingView(
     }
   });
   // Leaving the workspace keeps the unsaved-work guard.
-  for (const link of root.querySelectorAll<HTMLAnchorElement>("header nav a"))
+  for (const link of root.querySelectorAll<HTMLAnchorElement>("header a"))
     link.addEventListener("click", async (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
         return;
@@ -470,13 +465,29 @@ export function mountWritingView(
         showError(error);
       }
     });
+  element<HTMLAnchorElement>(".skip-link").addEventListener(
+    "click",
+    (event) => {
+      event.preventDefault();
+      richEditor?.focus();
+    },
+  );
   buildEditor();
+  // Focus first: placing the caret can scroll, and the remembered view wins.
+  // Without one, the page scrolls to the remembered cursor instead.
+  const scrollY = place.openingScroll();
+  place.returnToCursor(scrollY === undefined);
+  richEditor?.focus();
+  if (scrollY !== undefined)
+    root.ownerDocument.defaultView?.scrollTo(0, scrollY);
   return {
     hasUnsafeWork,
+    rememberPlace: place.remember,
     resume: () => {
       leaving = false;
     },
     dispose: () => {
+      place.remember();
       autosave.dispose();
       unsubscribe();
       board.dispose();

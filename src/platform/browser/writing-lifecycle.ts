@@ -14,9 +14,12 @@ export function protectWritingLifecycle(
     event.returnValue = "";
   };
   const flush = () => {
-    if (document.visibilityState === "hidden") void workspace.session.flush();
+    if (document.visibilityState !== "hidden") return;
+    view.rememberPlace();
+    void workspace.session.flush();
   };
   const release = () => {
+    view.rememberPlace();
     if (!view.hasUnsafeWork()) void workspace.release();
   };
   const resume = () => {

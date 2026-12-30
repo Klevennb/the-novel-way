@@ -711,6 +711,16 @@ The invitation secret, name, text and pictures are excluded. No writing
 database, backup or transfer version changes.
 See [ADR 0047](adr/0047-personal-links.md).
 
+### Writing place (browser UI state)
+
+The writing page keeps the author's place in `localStorage` under
+`the-novel-way:writing-place:<bookId>` as JSON:
+`{ chapterId, scrollY, cursors: { <chapterId>: { anchor, head } } }`, with
+at most 50 cursors. It is validated with Zod on load and ignored when
+missing or invalid. It is not part of the book: no schema version, backup,
+transfer or restore point includes it.
+See [ADR 0054](adr/0054-writing-page-opens-on-the-chapter.md).
+
 ### General links (beta reading ticket 07)
 
 `service/migrations/0005_general_links.sql` adds a nullable `pseudonym` to

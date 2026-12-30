@@ -51,6 +51,8 @@ export type {
   ControlledWritingRepository,
 } from "./writing-control";
 export { EditingWorkspace } from "./editing-workspace";
+export { forgetfulPlaces } from "./writing-place";
+export type { WritingPlace, WritingPlaces } from "./writing-place";
 export {
   createStartingBook,
   isNewWritingBook,

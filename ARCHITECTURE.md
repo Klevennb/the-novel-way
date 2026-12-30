@@ -225,6 +225,15 @@ stays in view (`book/save-bar-view.ts`). `shared/ui/dialog-guard.ts` keeps
 dialogs with entered text open on Escape. See
 [ADR 0052](docs/adr/0052-save-recovery-on-the-writing-page.md).
 
+The writing page opens on the chapter: `book/writing-page-markup.ts` fixes
+the order (skip link, header, save bar, chapter, then planning tools), and
+`book/chapter-switcher-view.ts` puts the switcher beside the chapter title.
+`book/place-memory.ts` restores the cursor and scroll position in the last
+edited chapter through the `WritingPlaces` port; the browser adapter
+`platform/browser/writing-place-store.ts` keeps it in local storage, per
+device and outside the book. See
+[ADR 0054](docs/adr/0054-writing-page-opens-on-the-chapter.md).
+
 Ticket 12 attaches notes to passages in book schema 6. The manuscript adapter
 maps range anchors through each editor transaction, refreshes their private
 excerpt/context and detaches anchors whose text is gone. Anchors placed after an

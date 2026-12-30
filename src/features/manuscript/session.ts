@@ -330,6 +330,26 @@ export class EditorSession<T extends AnchoredItem> {
     if (this.editable) this.view?.focus();
     else this.view?.dom.focus({ preventScroll: true });
   }
+  /** The cursor as document positions, to return to this place later. */
+  cursor(): { anchor: number; head: number } {
+    const { anchor, head } = this.state.selection;
+    return { anchor, head };
+  }
+  /**
+   * Put the cursor back where `cursor` left it, clamped to the chapter as
+   * it is now. Positions inside a picture or break move to nearby text.
+   */
+  placeCursor(cursor: { anchor: number; head: number }, reveal = false): void {
+    const { doc } = this.state;
+    const clamp = (position: number) =>
+      Math.min(Math.max(Math.trunc(position), 0), doc.content.size);
+    const selection = TextSelection.between(
+      doc.resolve(clamp(cursor.anchor)),
+      doc.resolve(clamp(cursor.head)),
+    );
+    const transaction = this.state.tr.setSelection(selection);
+    this.dispatch(reveal ? transaction.scrollIntoView() : transaction);
+  }
   /** Put the cursor back beside a footnote's marker and focus the editor. */
   returnToFootnote(id: string): void {
     const transaction = returnToFootnote(this.state, id);
@@ -464,6 +484,8 @@ export class EditorSession<T extends AnchoredItem> {
       onFootnote?: (id: string) => void;
       /** The footnote shortcut: open the selected marker or start a new one. */
       onInsertFootnote?: () => void;
+      /** Pixels the caret keeps from the window's top, below sticky bars. */
+      topClearance?: number;
     } = {},
   ): () => void {
     this.view?.destroy();
@@ -482,6 +504,22 @@ export class EditorSession<T extends AnchoredItem> {
         }
       },
       editable: () => this.editable,
+      ...(options.topClearance
+        ? {
+            scrollMargin: {
+              top: options.topClearance,
+              right: 5,
+              bottom: 5,
+              left: 5,
+            },
+            scrollThreshold: {
+              top: options.topClearance,
+              right: 0,
+              bottom: 0,
+              left: 0,
+            },
+          }
+        : {}),
       nodeViews: {
         footnote: footnoteNodeView,
         ...(options.pictureSource

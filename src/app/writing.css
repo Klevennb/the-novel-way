@@ -152,6 +152,109 @@ dialog::backdrop {
 nav {
   margin-bottom: var(--space);
 }
+/* The writing page starts close to the top, so the chapter fits above the fold. */
+#app {
+  margin-top: var(--space);
+}
+/* The skip link stays out of sight until a keyboard reaches it. */
+.skip-link {
+  position: fixed;
+  top: var(--space);
+  left: var(--space);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0.5rem var(--space);
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font: 600 1rem var(--control-font);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* A compact header: the chapter, not the page chrome, fills the first screen. */
+.writing-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem var(--space);
+  margin-bottom: var(--space);
+}
+.writing-header .bookshelf-link {
+  padding-inline-start: 0;
+}
+.writing-header h1 {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.writing-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 0.5rem;
+  margin: 0;
+}
+.writing-header nav a,
+.writing-header nav button {
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  font: 1rem var(--control-font);
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  text-decoration: none;
+}
+.writing-header nav a:hover,
+.writing-header nav button:hover {
+  border-color: var(--accent);
+}
+.writing-header nav button[aria-pressed="true"] {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+/* The chapter title and the chapter switcher share one row above the text. */
+.chapter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem var(--space);
+  margin-bottom: var(--space);
+}
+.chapter-bar h2 {
+  flex: 1 1 12rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#chapter-switcher {
+  flex: 0 1 18rem;
+  min-width: 0;
+}
+#chapter-switcher label {
+  margin-bottom: 0.25rem;
+  font: 0.9rem var(--control-font);
+  color: var(--muted);
+}
+#chapter-switcher select {
+  width: 100%;
+  padding: 0.5rem;
+  font: 1rem var(--control-font);
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-small);
+}
+.book-planning {
+  margin-top: calc(var(--space) * 2);
+}
 /* Page links, disclosures and file pickers meet the shared touch target. */
 header nav a {
   display: inline-flex;
