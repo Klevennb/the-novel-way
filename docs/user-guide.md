@@ -427,9 +427,10 @@ retrieve copies someone already saved.
 
 ### Invite a group with a general link
 
-Choose **General link…** on an open round. Set the **Reader limit**, then
-choose **Create general link**. Copy it before you close the window.
-Anyone with the link can join immediately while there are places left.
+Choose **General link…** on an open round. Set the **Reader limit** and
+**Entry method**, then choose **Create general link**. Copy it before you
+close the window. **Immediate entry** lets anyone with the link join while
+there are places left. **Manual approval** lets you decide who joins.
 You can also invite individual readers with personal links. They use none
 of the general link's places.
 
@@ -439,9 +440,29 @@ general link** and copy the new one. The old link stops admitting new
 readers. Anyone already admitted can still return in the same browser.
 Replacing a paused link keeps it paused. Close the round to end all access.
 
+### Decide who can join
+
+Choose **Access requests…** on the round. Use **Refresh list** to check
+for new requests. Names are self-reported and may repeat. Check the
+introduction and request time before choosing **Approve** or **Decline**.
+Decisions are final. If a save is interrupted, refresh the list or retry
+the same decision.
+
+Approving takes one place. If the round is full, raise the limit under
+**General link…** and choose **Save settings**. Reopen a closed round
+before deciding. Pausing or replacing a link or changing the entry method
+leaves existing requests for you to decide.
+
 ### Join through a general link
 
-Open the link, optionally enter a display name and choose **Join round**.
+If the author requires approval, enter your name and an optional
+introduction. Choose **Review request** to see what the author will
+receive. You can edit it before choosing **Send request**. Keep the
+original link and open it in the same browser to check the decision.
+You can start reading once approved. A pending or declined request
+gives no access to the book.
+
+For immediate entry, optionally enter a display name and choose **Join round**.
 You get a pseudonym such as **Reader 1**. Reopen the link in the same
 browser to return without using another place. Use your own browser profile
 on a shared device, since anyone with that profile and link can return as you.

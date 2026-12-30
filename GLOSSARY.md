@@ -176,6 +176,9 @@ _Avoid_: Activation code (which enables an author's browser), book recovery key 
 An invitation to join a beta reading round under a new pseudonym. Each browser remembers its own reader identity for that round. The author controls how many readers can join this way and can pause or replace the link.
 _Avoid_: Personal link (which identifies a specific reader on any device)
 
+**Access request**:
+A self-reported name and optional introduction sent to the author of a beta reading round through a general link that requires approval. An applicant can check the decision in the same browser. Only approval uses a reader place.
+
 **Picture**:
 A reader-facing image placed between manuscript paragraphs, with an optional caption and an accessibility description.
 _Avoid_: Plate (which implies a specific publishing treatment)

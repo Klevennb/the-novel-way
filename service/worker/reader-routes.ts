@@ -21,6 +21,7 @@ export async function inviteReader(
       SELECT ?1, r.id, v.number, ?2, ?3, ?4
       FROM rounds r JOIN versions v ON r.id = v.round_id AND v.number = 1
       WHERE r.id = ?5 AND r.book_id = ?6 AND r.state = 'open'
+        AND NOT EXISTS (SELECT 1 FROM access_requests WHERE credential_hash = ?3)
         AND (r.closes_at IS NULL OR r.closes_at > ?4)
         AND v.published_at IS NOT NULL`,
       )
@@ -81,6 +82,7 @@ export async function openReading({ db, request, now }: Context) {
   const row = await db
     .prepare(
       `SELECT r.state, r.closes_at AS closesAt, i.id AS readerId, i.name, i.pseudonym,
+      EXISTS(SELECT 1 FROM access_requests a WHERE a.credential_hash = i.credential_hash) AS approved,
       r.id AS roundId, r.name AS roundName, v.number AS version, v.manifest
       ${READER_VERSION} WHERE i.credential_hash = ?`,
     )
@@ -90,6 +92,7 @@ export async function openReading({ db, request, now }: Context) {
       closesAt: string | null;
       readerId: string;
       pseudonym: string | null;
+      approved: number;
       name: string;
       roundId: string;
       roundName: string;
@@ -100,6 +103,7 @@ export async function openReading({ db, request, now }: Context) {
   return json(200, {
     readerId: reader.readerId,
     pseudonym: reader.pseudonym ?? undefined,
+    approved: reader.approved === 1 || undefined,
     name: reader.name,
     roundId: reader.roundId,
     roundName: reader.roundName,

@@ -3,6 +3,7 @@ import {
   activationSchema,
   admissionSchema,
   generalOfferSchema,
+  requestStatusSchema,
   keyReplacedSchema,
   readerAccessSchema,
   serviceErrorSchema,
@@ -133,6 +134,15 @@ export function generalInvitationService(
     inspect: () =>
       transport.call("GET", "v1/general", generalOfferSchema, {
         credential: link,
+      }),
+    apply: (credential, details) =>
+      transport.call("POST", "v1/access-request", requestStatusSchema, {
+        credential: link,
+        body: { credential, ...details },
+      }),
+    status: (credential) =>
+      transport.call("GET", "v1/access-request", requestStatusSchema, {
+        credential,
       }),
     join: (credential, displayName) =>
       transport.call("POST", "v1/general", admissionSchema, {

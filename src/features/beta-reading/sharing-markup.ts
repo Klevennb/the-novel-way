@@ -7,6 +7,10 @@ export const problemMessages: Record<AccessProblem, string> = {
     "All places for this general link are taken. Ask the author for a place.",
   "link-replaced":
     "The author replaced this link. Ask for the new general link.",
+  "link-changed":
+    "The invitation settings changed. Check again before continuing.",
+  "request-changed":
+    "This request already has a different result. Check again for its current status.",
   "code-empty": "Enter the activation code you were given.",
   "code-malformed":
     "That doesn't look like an activation code. Codes have 20 letters and digits, usually in four groups of five.",

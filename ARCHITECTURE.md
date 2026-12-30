@@ -20,6 +20,12 @@ See [release verification](docs/reviews/bookshelf-release.md).
 Version numbers below describe the changes at each step. The
 [data model](docs/data-model.md) lists the current contracts.
 
+Beta reading ticket 08 adds manual approval. `GeneralAdmission` uses the
+existing browser identity to submit and check a private request. Only an
+author's approval creates a reader. `SharingRounds` loads pending requests
+on demand for one round and saves decisions under its book's grant. See
+[ADR 0051](docs/adr/0051-access-requests.md).
+
 Beta reading ticket 07 adds general links. Authors manage them through
 `SharingRounds`. The reader page uses a `GeneralInvitationService` and a
 separate `GeneralReaderStore` to join or recognize the returning browser.

@@ -1,4 +1,5 @@
 import type { ReadingStore } from "../reader";
+import { requestForm } from "./access-request-view";
 import { GeneralAdmission, type Admission } from "./general-admission";
 import { GENERAL_PRIVACY } from "./personal-reader-markup";
 import { mountPersonalReader } from "./personal-reader-view";
@@ -29,6 +30,7 @@ export function mountGeneralReader(
       <input id="general-name" maxlength="${READER_NAME_MAX_LENGTH}" />
       <button>Join round</button>
     </form>
+    <div id="access-request" hidden></div>
     <p role="alert"></p>
     <button hidden type="button">Check again</button>
   </main>`;
@@ -37,7 +39,8 @@ export function mountGeneralReader(
   const status = root.querySelector("[role=status]");
   const error = root.querySelector("[role=alert]");
   const retry = root.querySelector<HTMLButtonElement>("button[type=button]");
-  if (!form || !name || !status || !error || !retry)
+  const application = root.querySelector<HTMLElement>("#access-request");
+  if (!form || !name || !status || !error || !retry || !application)
     throw new Error("Missing general invitation controls");
 
   const problem = (code: ServiceError | "storage") => {
@@ -58,8 +61,10 @@ export function mountGeneralReader(
   };
 
   const admission = new GeneralAdmission(service, identities);
+  let editingRound: string | undefined;
   const run = async (operation: Promise<Admission>, message: string) => {
     form.hidden = true;
+    application.hidden = true;
     retry.hidden = true;
     error.textContent = "";
     status.textContent = message;
@@ -68,7 +73,33 @@ export function mountGeneralReader(
       if (result.kind === "failed") return problem(result.error);
       if (result.kind === "reader")
         return mountPersonalReader(root, result.reading, store, result.access);
+      if (result.kind === "pending" || result.kind === "declined") {
+        application.replaceChildren();
+        editingRound = undefined;
+        status.textContent =
+          result.kind === "pending"
+            ? "Request pending. The author hasn’t decided yet. Check again or reopen this link in the same browser."
+            : "Request declined. The author hasn’t granted access to this round.";
+        retry.hidden = result.kind !== "pending";
+        if (!retry.hidden) retry.focus();
+        return;
+      }
       status.textContent = "";
+      if (result.kind === "apply") {
+        if (editingRound !== result.roundId) {
+          requestForm(
+            application,
+            (details) =>
+              void run(
+                admission.apply(result.roundId, details),
+                "Sending your request…",
+              ),
+          );
+          editingRound = result.roundId;
+        }
+        application.hidden = false;
+        return;
+      }
       form.hidden = false;
       form.onsubmit = (event) => {
         event.preventDefault();

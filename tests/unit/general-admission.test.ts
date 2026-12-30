@@ -6,6 +6,29 @@ const roundId = "5a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const url = "https://sharing.example/";
 const link = "L".repeat(43);
 
+test("a pending applicant returns with the original credential even after the invitation is replaced", async () => {
+  const key = "K".repeat(43);
+  const service = generalInvitationService(url, link, async (input, init) => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/v1/general")
+      return Response.json({ roundId, state: "replaced" });
+    expect(new Headers(init?.headers).get("authorization")).toBe(
+      "Bearer " + key,
+    );
+    if (path === "/v1/reading")
+      return Response.json({ error: "no-access" }, { status: 401 });
+    expect(path).toBe("/v1/access-request");
+    return Response.json({ roundId, status: "pending" });
+  });
+  const admission = new GeneralAdmission(service, {
+    find: async () => key,
+    claim: async () => {
+      throw new Error("Already reserved");
+    },
+  });
+  expect(await admission.inspect()).toEqual({ kind: "pending" });
+});
+
 test("failure to read or reserve a browser credential never sends a join request", async () => {
   const methods: string[] = [];
   const service = generalInvitationService(url, link, async (_url, init) => {

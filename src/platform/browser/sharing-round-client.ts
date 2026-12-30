@@ -1,4 +1,6 @@
 import {
+  decisionSchema,
+  pendingRequestsSchema,
   generalSummarySchema,
   namedReaderSchema,
   partStoredSchema,
@@ -20,6 +22,27 @@ const roundPath = ({ bookId, roundId }: RoundAddress) =>
 /** A book's rounds over HTTPS, each call authorized by the book's grant. */
 export class HttpRoundService implements RoundService {
   constructor(private readonly transport: ServiceTransport) {}
+
+  requests(at: RoundAddress) {
+    return this.transport.call(
+      "GET",
+      `${roundPath(at)}/requests`,
+      pendingRequestsSchema,
+      { credential: at.grant },
+    );
+  }
+
+  decide(at: RoundAddress, decision: Parameters<RoundService["decide"]>[1]) {
+    return this.transport.call(
+      "PUT",
+      `${roundPath(at)}/requests`,
+      decisionSchema,
+      {
+        credential: at.grant,
+        body: decision,
+      },
+    );
+  }
 
   general(at: RoundAddress, request: Parameters<RoundService["general"]>[1]) {
     return this.transport.call(

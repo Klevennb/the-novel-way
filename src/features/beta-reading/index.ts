@@ -32,6 +32,11 @@ export type {
 export { mountBetaReadingView } from "./beta-reading-view";
 export { mountPersonalReader, readingKey } from "./personal-reader-view";
 export { mountGeneralReader } from "./general-reader-view";
+export {
+  decisionSchema,
+  pendingRequestsSchema,
+  requestStatusSchema,
+} from "./access-request-contract";
 export type { BetaReadingPorts, BetaReadingView } from "./beta-reading-view";
 export {
   activationSchema,

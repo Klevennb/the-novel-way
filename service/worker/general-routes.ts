@@ -11,6 +11,9 @@ import { requireOpen } from "./reader-routes";
 import { bookRound, type RoundParams } from "./round-records";
 
 const savedSettings = generalSummarySchema.extend({
+  approval: z
+    .union([z.literal(0), z.literal(1)])
+    .transform((value) => value === 1),
   paused: z
     .union([z.literal(0), z.literal(1)])
     .transform((value) => value === 1),
@@ -24,7 +27,7 @@ export async function configureGeneral(
 ) {
   const { db, request, now } = context;
   await grantedBook(context, bookId);
-  const { credential, revision, limit, paused } = await body(
+  const { credential, revision, limit, paused, approval } = await body(
     request,
     generalChangeSchema,
   );
@@ -34,27 +37,30 @@ export async function configureGeneral(
     LEFT JOIN current_general_links g ON g.round_id = r.id
     WHERE r.id = ?1 AND r.book_id = ?2 AND r.state = 'open'
       AND (r.closes_at IS NULL OR r.closes_at > ?3)
-      AND COALESCE(g.revision, 0) = ?4 AND COALESCE(g.admitted, 0) <= ?5`;
+      AND COALESCE(g.revision, 0) = ?4 AND COALESCE(g.admitted, 0) <= ?5
+      AND (COALESCE(g.approval, 0) = 0 OR ?7 IS NOT NULL)`;
+  // An older client must never turn off approval by omitting the option.
+  const mode = approval === undefined ? null : Number(approval);
   const change = hash
     ? db
         .prepare(
           `INSERT OR IGNORE INTO general_links
-        (round_id, revision, reader_limit, paused, credential_hash)
-        SELECT ?1, ?4 + 1, ?5, ?6, ?7 WHERE EXISTS (${allowed})`,
+        (round_id, revision, reader_limit, paused, approval, credential_hash)
+        SELECT ?1, ?4 + 1, ?5, ?6, COALESCE(?7, 0), ?8 WHERE EXISTS (${allowed})`,
         )
-        .bind(roundId, bookId, now, revision, limit, Number(paused), hash)
+        .bind(roundId, bookId, now, revision, limit, Number(paused), mode, hash)
     : db
         .prepare(
           `UPDATE general_links SET revision = revision + 1,
-        reader_limit = ?5, paused = ?6
+        reader_limit = ?5, paused = ?6, approval = COALESCE(?7, 0)
         WHERE round_id = ?1 AND revision = ?4 AND EXISTS (${allowed})`,
         )
-        .bind(roundId, bookId, now, revision, limit, Number(paused));
+        .bind(roundId, bookId, now, revision, limit, Number(paused), mode);
   const [written, result] = await db.batch([
     change,
     db
       .prepare(
-        `SELECT revision, reader_limit AS "limit", paused, admitted,
+        `SELECT revision, reader_limit AS "limit", paused, admitted, approval,
       credential_hash AS hash FROM current_general_links WHERE round_id = ?`,
       )
       .bind(roundId),
@@ -72,6 +78,7 @@ export async function configureGeneral(
     row.revision !== revision + 1 ||
     row.limit !== limit ||
     row.paused !== paused ||
+    row.approval !== (approval ?? false) ||
     (hash && row.hash !== hash)
   )
     throw new Refusal("round-changed");
@@ -80,23 +87,24 @@ export async function configureGeneral(
     limit,
     paused,
     admitted: row.admitted,
+    approval: row.approval || undefined,
   });
 }
 
-async function linkHash(request: Request) {
+export async function linkHash(request: Request) {
   const link = bearer(request);
   if (!link) throw new Refusal("no-access");
   return sha256Hex(link);
 }
 
 /** The invitation itself discloses no copy, identity, names or credentials. */
-async function offer(
+export async function offer(
   { db, now }: Context,
   hash: string,
 ): Promise<GeneralOffer> {
   const row = await db
     .prepare(
-      `SELECT r.id AS roundId, r.state, r.closes_at AS closesAt,
+      `SELECT r.id AS roundId, r.state, r.closes_at AS closesAt, g.approval,
        CASE WHEN g.credential_hash <> ?1 THEN 'replaced'
          WHEN g.paused THEN 'paused' WHEN g.admitted >= g.reader_limit THEN 'full'
          ELSE 'open' END AS availability
@@ -109,9 +117,14 @@ async function offer(
       state: string;
       closesAt: string | null;
       availability: GeneralOffer["state"];
+      approval: number;
     }>();
   const open = requireOpen(row, now);
-  return { roundId: open.roundId, state: open.availability };
+  return {
+    roundId: open.roundId,
+    state: open.availability,
+    approval: open.approval === 1 || undefined,
+  };
 }
 
 export async function inspectGeneral(context: Context) {
@@ -135,6 +148,8 @@ export async function joinGeneral(context: Context) {
        FROM current_general_links g JOIN rounds r ON r.id = g.round_id
        JOIN versions v ON v.round_id = r.id AND v.number = 1
        WHERE g.credential_hash = ?5 AND g.paused = 0 AND g.admitted < g.reader_limit
+         AND g.approval = 0
+         AND NOT EXISTS (SELECT 1 FROM access_requests WHERE credential_hash = ?3)
          AND r.state = 'open' AND (r.closes_at IS NULL OR r.closes_at > ?4)
          AND v.published_at IS NOT NULL`,
       )
@@ -150,7 +165,8 @@ export async function joinGeneral(context: Context) {
   ]);
   const existing = check?.results[0];
   if (existing) return json(insert?.meta.changes ? 201 : 200, existing);
-  const { state } = await offer(context, link);
-  if (state === "open") throw new Refusal("invalid-request");
+  const { state, approval } = await offer(context, link);
+  if (state === "open")
+    throw new Refusal(approval ? "link-changed" : "request-changed");
   throw new Refusal(`link-${state}`);
 }

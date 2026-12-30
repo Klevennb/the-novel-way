@@ -54,7 +54,7 @@ export function showPrivacy(root: HTMLElement, access: ReaderAccess) {
     ? `<b>Closes ${deadlineInZone(access.closesAt)}</b>, shown in your time zone.`
     : "No closing date is set.";
   for (const panel of root.querySelectorAll(".disclosure")) {
-    panel.innerHTML = `<p><strong></strong></p>
+    panel.innerHTML = `${access.approved ? "<p>Access request approved. You can start reading.</p>" : ""}<p><strong></strong></p>
       <p>${access.pseudonym ? GENERAL_PRIVACY : LINK_WARNING + " Use your original link to return on any device."}</p>
       <p><b>Progress private.</b> Your place and settings stay in this browser. Your reading progress is not reported to the author.</p>
       <p>${closing} The author can also close the round at any time, extend it or reopen it. Once it closes, you can no longer read or withdraw feedback.</p>

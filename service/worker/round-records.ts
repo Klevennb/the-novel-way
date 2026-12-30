@@ -19,7 +19,8 @@ const ROUND_SELECT = `SELECT r.id AS id, r.name AS name, r.state AS state,
   r.reopened_at AS reopenedAt, COALESCE(v.chapters, 0) AS chapters,
   COALESCE(v.words, 0) AS words, COALESCE(v.pictures, 0) AS pictures,
   (SELECT count(*) FROM readers WHERE round_id = r.id) AS readers,
-  g.revision, g.reader_limit AS readerLimit, g.paused, g.admitted
+  (SELECT count(*) FROM access_request_status WHERE round_id = r.id AND status = 'pending') AS pending,
+  g.revision, g.reader_limit AS readerLimit, g.paused, g.admitted, g.approval
   FROM rounds r LEFT JOIN versions v ON v.round_id = r.id AND v.number = 1
   LEFT JOIN current_general_links g ON g.round_id = r.id`;
 
@@ -28,6 +29,8 @@ type RoundRow = Omit<SharedRound, "general"> & {
   readerLimit: number | null;
   paused: number | null;
   admitted: number | null;
+  approval: number | null;
+  pending: number;
 };
 
 function summary({
@@ -35,6 +38,8 @@ function summary({
   readerLimit,
   paused,
   admitted,
+  approval,
+  pending,
   ...round
 }: RoundRow): SharedRound {
   if (revision === null) return round;
@@ -42,9 +47,10 @@ function summary({
     revision,
     limit: readerLimit,
     paused: paused === 1,
+    approval: approval === 1 || undefined,
     admitted,
   });
-  return { ...round, general };
+  return { ...round, general, pendingRequests: pending || undefined };
 }
 
 /** Every round of one book, oldest first, as it stands at `now`. */

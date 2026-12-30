@@ -1,4 +1,5 @@
 import type { ReaderChapter } from "../reader";
+import type { Decision, PendingRequest } from "./access-request-contract";
 import type { PreparedRound } from "./prepared-round";
 import {
   publishedRound,
@@ -111,6 +112,31 @@ export class SharingRounds {
       if (!stored.ok) return stored;
       progress(index + 1, missing.length);
     }
+    return ok(undefined);
+  }
+
+  async requests(
+    book: SharingBook,
+    roundId: string,
+  ): Promise<Answer<PendingRequest[]>> {
+    const at = await this.#address(book, roundId);
+    return at ? this.service.rounds.requests(at) : noAccess;
+  }
+
+  async decide(
+    book: SharingBook,
+    roundId: string,
+    decision: Decision,
+  ): Promise<Answer<void>> {
+    const at = await this.#address(book, roundId);
+    if (!at) return noAccess;
+    const answer = await this.service.rounds.decide(at, decision);
+    if (!answer.ok) return answer;
+    if (
+      answer.value.requestId !== decision.requestId ||
+      answer.value.decision !== decision.decision
+    )
+      return { ok: false, error: "unavailable" };
     return ok(undefined);
   }
 

@@ -106,8 +106,8 @@ measurements:
 Browser runs other than `test:offline` also start a local sharing service on
 port 8788 and a second dev server on port 4174 built with its address. Only
 `sharing-access.spec.ts`, `sharing-rounds.spec.ts`,
-`sharing-personal-links.spec.ts`, `sharing-schedule.spec.ts` and
-`sharing-general-links.spec.ts` use them.
+`sharing-personal-links.spec.ts`, `sharing-schedule.spec.ts`,
+`sharing-general-links.spec.ts` and `sharing-access-requests.spec.ts` use them.
 Every other journey uses the app on port 4173, which has no service. The
 service keeps D1 and KV state in `.wrangler/sharing-e2e`, which persists
 between runs; migrations are applied each time it starts.
@@ -358,5 +358,6 @@ drafting tickets.
 - [Reading through a personal link](adr/0047-personal-links.md)
 - [Closing dates and reopening rounds](adr/0048-round-deadlines.md)
 - [General links and browser identities](adr/0050-general-links.md)
+- [Manual approval of access requests](adr/0051-access-requests.md)
 - [Implementation review and resolved findings](reviews/phase-0.md)
 - [Release verification: evidence, measured limits, and findings](reviews/ticket-28.md)

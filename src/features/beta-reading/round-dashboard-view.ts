@@ -1,4 +1,5 @@
 import { showInvitation, type InvitationPorts } from "./invitation-view";
+import { showRequests, type RequestPorts } from "./pending-requests-view";
 import {
   generalAvailability,
   showGeneralLink,
@@ -11,7 +12,7 @@ import type { Answer } from "./sharing-ports";
 import { problemMessages } from "./sharing-markup";
 
 export interface DashboardPorts
-  extends InvitationPorts, SchedulePorts, GeneralLinkPorts {
+  extends InvitationPorts, SchedulePorts, GeneralLinkPorts, RequestPorts {
   close(roundId: string): Promise<Answer<SharedRound>>;
   discard(roundId: string): Promise<Answer<void>>;
   /** Show the round's copy as the service holds it. */
@@ -94,6 +95,9 @@ function details(round: SharedRound): string[] {
     ...(link
       ? [
           `General link · ${link.admitted} of ${link.limit} places taken. ${generalAvailability(link)}`,
+          ...(link.approval || round.pendingRequests
+            ? [`${plural(round.pendingRequests ?? 0, "pending request")}.`]
+            : []),
         ]
       : []),
   ];
@@ -119,6 +123,7 @@ function roundItem(round: SharedRound): HTMLLIElement {
     actions.append(
       button("Invite reader…", "invite"),
       button("General link…", "general"),
+      ...(round.general ? [button("Access requests…", "requests")] : []),
       button("Change closing date…", "schedule"),
       button("Close round…", "ask-close"),
     );
@@ -206,6 +211,8 @@ export function mountRoundDashboard(
         return showInvitation(section, round, ports);
       case "general":
         return showGeneralLink(section, round, ports);
+      case "requests":
+        return showRequests(section, round, ports);
       case "schedule":
         return showSchedule(section, round, ports, (text, problem) => {
           say(text, problem);

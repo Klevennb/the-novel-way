@@ -727,3 +727,18 @@ Each browser reserves its credential before asking for a place. The store
 contains no author grants, names, invitations or shared content. No changes
 to writing storage, backups or transfers. See
 [ADR 0050](adr/0050-general-links.md).
+
+### Access requests (beta reading ticket 08)
+
+`service/migrations/0006_access_requests.sql` adds the `approval` flag to
+`general_links`, defaulting to 0 for immediate entry. Each `access_requests`
+row has a UUID, round ID, unique credential hash, self-reported name,
+optional introduction (empty when omitted), request time and nullable
+decline time. The `access_request_status` view reports pending, declined or
+approved. Approval creates the reader with the same credential hash. Only
+readers with a pseudonym count toward the general link's limit.
+
+The existing general-reader database keeps the applicant's credential.
+The browser stores no application text in the author's book or backups.
+No local database migration is needed. See
+[ADR 0051](adr/0051-access-requests.md).

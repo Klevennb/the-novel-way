@@ -131,6 +131,7 @@ const generalSettings = z.strictObject({
   revision: count,
   limit: count.positive(),
   paused: z.boolean(),
+  approval: z.boolean().optional(),
 });
 export const generalSummarySchema = generalSettings.extend({ admitted: count });
 export const generalChangeSchema = generalSettings.extend({
@@ -140,6 +141,7 @@ export const generalChangeSchema = generalSettings.extend({
 export const admissionSchema = z.strictObject({ roundId: z.uuid() });
 export const generalOfferSchema = admissionSchema.extend({
   state: z.enum(["open", "full", "paused", "replaced"]),
+  approval: z.boolean().optional(),
 });
 export type GeneralSummary = z.infer<typeof generalSummarySchema>;
 export type GeneralChange = z.infer<typeof generalChangeSchema>;
@@ -172,6 +174,7 @@ export const sharedRoundSchema = z.strictObject({
   words: count,
   pictures: count,
   readers: count,
+  pendingRequests: count.optional(),
   general: generalSummarySchema.optional(),
 });
 export type SharedRound = z.infer<typeof sharedRoundSchema>;
@@ -219,6 +222,7 @@ export const invitationSchema = namedReaderSchema.extend({
   credential: secretSchema,
 });
 export const readerAccessSchema = namedReaderSchema.extend({
+  approved: z.literal(true).optional(),
   pseudonym: z.string().min(1).max(READER_NAME_MAX_LENGTH).optional(),
   roundId: z.uuid(),
   roundName: roundNameSchema,
@@ -264,6 +268,8 @@ export const SERVICE_ERRORS = [
   "link-paused",
   "link-full",
   "link-replaced",
+  "link-changed",
+  "request-changed",
   "unavailable",
 ] as const;
 export type ServiceError = (typeof SERVICE_ERRORS)[number];

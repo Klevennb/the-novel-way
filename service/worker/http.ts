@@ -37,6 +37,8 @@ export const STATUS: Record<ServiceError, number> = {
   "link-paused": 409,
   "link-full": 409,
   "link-replaced": 409,
+  "link-changed": 409,
+  "request-changed": 409,
   unavailable: 503,
 };
 

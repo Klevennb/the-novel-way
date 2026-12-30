@@ -1,4 +1,5 @@
 import { newSecret } from "./sharing-access";
+import type { Applicant, RequestStatus } from "./access-request-contract";
 import type { ReaderAccess, ServiceError } from "./sharing-contract";
 import type {
   GeneralInvitationService,
@@ -8,6 +9,9 @@ import type {
 
 export type Admission =
   | { kind: "offer"; roundId: string }
+  | { kind: "apply"; roundId: string }
+  | { kind: "pending" }
+  | { kind: "declined" }
   | { kind: "reader"; reading: PersonalReadingService; access: ReaderAccess }
   | { kind: "failed"; error: ServiceError | "storage" };
 
@@ -38,19 +42,43 @@ export class GeneralAdmission {
       const result = await this.open(roundId, saved);
       if (result.kind !== "failed" || result.error !== "no-access")
         return result;
+      const request = await this.service.status(saved);
+      if (request.ok) return this.outcome(roundId, saved, request.value);
+      if (request.error !== "no-access") return failed(request.error);
     }
-    return state === "open"
-      ? { kind: "offer", roundId }
-      : failed(`link-${state}`);
+    if (state !== "open") return failed(`link-${state}`);
+    return { kind: offer.value.approval ? "apply" : "offer", roundId };
+  }
+
+  private async reserve(roundId: string) {
+    try {
+      return await this.identities.claim(roundId, newSecret());
+    } catch {
+      return undefined;
+    }
+  }
+
+  async apply(roundId: string, details: Applicant): Promise<Admission> {
+    const credential = await this.reserve(roundId);
+    if (!credential) return failed("storage");
+    const answer = await this.service.apply(credential, details);
+    if (!answer.ok) return failed(answer.error);
+    return this.outcome(roundId, credential, answer.value);
+  }
+
+  private async outcome(
+    roundId: string,
+    credential: string,
+    request: RequestStatus,
+  ): Promise<Admission> {
+    if (request.roundId !== roundId) return failed("unavailable");
+    if (request.status === "approved") return this.open(roundId, credential);
+    return { kind: request.status };
   }
 
   async join(roundId: string, displayName: string): Promise<Admission> {
-    let credential: string;
-    try {
-      credential = await this.identities.claim(roundId, newSecret());
-    } catch {
-      return failed("storage");
-    }
+    const credential = await this.reserve(roundId);
+    if (!credential) return failed("storage");
     const joined = await this.service.join(credential, displayName.trim());
     if (!joined.ok) return failed(joined.error);
     if (joined.value.roundId !== roundId) return failed("unavailable");

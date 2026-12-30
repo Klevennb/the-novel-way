@@ -1,4 +1,10 @@
 import type {
+  Applicant,
+  Decision,
+  PendingRequest,
+  RequestStatus,
+} from "./access-request-contract";
+import type {
   CreateRoundRequest,
   DeadlineChange,
   EnableBookRequest,
@@ -73,6 +79,8 @@ export interface PersonalReadingService {
 /** A general invitation is never a credential for reading the book. */
 export interface GeneralInvitationService {
   inspect(): Promise<Answer<GeneralOffer>>;
+  apply(credential: string, details: Applicant): Promise<Answer<RequestStatus>>;
+  status(credential: string): Promise<Answer<RequestStatus>>;
   join(
     credential: string,
     displayName: string,
@@ -120,6 +128,8 @@ export interface RoundAddress {
 
 /** A book's rounds on the sharing service, all authorized by a book grant. */
 export interface RoundService {
+  requests(at: RoundAddress): Promise<Answer<PendingRequest[]>>;
+  decide(at: RoundAddress, decision: Decision): Promise<Answer<Decision>>;
   general(
     at: RoundAddress,
     request: GeneralChange,

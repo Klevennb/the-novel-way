@@ -23,7 +23,7 @@ export function generalAvailability(link: GeneralSummary) {
   if (link.paused) return "New invitations paused.";
   if (link.admitted >= link.limit)
     return "Full. Raise the limit to admit more readers.";
-  return "Open to new readers.";
+  return link.approval ? "Manual approval required." : "Open to new readers.";
 }
 
 export function showGeneralLink(
@@ -38,14 +38,20 @@ export function showGeneralLink(
   dialog.innerHTML = `<h2 id="general-title">General link</h2>
     <p>Round <strong></strong></p>
     <form autocomplete="off">
-      <p>Anyone with this link can join immediately until the limit is reached. Personal invitations use no places here.</p>
+      <p class="round-field"><label for="general-entry">Entry method</label>
+        <select id="general-entry">
+          <option value="immediate">Immediate entry</option>
+          <option value="approval">Manual approval</option>
+        </select></p>
+      <p>Immediate entry lets anyone with the link join. With manual approval, readers send a name and optional introduction for you to review under Access requests. Only admitted readers use places. Personal invitations are separate.</p>
+      ${previous ? "<p>Changes apply to new visitors. Existing requests still need a decision, even if you pause or replace the link.</p>" : ""}
       <p class="round-field"><label for="general-limit">Reader limit</label>
         <input type="number" id="general-limit" required min="${Math.max(1, previous?.admitted ?? 0)}" value="${previous?.limit ?? DEFAULT_LIMIT}" aria-describedby="general-help"></p>
-      <p id="general-help">${previous ? `${previous.admitted} places taken. Pausing or replacing the link keeps existing readers and personal invitations. Replacing it stops new readers from joining through the old link.` : "Each new browser uses one place."}</p>
+      <p id="general-help">${previous ? `${previous.admitted} places taken. Pausing or replacing the link keeps existing readers and personal invitations. Replacing it stops new readers from joining through the old link.` : "Each admitted browser uses one place."}</p>
       <p class="round-actions">
       ${
         previous
-          ? `<button value="save">Save limit</button>
+          ? `<button value="save">Save settings</button>
         <button value="toggle">${previous.paused ? "Resume invitations" : "Pause invitations"}</button>`
           : ""
       }
@@ -66,6 +72,8 @@ export function showGeneralLink(
   find("strong").textContent = round.name;
   const form = find<HTMLFormElement>("form");
   const limit = find<HTMLInputElement>("#general-limit");
+  const entry = find<HTMLSelectElement>("#general-entry");
+  entry.value = previous?.approval ? "approval" : "immediate";
   const link = find<HTMLInputElement>("#general-url");
   const status = find("[role=status]");
   const error = find("[role=alert]");
@@ -83,12 +91,13 @@ export function showGeneralLink(
     const change: GeneralChange = {
       revision: previous?.revision ?? 0,
       limit: limit.valueAsNumber,
+      approval: entry.value === "approval",
       paused: action === "toggle" ? !paused : paused,
     };
     if (action === "issue") change.credential = secret ??= newSecret();
     attempted = true;
     error.textContent = "";
-    for (const control of dialog.querySelectorAll("input,button"))
+    for (const control of dialog.querySelectorAll("input,button,select"))
       control.setAttribute("disabled", "");
     try {
       const answer = await ports.general(round.id, change);
@@ -113,7 +122,7 @@ export function showGeneralLink(
       error.textContent =
         "Couldn't read sharing access. Check this browser's storage and try again.";
     } finally {
-      for (const control of dialog.querySelectorAll("input,button"))
+      for (const control of dialog.querySelectorAll("input,button,select"))
         control.removeAttribute("disabled");
       if (link.value) {
         link.focus();
