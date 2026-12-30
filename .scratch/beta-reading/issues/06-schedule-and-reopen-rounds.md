@@ -16,7 +16,7 @@
 ## Comments
 
 2026-12-28 (agent): Implemented on `feat/beta-06-schedule-rounds`. See
-[ADR 0048](../../../docs/adr/0048-round-deadlines.md).
+[ADR 0049](../../../docs/adr/0049-round-deadlines.md).
 
 - **Closing date:** an optional **Closing date** at setup, shown in the
   confirmation, and **Change closing date…** on the dashboard. Deadlines

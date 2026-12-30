@@ -696,7 +696,7 @@ parts is touched by closing, extending or reopening.
 The round summary (`sharedRoundSchema`) gains `closesAt` and `reopenedAt`.
 The create request gains a required, nullable `closesAt`. Nothing changes
 in the browser's storage.
-See [ADR 0048](adr/0048-round-deadlines.md).
+See [ADR 0049](adr/0049-round-deadlines.md).
 
 ### Personal links (beta reading ticket 05)
 

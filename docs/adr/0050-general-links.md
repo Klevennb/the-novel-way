@@ -36,7 +36,7 @@ loses the identity. Readers sharing one browser profile also share access.
 ## Enforce the limit when admitting
 
 The service checks the current link, pause flag, capacity, round state,
-[deadline](0048-round-deadlines.md) and published version in the insert
+[deadline](0049-round-deadlines.md) and published version in the insert
 that assigns the pseudonym and takes the place. D1 serializes competing
 writes. A unique credential hash prevents retries from taking another
 place. No counter needs to be kept in sync with admitted readers.
