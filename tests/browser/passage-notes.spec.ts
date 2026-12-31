@@ -1,3 +1,4 @@
+import { REMOVE_CHAPTER } from "./chapter-helpers";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { breakBookSaves, retrySaveAfterRepair } from "./storage-failure";
@@ -184,9 +185,7 @@ test("removed chapters keep passage notes and restore them attached", async ({
     .getByRole("button", { name: "Create chapter", exact: true })
     .click();
   await page.getByLabel("Current chapter").selectOption({ label: "Chapter 1" });
-  await page
-    .getByRole("button", { name: "Remove chapter", exact: true })
-    .click();
+  await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.getByText("Private lighthouse note")).toHaveCount(0);
   await page

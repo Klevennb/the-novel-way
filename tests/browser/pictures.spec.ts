@@ -1,3 +1,4 @@
+import { REMOVE_CHAPTER } from "./chapter-helpers";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
@@ -498,9 +499,7 @@ test("a full backup carries pictures, picture notes and trashed pictures to anot
     "A discarded harbour",
   );
   await expect(page.getByRole("status")).toHaveText("Saved");
-  await page
-    .getByRole("button", { name: "Remove chapter", exact: true })
-    .click();
+  await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full backup" }).click();

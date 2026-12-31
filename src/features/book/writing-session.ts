@@ -117,10 +117,16 @@ export class WritingSession {
   get hasActiveChapter(): boolean {
     return orderedChapters(this.current.book).length > 0;
   }
-  changeChapters(command: ChapterCommand): void {
-    if (this.current.access !== "editable" || this.current.conflict) return;
+  /** Queue one chapter command. Returns the new chapter's ID on create. */
+  changeChapters(command: ChapterCommand): { createdId?: string } {
+    if (this.current.access !== "editable" || this.current.conflict) return {};
+    const before = new Set(orderedChapters(this.current.book).map((c) => c.id));
     const book = changeChapters(this.current.book, command, this.ports);
     this.enqueue(book, command.kind === "update" ? command.id : undefined);
+    if (command.kind !== "create") return {};
+    return {
+      createdId: orderedChapters(book).find((c) => !before.has(c.id))?.id,
+    };
   }
   /**
    * Queue one idea board command. Returns the created card or connection, if

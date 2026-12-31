@@ -8,8 +8,8 @@ export interface ChapterSwitcherPorts {
   settle(): boolean;
   /** Runs before another chapter opens, while the current one is shown. */
   leaving(): void;
-  /** Runs once the chosen chapter is open. */
-  opened(): void;
+  /** Runs once the chosen chapter is open; focus its text if asked. */
+  opened(focusText: boolean): void;
 }
 
 /** The chapter list beside the chapter title, grouped by act. */
@@ -57,13 +57,15 @@ export function mountChapterSwitcher(
   selector.addEventListener("change", () => {
     // Settling may re-render this list, so read the choice first.
     const chosen = selector.value;
-    if (ports.canSwitch() && ports.settle()) {
-      ports.leaving();
-      session.selectChapter(chosen);
-      ports.opened();
-    }
+    if (ports.canSwitch() && ports.settle()) open(chosen, true);
     render();
   });
+  /** Open a chapter as choosing it here does. */
+  function open(chapterId: string, focusText: boolean) {
+    ports.leaving();
+    session.selectChapter(chapterId);
+    ports.opened(focusText);
+  }
   render();
-  return { render };
+  return { render, open };
 }

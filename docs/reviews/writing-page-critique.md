@@ -35,8 +35,11 @@ point to the right place.
 - **Backup names and reminder (F19, F20):** backups and recovery copies are
   named after the book and its writing day, and the save bar says when a
   backup is due, with a link to it.
-- **Partly fixed (F21)** Taking control and retrying a save now return
-  focus to the text.
+- **Chapter actions (F21, F23–F26):** a new chapter follows the current one
+  in its act and opens; moves keep acts together and announce the new
+  position; Remove chapter names the chapter and hands focus to Undo
+  removal. Taking control and retrying a save return focus to the text.
+  See ADR 0055.
 
 ## Tried and dropped
 
@@ -60,18 +63,9 @@ point to the right place.
       chapter text and notes. Name the form that is waiting and link to it.
 - [ ] **F18** Four similar download actions. Offer one "Back up this book"
       action and put transfer and recovery files elsewhere.
-- [ ] **F21** After moving a chapter, focus the next move
-      button and announce the new position.
 
 ## Chapters
 
-- [ ] **F23** Remove chapter acts at once, and focus stays on the button.
-      Name the chapter, show "Moved to trash" and focus an Undo button.
-- [ ] **F24** Creating a chapter gives no feedback. Open the new chapter.
-- [ ] **F25** New chapters land after the last act with no act. Insert after
-      the current chapter, in its act.
-- [ ] **F26** Moving a chapter across an act boundary can split an act.
-      Change its act, or ask.
 - [ ] **F27** Chapter list rows do nothing when clicked and don't mark the
       current chapter. Make rows open their chapter and show status and
       word count.

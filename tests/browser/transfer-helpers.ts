@@ -28,7 +28,7 @@ export const pngFile = (name = "lighthouse.png"): ChosenFile => ({
   buffer: Buffer.from(png(400, 300)),
 });
 
-export async function activate(page: Page, name: string) {
+export async function activate(page: Page, name: string | RegExp) {
   await page.getByRole("button", { name, exact: true }).focus();
   await page.keyboard.press("Enter");
 }

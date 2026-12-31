@@ -175,15 +175,24 @@ the PDF show citations.
 
 ## Organize chapters
 
-Open **Organize chapters** to create or rename chapters. Drag chapters to
-reorder them, or use the keyboard-accessible move buttons. You can assign
-optional act groups, set an editorial status, and give a chapter a positive
-whole-number word target. Status is independent of length. Empty manuscripts
-and empty acts are supported.
+Open **Organize chapters** to create or rename chapters. A new chapter goes
+after the one you're writing, in the same act, and opens ready for writing.
+Drag chapters to reorder them, or use the keyboard-accessible move buttons.
+You can assign optional act groups, set an editorial status, and give a
+chapter a positive whole-number word target. Status is independent of length.
+Empty manuscripts and empty acts are supported.
 
-Removing a chapter moves its writing, notes, status, target, and ordering context
-into **Chapter trash**. **Restore** brings it back without replacing newer
-chapters. Full backups include chapter trash and its activity history.
+Moves keep each act together. At the edge of an act, **Move chapter up** or
+**Move chapter down** first moves the chapter into the next act (or out of
+acts) without changing its place; the next press moves it on. A dragged
+chapter takes the place and act of the chapter you drop it on. After each
+move, the panel says where the chapter now is.
+
+**Remove chapter** names the chapter it removes. Removing a chapter moves its
+writing, notes, status, target, and ordering context into **Chapter trash**,
+and **Undo removal** puts it straight back. **Restore** in the trash brings
+it back later without replacing newer chapters. Full backups include chapter
+trash and its activity history.
 
 Removing or restoring chapters records labeled negative or positive manuscript
 growth. Renaming and moving chapters do not add growth. Unsaved chapter-detail

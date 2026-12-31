@@ -1,3 +1,4 @@
+import { REMOVE_CHAPTER } from "./chapter-helpers";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { png } from "../unit/image-fixtures";
@@ -58,9 +59,7 @@ test("the loaded writing app commits canonical prose and activity without a netw
   await second
     .getByLabel("Current chapter")
     .selectOption({ label: "Chapter 9" });
-  await second
-    .getByRole("button", { name: "Remove chapter", exact: true })
-    .click();
+  await second.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await second
     .getByLabel("Current chapter")
     .selectOption({ label: "Chapter 1" });

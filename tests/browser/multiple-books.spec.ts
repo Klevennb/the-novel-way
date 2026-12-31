@@ -1,3 +1,4 @@
+import { REMOVE_CHAPTER } from "./chapter-helpers";
 import { pauseNextSave } from "./pause-save";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
@@ -172,9 +173,7 @@ test("removing the last edited chapter resumes the first surviving chapter", asy
   await prose(page).fill("Removed text");
   await saved(page);
   await page.getByText("Organize chapters", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "Remove chapter", exact: true })
-    .click();
+  await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await saved(page);
   await page.reload();
   await expect(prose(page)).toHaveText("Beginning");

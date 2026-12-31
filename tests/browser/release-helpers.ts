@@ -1,3 +1,4 @@
+import { REMOVE_CHAPTER } from "./chapter-helpers";
 import { openBook } from "./book-navigation";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
@@ -139,7 +140,7 @@ export async function organizeChapters(page: Page) {
   await current.selectOption({ label: "Discarded draft" });
   await prose(page).fill("Words that will be removed.");
   await saved(page);
-  await activate(page, "Remove chapter");
+  await activate(page, REMOVE_CHAPTER);
   await saved(page);
   await current.selectOption({ label: "Coda" });
   await prose(page).fill("The last light went out.");
@@ -150,7 +151,7 @@ export async function organizeChapters(page: Page) {
   await page.getByLabel("Chapter word target (optional)").fill("3000");
   await activate(page, "Save chapter details");
   await saved(page);
-  await activate(page, "Remove chapter");
+  await activate(page, REMOVE_CHAPTER);
   await saved(page);
   await activate(page, "Restore Coda");
   await saved(page);
