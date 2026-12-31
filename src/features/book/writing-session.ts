@@ -26,7 +26,7 @@ import {
 } from "../notes";
 import { changeChapters, type ChapterCommand } from "./chapter-commands";
 import { bookMetadataSchema, writingGoalSchema } from "./onboarding";
-import { manuscriptWords, goalSummary } from "./writing-goal";
+import { manuscriptWords, goalSummary, todaysWords } from "./writing-goal";
 
 import { changeIdeaBoard } from "./idea-board-change";
 import { changeMindMaps } from "./mind-map-change";
@@ -102,6 +102,10 @@ export class WritingSession {
   }
   get goalProgress() {
     return goalSummary(this.current.book, this.ports.now());
+  }
+  /** Today's net words, unsaved changes included. */
+  get wordsToday() {
+    return todaysWords(this.current.book, this.ports.now());
   }
   get activeChapter() {
     const chapter =

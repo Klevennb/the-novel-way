@@ -262,6 +262,12 @@ edited chapter through the `WritingPlaces` port; the browser adapter
 `platform/browser/writing-place-store.ts` keeps it in local storage, per
 device and outside the book. See
 [ADR 0054](docs/adr/0054-writing-page-opens-on-the-chapter.md).
+`book/focus-mode.ts` hides the page around the text (`data-focus="on"`)
+and `book/goal-line-view.ts` shows today's words above it, using the goal
+rules in `book/writing-goal.ts`. Both choices live in `book/view-choices.ts`
+behind the `ViewChoiceStore` port; `platform/browser/view-choice-store.ts`
+keeps them in local storage, per device. See
+[ADR 0061](docs/adr/0061-focus-mode-and-goal-line.md).
 
 Ticket 12 attaches notes to passages in book schema 6. The manuscript adapter
 maps range anchors through each editor transaction, refreshes their private
