@@ -1,3 +1,4 @@
+import { REMOVE_CHAPTER } from "./chapter-helpers";
 import { openBook } from "./book-navigation";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
@@ -200,9 +201,7 @@ test("links to removed chapters stay explicit and return when the chapter is res
   await page
     .getByRole("button", { name: "Move chapter up", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Remove chapter", exact: true })
-    .click();
+  await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await expect(
     board(page).getByRole("button", {
       name: "Unlink Second (unavailable: in chapter trash)",
@@ -242,7 +241,8 @@ test("a failed board save keeps changes and typed text, and retry saves them", a
   await expect(
     board(page).getByText("Board save failed", { exact: true }),
   ).toBeVisible();
-  await expect(board(page).getByRole("alert").first()).toContainText(
+  // The save bar announces the failure; this line explains it in place.
+  await expect(board(page).locator("[data-save-error]")).toContainText(
     "Your board changes are kept.",
   );
   await board(page).getByLabel("New card title").fill("Typed but not added");

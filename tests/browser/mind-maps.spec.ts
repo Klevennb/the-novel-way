@@ -295,7 +295,8 @@ test("a failed map save keeps changes and typed text, and retry saves them", asy
   await expect(
     maps(page).getByText("Mind map save failed", { exact: true }),
   ).toBeVisible();
-  await expect(maps(page).getByRole("alert").first()).toContainText(
+  // The save bar announces the failure; this line explains it in place.
+  await expect(maps(page).locator("[data-save-error]")).toContainText(
     "Your mind map changes are kept.",
   );
   await maps(page).getByLabel("New branch title").fill("Typed but not added");
