@@ -5,7 +5,11 @@ import { contextOf, excerptOf, PASSAGE_BLOCK_SEPARATOR } from "./passage-text";
 
 type Anchored = { anchor: NoteAnchor };
 
-export function absolutePosition(doc: Node, position: Position): number {
+/** The editor position of a stable position, or undefined if it is gone. */
+export function findPosition(
+  doc: Node,
+  position: Position,
+): number | undefined {
   let result: number | undefined;
   doc.forEach((node, offset) => {
     if (
@@ -17,6 +21,11 @@ export function absolutePosition(doc: Node, position: Position): number {
     )
       result = offset + 1 + position.offset;
   });
+  return result;
+}
+
+export function absolutePosition(doc: Node, position: Position): number {
+  const result = findPosition(doc, position);
   if (result === undefined)
     throw new Error("The passage position is not in the document.");
   return result;

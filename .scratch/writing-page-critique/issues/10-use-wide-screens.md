@@ -18,3 +18,6 @@
 Chapter organization moved in the markup to follow the notes, so keyboard
 order matches the columns. That departs from "keep keyboard order as it
 is"; the ADR explains why.
+
+2026-12-31 (maintainer): Keep the new keyboard order, the more accessible
+option. Merged in PR #60.

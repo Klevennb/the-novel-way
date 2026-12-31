@@ -85,10 +85,10 @@ point to the right place.
 - [ ] **F31** Pasting styled text from Word or Google Docs is refused. Drop
       unsupported styling, keep paragraphs and emphasis, and say what was
       removed. (`validatePaste` in `manuscript/paste.ts`)
-- [ ] **F32** Adding a passage note scrolls the passage away. Keep notes in
-      view beside the text and focus without scrolling.
-- [ ] **F33** Passages with notes aren't marked in the text. Add an
-      editor-only mark that opens the note.
+- [x] **F32** Adding a passage note scrolls the passage away. Keep notes in
+      view beside the text and focus without scrolling. (ADR 0059)
+- [x] **F33** Passages with notes aren't marked in the text. Add an
+      editor-only mark that opens the note. (ADR 0059)
 - [ ] **F34** Goal progress is far from the writing. Offer a quiet line such
       as "60 words · 1,607 left today".
 

@@ -13,7 +13,11 @@ import type { PictureLibrary } from "../media";
 import { mountIdeaBoardView, mountMindMapView } from "../brainstorming";
 import { mountCitationsPage } from "./citations-page";
 import { createAutosave } from "./autosave";
-import { renderSaveBar, saveStatusLabel } from "./save-bar-view";
+import {
+  renderSaveBar,
+  saveStatusLabel,
+  trackSaveBarHeight,
+} from "./save-bar-view";
 import { writingPageMarkup } from "./writing-page-markup";
 import { mountChapterSwitcher } from "./chapter-switcher-view";
 import { mountEmptyManuscript } from "./empty-manuscript-view";
@@ -76,6 +80,7 @@ export function mountWritingView(
   let leaving = false;
   let hadConflict = false;
   const renderConflict = mountConflictView(element("#conflict"));
+  const untrackSaveBar = trackSaveBarHeight(root);
   // Saving resumes after a failure: on the next change, and on a backoff.
   const autosave = createAutosave(session, () => refresh());
   const scheduleSave = () => autosave.schedule();
@@ -399,6 +404,7 @@ export function mountWritingView(
         preferencesChanged: scheduleSave,
         pictures,
         openCitations: (resume) => citations.open(resume),
+        openNote: (id, focus) => notes.open(id, focus),
       });
       if (rawDraft) session.editDocument(rawDraft.document, rawDraft.anchors);
       rawDraft = undefined;
@@ -502,6 +508,7 @@ export function mountWritingView(
     dispose: () => {
       place.remember();
       autosave.dispose();
+      untrackSaveBar();
       unsubscribe();
       board.dispose();
       details.dispose();

@@ -269,6 +269,13 @@ Select chapter text and choose **Add note to selected passage**. The attachment
 follows the passage as you type, split, merge, format, undo, and redo.
 **Go to passage** selects the attached text.
 
+In the chapter text, passages with notes have a light green tint and a dotted
+underline. Click one to show its note, or put the cursor in it and press
+Ctrl+Alt+M (⌘⌥M on a Mac) to show the note and move to it. The marks appear only
+while writing, never in the reader, the PDF or your saved book. On wider screens
+the notes stay beside the text as you scroll, so the passage stays in view while
+you write its note.
+
 Partial deletion shortens the attachment. If the whole passage disappears, the
 note stays in the panel as **detached**, keeping its body and the last passage
 text and context. The app does not move it to a guessed location. Select new text

@@ -207,13 +207,13 @@ Georgia gives titles and prose a bookish, sturdy voice. The system sans keeps co
 Most pages are one centered column on the desk, with panels stacked inside it. Spacing is built on a 1rem step (`--space`), with 0.5rem and 0.75rem inside controls and groups, and 1.5rem or more between sections.
 
 - **Page widths:** min(72rem, 90%) for the bookshelf and Beta Reading, 72rem for Progress, and 56rem for writing, widening to 72rem from 76rem. Print uses the full width.
-- **Writing:** a compact header, the save bar, then two columns, chapter 2 to notes 1, becoming one at 48rem. The side column holds the chapter's notes, then Organize chapters. From 76rem the text keeps its 56rem-page width and the side column takes the rest. The chapter's title and switcher share a row above the text, and the book's details and planning tools follow the columns, their lines held to 70ch.
+- **Writing:** a compact header, the save bar, then two columns, chapter 2 to notes 1, becoming one at 48rem. The side column holds the chapter's notes, then Organize chapters; it stays in view under the save bar while the chapter scrolls, and scrolls in its own frame when taller than the window. From 76rem the text keeps its 56rem-page width and the side column takes the rest. The chapter's title and switcher share a row above the text, and the book's details and planning tools follow the columns, their lines held to 70ch.
 - **Print:** two columns, 3 to 2, from 64rem.
 - **Reader:** a 17rem contents sidebar beside the chapter from 64rem. Below that, contents opens as a drawer of min(22rem, 90vw).
 - **Bookshelf:** covers fill the row at a minimum of 9.5rem each, giving six at 1280px and two at 360px.
 - **Phones:** bars wrap and definition lists become one column at 40rem.
 
-Every layout must work from 360px wide and at doubled text size without horizontal page scrolling. Long titles, links and names wrap. Only boards, maps, tables and fixed pages may scroll inside their own frame.
+Every layout must work from 360px wide and at doubled text size without horizontal page scrolling. Long titles, links and names wrap. Only boards, maps, tables, fixed pages and the writing page's side column may scroll inside their own frame.
 
 ## Elevation & Depth
 
@@ -276,6 +276,10 @@ Plain, labeled and steady. They have no motion or hover color unless noted.
 - **Writing header:** no bar. The Bookshelf link and the book title share a row, with the page links as outline buttons on the row below. The save bar beneath it stays in view.
 - **Skip link:** "Skip to chapter text" is the first stop on the writing page. It appears at the top left, outlined in Pine Ink, only while it has focus.
 - **Contents entry:** a full-width outline button. The current chapter has a 2px Pine Ink border and weight 700.
+
+### Note Marks
+
+- **Passage with a note:** in the chapter editor only, a 10% Pine Ink tint with a 2px dotted Pine Ink underline, offset 0.3em. It is green because it can be used: a click shows the note, and Ctrl+Alt+M (⌘⌥M) from inside it moves focus to the note. Its hover text says so. The reader, PDF and stored book never show it.
 
 ### Status Text
 

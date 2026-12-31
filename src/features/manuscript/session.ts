@@ -58,7 +58,12 @@ import {
   withMarkerStyle,
 } from "./footnote-view";
 import type { MarkerStyle } from "./marker-labels";
-import { EDITOR_SHORTCUTS as KEYS } from "./shortcuts";
+import {
+  EDITOR_SHORTCUTS as KEYS,
+  applePlatform,
+  describeShortcut,
+} from "./shortcuts";
+import { clickedNote, noteAtSelection, noteMarks } from "./note-marks";
 import { EditorView } from "prosemirror-view";
 import { keymap } from "prosemirror-keymap";
 import {
@@ -104,6 +109,7 @@ export class EditorSession<T extends AnchoredItem> {
   private editable = true;
   private onError?: (error: unknown) => void;
   private onFootnote?: (id: string) => void;
+  private onNote?: (id: string, focus: boolean) => void;
   private onInsertFootnote?: () => void;
 
   constructor(
@@ -121,6 +127,9 @@ export class EditorSession<T extends AnchoredItem> {
       plugins: [
         history(),
         footnoteNumbers(),
+        noteMarks(
+          `Private note. Click to show it, or press ${describeShortcut("note", applePlatform).text}.`,
+        ),
         keymap({
           Enter: () => this.activateSelectedFootnote(),
           Home: selectTextblockStart,
@@ -137,6 +146,7 @@ export class EditorSession<T extends AnchoredItem> {
           [KEYS.heading2]: this.formatKey("heading", 2),
           [KEYS.heading3]: this.formatKey("heading", 3),
           [KEYS["scene-break"]]: this.formatKey("scene-break"),
+          [KEYS.note]: () => this.openNoteAtSelection(),
           [KEYS.footnote]: () => {
             if (!this.onInsertFootnote) return false;
             this.onInsertFootnote();
@@ -356,6 +366,13 @@ export class EditorSession<T extends AnchoredItem> {
     if (transaction) this.dispatch(transaction);
     this.focus();
   }
+  /** Open the note on the passage at the caret; false if it has none. */
+  private openNoteAtSelection(): boolean {
+    const id = noteAtSelection(this.state);
+    if (!id || !this.onNote) return false;
+    this.onNote(id, true);
+    return true;
+  }
   private activateSelectedFootnote(): boolean {
     const footnote = selectedFootnote(this.state);
     if (!footnote || !this.onFootnote) return false;
@@ -482,6 +499,11 @@ export class EditorSession<T extends AnchoredItem> {
       pictureSource?: PictureSource;
       /** Open a footnote activated by pointer or by Enter on its marker. */
       onFootnote?: (id: string) => void;
+      /**
+       * Show the note on a passage: by a click on its mark, which leaves
+       * focus in the text, or by the note shortcut, which moves focus to it.
+       */
+      onNote?: (id: string, focus: boolean) => void;
       /** The footnote shortcut: open the selected marker or start a new one. */
       onInsertFootnote?: () => void;
       /** Pixels the caret keeps from the window's top, below sticky bars. */
@@ -492,6 +514,7 @@ export class EditorSession<T extends AnchoredItem> {
     this.onChange = onChange;
     this.onError = options.onError;
     this.onFootnote = options.onFootnote;
+    this.onNote = options.onNote;
     this.onInsertFootnote = options.onInsertFootnote;
     this.view = new EditorView(element, {
       state: this.state,
@@ -529,7 +552,14 @@ export class EditorSession<T extends AnchoredItem> {
       handleClickOn: footnoteClick(() => this.onFootnote),
       handleDOMEvents: {
         blur: syncSelectionOnBlur,
-        click: footnoteReadOnlyClick(() => this.onFootnote),
+        click: (view, event) => {
+          if (footnoteReadOnlyClick(() => this.onFootnote)(view, event))
+            return true;
+          const id = this.onNote && clickedNote(view, event);
+          // The click still places the caret, so writing carries on.
+          if (id) this.onNote?.(id, false);
+          return false;
+        },
         paste: (_view, event) => {
           if (!options.onPaste) return false;
           event.preventDefault();
@@ -561,6 +591,7 @@ export class EditorSession<T extends AnchoredItem> {
       this.view = undefined;
       this.onChange = undefined;
       this.onFootnote = undefined;
+      this.onNote = undefined;
       this.onInsertFootnote = undefined;
     };
   }

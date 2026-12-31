@@ -426,6 +426,26 @@ button:disabled {
   margin-top: var(--space);
 }
 /*
+ * Beside the text, the side column stays in view under the save bar while
+ * the chapter scrolls, and scrolls on its own when it is taller than the
+ * window, so a note stays beside its passage. Its inline padding keeps
+ * focus outlines inside the scrolling frame.
+ */
+@media (min-width: 48.0625rem) and (min-height: 30rem) {
+  .writing-side {
+    --side-top: calc(var(--save-bar-height, 4rem) + var(--space) / 2);
+    position: sticky;
+    top: var(--side-top);
+    max-height: calc(100dvh - var(--side-top) - var(--space) / 2);
+    overflow-y: auto;
+    padding-inline: 0.5rem;
+    margin-inline: -0.5rem;
+    scroll-padding-block: var(--space);
+    scrollbar-width: thin;
+    scrollbar-color: var(--control-border) transparent;
+  }
+}
+/*
  * Wide screens widen the page and give the room to the notes and chapter
  * list. The text keeps the width it has on the 56rem page (its two thirds,
  * after padding and the gap), so its line length does not change.
@@ -563,6 +583,15 @@ summary {
   font-size: 1.2em;
 }
 
+/*
+ * A passage with a private note, in the editor only. A dotted underline
+ * joins the Pine Ink tint, so the mark never rests on colour alone.
+ */
+#rich-editor .passage-note-mark {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  text-decoration: underline dotted var(--accent) 2px;
+  text-underline-offset: 0.3em;
+}
 /* Author-only attachment context; excerpts keep their line breaks. */
 #notes-region [data-attachment] {
   padding: calc(var(--space) / 2);

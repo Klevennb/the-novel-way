@@ -269,7 +269,7 @@ excerpt/context and detaches anchors whose text is gone. Anchors placed after an
 edit survive undoing it, via adapter-only placement stamps. The writing session
 commits prose, mapped anchors and activity as one snapshot. The notes feature
 owns the anchor contract, canonical reconciliation, explicit reattachment and
-the passage controls in the notes panel. See [the passage note decision](docs/adr/0011-passage-note-attachments.md).
+the passage controls in the notes panel. See [the passage note decision](docs/adr/0011-passage-note-attachments.md). The editor marks attached passages with view-only decorations (`manuscript/note-marks.ts`), so marks never reach the stored document, reader or exports ([ADR 0059](docs/adr/0059-passage-notes-stay-beside-the-text.md)).
 
 Ticket 13 places pictures and placeholders in book schema 7. The media
 feature owns format inspection, asset metadata, hashes and the `PictureLibrary`
