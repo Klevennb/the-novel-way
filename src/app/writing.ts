@@ -25,6 +25,7 @@ import {
 } from "../platform/browser/owner-presence";
 import { downloadRecovery } from "../platform/browser/recovery-download";
 import { browserWritingPlaces } from "../platform/browser/writing-place-store";
+import { browserViewChoices } from "../platform/browser/view-choice-store";
 import { BrowserBackupRepository } from "../platform/browser/backup-repository";
 import { downloadBackup } from "../platform/browser/backup-download";
 import { BrowserPictureLibrary } from "../platform/browser/picture-library";
@@ -124,6 +125,7 @@ async function openWorkspace(root: HTMLElement): Promise<void> {
       },
       pictures,
       browserWritingPlaces,
+      browserViewChoices,
     );
   } catch (error) {
     shelfLink.hidden = false;

@@ -1,14 +1,16 @@
 import type { WritingSession } from "./writing-session";
 import { setLiveText } from "../../shared/ui/live-text";
 import { goalMessage } from "./writing-goal";
+import type { ViewChoicesState } from "./view-choices";
 
 /** Goal drafts participate in the same navigation and recovery guards as metadata. */
 export function mountWritingGoalView(
   root: HTMLElement,
   session: WritingSession,
   scheduleSave: () => void,
+  choices: ViewChoicesState,
 ) {
-  root.innerHTML = `<section id="writing-goal" aria-label="Writing goal"><h3>Writing goal</h3><p data-goal-summary aria-live="polite"></p><p data-goal-range></p><form><label for="writing-goal-target">Goal target words</label><input id="writing-goal-target" type="number" min="1" step="1" required><label for="writing-goal-start">Goal start date</label><input id="writing-goal-start" type="date" required><label for="writing-goal-end">Goal end date</label><input id="writing-goal-end" type="date" required><button>Save writing goal</button><button data-remove type="button">Remove writing goal</button><p data-goal-pending aria-live="polite"></p><p data-goal-error role="alert"></p></form><p>The daily suggestion stays steady while you write. Saving a goal recalculates it using your current manuscript. Dates use the book's reporting timezone.</p></section>`;
+  root.innerHTML = `<section id="writing-goal" aria-label="Writing goal"><h3>Writing goal</h3><p data-goal-summary aria-live="polite"></p><p data-goal-range></p><form><label for="writing-goal-target">Goal target words</label><input id="writing-goal-target" type="number" min="1" step="1" required><label for="writing-goal-start">Goal start date</label><input id="writing-goal-start" type="date" required><label for="writing-goal-end">Goal end date</label><input id="writing-goal-end" type="date" required><button>Save writing goal</button><button data-remove type="button">Remove writing goal</button><p data-goal-pending aria-live="polite"></p><p data-goal-error role="alert"></p></form><label class="goal-line-choice"><input type="checkbox" data-goal-line aria-describedby="goal-line-hint">Show today’s words above the chapter text</label><p id="goal-line-hint">A quiet line such as “60 words today · 1,607 left today”. Kept on this device only.</p><p>The daily suggestion stays steady while you write. Saving a goal recalculates it using your current manuscript. Dates use the book's reporting timezone.</p></section>`;
   const find = <T extends HTMLElement>(selector: string): T => {
     const element = root.querySelector<T>(selector);
     if (!element) throw new Error(`Missing goal control: ${selector}`);
@@ -18,6 +20,10 @@ export function mountWritingGoalView(
   const start = find<HTMLInputElement>("#writing-goal-start");
   const end = find<HTMLInputElement>("#writing-goal-end");
   const form = find<HTMLFormElement>("form");
+  const goalLine = find<HTMLInputElement>("[data-goal-line]");
+  goalLine.addEventListener("change", () =>
+    choices.set({ goalLine: goalLine.checked }),
+  );
   let dirty = false;
   let draftBookId: string | undefined;
   const draft = () => ({
@@ -28,6 +34,7 @@ export function mountWritingGoalView(
   });
   const render = () => {
     const { book, access, conflict } = session.state;
+    goalLine.checked = choices.get().goalLine;
     const locked =
       access !== "editable" || !!conflict || (dirty && draftBookId !== book.id);
     if (!dirty) {

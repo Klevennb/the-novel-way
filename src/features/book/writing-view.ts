@@ -24,6 +24,13 @@ import { mountEmptyManuscript } from "./empty-manuscript-view";
 import { forgetfulPlaces, type WritingPlaces } from "./writing-place";
 import { createPlaceMemory } from "./place-memory";
 import { withUnprocessedDrafts } from "./writing-recovery";
+import {
+  createViewChoices,
+  forgetfulChoices,
+  type ViewChoiceStore,
+} from "./view-choices";
+import { mountFocusMode } from "./focus-mode";
+import { renderGoalLine } from "./goal-line-view";
 
 export interface WritingDownloads {
   download(text: string, fileName: string): void;
@@ -43,6 +50,7 @@ export function mountWritingView(
   files: WritingDownloads,
   pictures: PictureLibrary,
   places: WritingPlaces = forgetfulPlaces,
+  viewChoices: ViewChoiceStore = forgetfulChoices,
 ): WritingView {
   const session = workspace.session;
   const activeChapter = () =>
@@ -80,6 +88,7 @@ export function mountWritingView(
   let leaving = false;
   let hadConflict = false;
   const renderConflict = mountConflictView(element("#conflict"));
+  const choices = createViewChoices(viewChoices);
   const untrackSaveBar = trackSaveBarHeight(root);
   // Saving resumes after a failure: on the next change, and on a backoff.
   const autosave = createAutosave(session, () => refresh());
@@ -189,7 +198,15 @@ export function mountWritingView(
   const details = mountBookDetailsView(element("#book-details"), session, {
     pictures,
     scheduleSave,
+    choices,
   });
+  const citationsPage = element<HTMLElement>("#citations");
+  const focus = mountFocusMode(
+    root,
+    element("#focus-mode"),
+    choices,
+    () => !editorFailed && citationsPage.hidden && session.hasActiveChapter,
+  );
   // Return to the chapter, cursor and scroll position of the last visit.
   const place = createPlaceMemory(session, places, {
     cursor: () => richEditor?.cursor(),
@@ -273,6 +290,7 @@ export function mountWritingView(
     );
     region.hidden = true;
     fallback.hidden = false;
+    focus.render();
     const selector = root.querySelector<HTMLSelectElement>("#current-chapter");
     if (selector) selector.disabled = true;
     recovery.focus();
@@ -303,6 +321,8 @@ export function mountWritingView(
     citations.render();
     const state = session.state;
     element<HTMLElement>("h1").textContent = state.book.title;
+    focus.render();
+    renderGoalLine(element("#goal-line"), session, choices.get().goalLine);
     if (!draftTargetMatches()) {
       showError(
         new Error(
@@ -406,7 +426,11 @@ export function mountWritingView(
         preferencesChanged: scheduleSave,
         pictures,
         openCitations: (resume) => citations.open(resume),
-        openNote: (id, focus) => notes.open(id, focus),
+        // A note opens beside the text, so focus mode gives way to it.
+        openNote: (id, focusNote) => {
+          focus.leave();
+          notes.open(id, focusNote);
+        },
       });
       if (rawDraft) session.editDocument(rawDraft.document, rawDraft.anchors);
       rawDraft = undefined;
@@ -421,6 +445,7 @@ export function mountWritingView(
   };
   const unsubscribe = session.subscribe(refresh);
   const unwatchTabs = workspace.watchTabs(refresh);
+  const unwatchChoices = choices.subscribe(refresh);
   const retry = element<HTMLButtonElement>("#retry");
   retry.addEventListener("click", async () => {
     await autosave.retryNow();
@@ -514,6 +539,8 @@ export function mountWritingView(
       untrackSaveBar();
       unsubscribe();
       unwatchTabs();
+      unwatchChoices();
+      focus.dispose();
       board.dispose();
       details.dispose();
       maps.dispose();

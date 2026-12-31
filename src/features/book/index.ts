@@ -57,6 +57,8 @@ export type {
 } from "./writing-control";
 export { EditingWorkspace } from "./editing-workspace";
 export { forgetfulPlaces } from "./writing-place";
+export { forgetfulChoices } from "./view-choices";
+export type { ViewChoices, ViewChoiceStore } from "./view-choices";
 export type { WritingPlace, WritingPlaces } from "./writing-place";
 export {
   createStartingBook,

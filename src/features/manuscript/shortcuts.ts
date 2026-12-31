@@ -47,7 +47,12 @@ export function describeShortcut(
   shortcut: EditorShortcut,
   mac: boolean,
 ): ShortcutDescription {
-  const parts = EDITOR_SHORTCUTS[shortcut].split("-");
+  return describeKeys(EDITOR_SHORTCUTS[shortcut], mac);
+}
+
+/** Describe keys in ProseMirror notation, such as "Mod-Shift-f". */
+export function describeKeys(keys: string, mac: boolean): ShortcutDescription {
+  const parts = keys.split("-");
   const key = parts.pop() ?? "";
   const shown = key.length === 1 ? key.toUpperCase() : key;
   const modifiers = parts;

@@ -5,7 +5,8 @@ import { conflictMarkup } from "./conflict-view";
  * The writing page in reading and focus order. The chapter comes first,
  * right under a compact header and the save bar, with its notes and the
  * chapter list beside it on wider screens; the book's details and planning
- * tools follow. A skip link reaches the text.
+ * tools follow. A skip link reaches the text. Focus mode (focus-mode.ts)
+ * hides all but the chapter title, the text and the save bar.
  * Writing controls sit outside `#writing-page`, so they stay available
  * while Citations replaces it.
  */
@@ -14,10 +15,10 @@ export const writingPageMarkup = `<a class="skip-link" href="#chapter-text">Skip
 ${saveBarMarkup}<div id="access-notice" class="access-notice" data-access="editable"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button></div>
 <section id="citations" aria-labelledby="citations-heading" hidden></section>
 <div id="writing-page">
-<div class="writing-columns"><section id="editor-region" aria-labelledby="chapter-heading"><div class="chapter-bar"><h2 id="chapter-heading" tabindex="-1">Chapter 1</h2><div id="chapter-switcher"></div></div><div id="editor-host"></div><div id="empty-manuscript" class="empty-manuscript" hidden></div></section><div class="writing-side"><section id="notes-region" aria-label="Private chapter notes"></section><section id="chapter-organization" aria-label="Chapter organization"></section></div></div>
+<div class="writing-columns"><section id="editor-region" aria-labelledby="chapter-heading"><div class="chapter-bar"><h2 id="chapter-heading" tabindex="-1">Chapter 1</h2><div id="chapter-switcher"></div></div><p id="goal-line" class="goal-line" hidden></p><div id="editor-host"></div><div id="empty-manuscript" class="empty-manuscript" hidden></div></section><div class="writing-side"><section id="notes-region" aria-label="Private chapter notes"></section><section id="chapter-organization" aria-label="Chapter organization"></section></div></div>
 <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
 <div class="book-planning"><section id="book-details"></section><section id="idea-board" aria-label="Idea board"></section><section id="mind-maps" aria-label="Mind maps"></section></div>
 </div>
-<section aria-label="Writing controls"><button id="release">Release editing control</button><button id="refresh">Check for changes</button></section>
+<section class="writing-controls" aria-label="Writing controls"><button id="release">Release editing control</button><button id="refresh">Check for changes</button></section>
 ${conflictMarkup}
 <p class="help">Writing is stored in this browser on this device. Keep recovery copies. Browser warnings cannot protect against every crash or shutdown.</p>`;

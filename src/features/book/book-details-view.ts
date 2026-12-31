@@ -4,6 +4,7 @@ import type { PictureLibrary } from "../media";
 import type { WritingSession } from "./writing-session";
 import { mountWritingGoalView } from "./writing-goal-view";
 import { mountMarkerStyle } from "./marker-style-view";
+import type { ViewChoicesState } from "./view-choices";
 
 export function mountBookDetailsView(
   root: HTMLElement,
@@ -11,6 +12,7 @@ export function mountBookDetailsView(
   ports: {
     pictures: PictureLibrary;
     scheduleSave(): void;
+    choices: ViewChoicesState;
   },
 ) {
   root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><button>Save book details</button><p data-pending aria-live="polite"></p><p data-message role="alert"></p></form><div data-cover></div><div data-marker-style></div><div data-goal></div></details>`;
@@ -27,6 +29,7 @@ export function mountBookDetailsView(
     element("[data-goal]"),
     session,
     ports.scheduleSave,
+    ports.choices,
   );
   const cover = mountCover(
     element("[data-cover]"),
