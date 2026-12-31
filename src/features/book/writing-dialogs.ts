@@ -19,7 +19,7 @@ export function mountWritingDialogs(
   navigation.innerHTML = `<h2 id="navigation-title">Keep your writing before leaving</h2><p>Your draft has not been safely committed. Stay here, save it, or download a recovery copy before continuing.</p><p class="dialog-message" aria-live="polite"></p><button data-stay autofocus>Stay here</button><button data-save>Save and continue</button><button data-recover>Download draft and continue</button>`;
   const takeover = document.createElement("dialog");
   takeover.setAttribute("aria-labelledby", "takeover-title");
-  takeover.innerHTML = `<h2 id="takeover-title">Take editing control</h2><p>This will make the current owner read-only. Its unsaved draft will remain available there for explicit recovery. The latest owner and revision must still match.</p><p class="dialog-message" aria-live="polite"></p><button data-cancel autofocus>Cancel</button><button data-take>Take control</button>`;
+  takeover.innerHTML = `<h2 id="takeover-title">Write in this tab?</h2><p>The other tab will become read-only. Anything it hasn’t saved stays there, ready to download.</p><p class="dialog-message" aria-live="polite"></p><button data-cancel autofocus>Cancel</button><button data-take>Write in this tab</button>`;
   root.append(navigation, takeover);
   let returnFocus: HTMLElement | undefined;
   let destination = "/";

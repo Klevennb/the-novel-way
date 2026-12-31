@@ -38,7 +38,7 @@ test("keyboard notes editing saves beside prose and survives reopening, removal 
       .getByRole("button", { name: "Take editing control", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
   }
   await body.fill("A revised private note.");
@@ -146,7 +146,7 @@ test("a secondary tab reads notes and takeover preserves a losing private draft"
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
   await second
-    .getByRole("button", { name: "Take control", exact: true })
+    .getByRole("button", { name: "Write in this tab", exact: true })
     .click();
   await page.getByRole("button", { name: "Check for changes" }).click();
   await expect(body).not.toBeEditable();

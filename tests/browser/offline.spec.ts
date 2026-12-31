@@ -32,7 +32,7 @@ test("the loaded writing app commits canonical prose and activity without a netw
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
   await second
-    .getByRole("button", { name: "Take control", exact: true })
+    .getByRole("button", { name: "Write in this tab", exact: true })
     .click();
   await expect(
     page.getByRole("textbox", { name: "Chapter text", exact: true }),

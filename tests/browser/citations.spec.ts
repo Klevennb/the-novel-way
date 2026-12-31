@@ -62,7 +62,7 @@ async function takeControlIfNeeded(page: Page) {
   if (await takeover.isVisible()) {
     await takeover.click();
     await page
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
     // The confirmation is modal until control changes hands.
     await expect(page.locator("#ownership")).toHaveText(
@@ -262,7 +262,7 @@ test("read-only tabs show citations without changing them", async ({
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
   await second
-    .getByRole("button", { name: "Take control", exact: true })
+    .getByRole("button", { name: "Write in this tab", exact: true })
     .click();
   await expect(
     page$(page).getByRole("button", { name: "Add citation" }),

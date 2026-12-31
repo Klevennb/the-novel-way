@@ -57,7 +57,7 @@ test("keyboard chapter organization and trash recovery preserve writing and note
       .getByRole("button", { name: "Take editing control", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
   }
   await page.getByText("Organize chapters", { exact: true }).click();

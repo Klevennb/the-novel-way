@@ -70,7 +70,7 @@ test("citations survive a browser restart with the server stopped and stay edita
     if (await takeover.isVisible()) {
       await takeover.click();
       await page
-        .getByRole("button", { name: "Take control", exact: true })
+        .getByRole("button", { name: "Write in this tab", exact: true })
         .click();
     }
     await citations.getByLabel("Title", { exact: true }).fill("Harbour log");
