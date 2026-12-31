@@ -14,3 +14,11 @@
 ## Comments
 
 The critique only tried sample HTML. Capture real clipboard data from both products for the fixtures.
+
+2026-12-31 (agent): Implemented on `feat/paste-from-word-processors`
+([ADR 0057](../../../docs/adr/0057-paste-keeps-supported-formatting.md)).
+A real Word for Microsoft 365 capture is in
+`tests/browser/fixtures/clipboard/`. Google Docs needs a signed-in browser,
+so it is covered by a hand-written sample of its structure until the
+maintainer captures a real copy. Fixture tests run in the browser suite
+because Node has no HTML parser.

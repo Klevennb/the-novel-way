@@ -15,6 +15,9 @@ Each changed document enters the existing serialized, fenced save queue with
 its original instant/date and before/after word counts. Formatting records zero
 net growth; a preference update adds no writing activity.
 
+[ADR 0057](0057-paste-keeps-supported-formatting.md) replaces the paste rule
+below: paste now keeps supported formatting and names what it leaves out.
+
 Paste is an admission boundary, not a best-effort HTML cleaner. Accept simple
 semantic paragraphs, headings 1–3, quotations, bold, italic, line breaks and
 scene breaks. Reject the whole paste for unsupported elements, attributes,
