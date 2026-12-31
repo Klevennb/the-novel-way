@@ -12,6 +12,7 @@ import {
 } from "../manuscript";
 import type { PictureLibrary } from "../media";
 import type { WritingSession } from "./writing-session";
+import { ChapterHistories } from "./chapter-histories";
 import { mountWritingPreferencesView } from "./writing-preferences-view";
 import { mountPicturePanel } from "./picture-panel-view";
 import { markerDialogsMarkup, mountMarkerControls } from "./marker-controls";
@@ -37,7 +38,6 @@ function describeKeys(button: HTMLButtonElement, kind: string, label: string) {
 
 /** Room kept above the caret for the sticky save bar (7rem at 16px). */
 const SAVE_BAR_CLEARANCE_PX = 112;
-const MAX_INACTIVE_HISTORIES = 10;
 
 type RichSession = Extract<
   ReturnType<typeof openAnchoredEditor>,
@@ -74,7 +74,7 @@ export function mountRichWritingView(
   let unmount: (() => void) | undefined;
   let key = "";
   let identity = "";
-  const histories = new Map<string, { key: string; editor: RichSession }>();
+  const histories = new ChapterHistories<RichSession>();
   let wasEditable = false;
   const canEdit = () =>
     session.state.access === "editable" &&
@@ -229,8 +229,7 @@ export function mountRichWritingView(
       ) {
         if (dialog.open) closePaste();
         unmount?.();
-        const kept = histories.get(nextIdentity);
-        histories.delete(nextIdentity);
+        const kept = histories.take(nextIdentity, nextKey);
         if (
           editor &&
           editable &&
@@ -240,12 +239,9 @@ export function mountRichWritingView(
             (c) => identity === `${session.state.book.id}/${c.id}`,
           )
         ) {
-          histories.set(identity, { key, editor });
-          const oldest = histories.keys().next();
-          if (histories.size > MAX_INACTIVE_HISTORIES && !oldest.done)
-            histories.delete(oldest.value);
+          histories.remember(identity, key, editor);
         }
-        if (kept && kept.key === nextKey) editor = kept.editor;
+        if (kept) editor = kept;
         else {
           const opened = openAnchoredEditor(
             chapter.document,
