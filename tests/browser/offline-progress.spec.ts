@@ -41,14 +41,9 @@ test("prepared progress opens for the first time offline and reflects saved edit
     /Total\s*1\s*1/,
   );
   await page.getByRole("link", { name: "Write", exact: true }).click();
-  await expect(text).toHaveAttribute("contenteditable", "false");
-  await page
-    .getByRole("button", { name: "Take editing control", exact: true })
-    .click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Take control", exact: true })
-    .click();
+  // Leaving for Progress closed the tab that held editing control, so the
+  // returning writing page claims it without asking (ADR 0053).
+  await expect(text).toHaveAttribute("contenteditable", "true");
   await text.fill("One two");
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page

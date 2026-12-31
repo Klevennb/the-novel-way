@@ -144,17 +144,19 @@ export const footnoteClick =
   (opener: () => ((id: string) => void) | undefined) =>
   (
     view: EditorView,
-    position: number,
+    _position: number,
     node: Node,
-    _nodePosition: number,
+    nodePosition: number,
     _event: MouseEvent,
     direct: boolean,
   ): boolean => {
     const open = opener();
     if (!direct || node.type.name !== "footnote" || !open) return false;
+    // The click position can fall after the marker (its right half); only
+    // the marker's own start position selects it.
     view.dispatch(
       view.state.tr.setSelection(
-        NodeSelection.create(view.state.doc, position),
+        NodeSelection.create(view.state.doc, nodePosition),
       ),
     );
     open(String(node.attrs.id));

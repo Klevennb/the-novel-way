@@ -183,3 +183,22 @@ test("read-only tabs can read a footnote without changing it", async ({
   await press(dialog(second).getByRole("button", { name: "Close" }));
   await expect(dialog(second)).not.toBeVisible();
 });
+
+test("clicking the right half of a marker that ends a paragraph opens it", async ({
+  page,
+}) => {
+  await createBook(page);
+  await cursorAt(page, TEXT.length);
+  await insertFootnote(page, "Closing source");
+  await saved(page);
+  const marker = markers(page).first();
+  const box = await marker.boundingBox();
+  if (!box) throw new Error("The marker has no box to click.");
+  // The right half resolves to the position after the marker, the end of the
+  // paragraph, where no node follows (regression: the click threw there).
+  await marker.click({ position: { x: box.width - 1, y: box.height / 2 } });
+  await expect(
+    dialog(page).getByRole("heading", { name: "Footnote 1" }),
+  ).toBeVisible();
+  await expect(footnoteText(page)).toHaveValue("Closing source");
+});
