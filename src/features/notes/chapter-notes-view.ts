@@ -60,6 +60,15 @@ export function mountChapterNotesView(
   const remove = element<HTMLButtonElement>("[data-remove]");
   let selected: string | undefined;
   let commandError = "";
+  /**
+   * Move focus into the panel without scrolling the page first. Beside the
+   * text the panel scrolls on its own, so the passage stays where it is; in
+   * one column the page scrolls only as far as the field.
+   */
+  const focusInPlace = (field: HTMLElement) => {
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: "nearest" });
+  };
   /** The note and attachment state an attachment message describes. */
   let guidanceFor = "";
   const attachmentKey = (notes: BookNote[]) =>
@@ -137,7 +146,7 @@ export function mountChapterNotesView(
     run(() => {
       selected = ports.add() ?? selected;
       render();
-      title.focus();
+      focusInPlace(title);
     }),
   );
   addPassage.addEventListener("click", () =>
@@ -147,7 +156,7 @@ export function mountChapterNotesView(
       selected = id;
       announce(attachedMessage);
       render();
-      title.focus();
+      focusInPlace(title);
     }),
   );
   addPicture.addEventListener("click", () =>
@@ -157,7 +166,7 @@ export function mountChapterNotesView(
       selected = id;
       announce(pictureMessage);
       render();
-      title.focus();
+      focusInPlace(title);
     }),
   );
   reattach.addEventListener("click", () =>
@@ -194,7 +203,7 @@ export function mountChapterNotesView(
     run(() => {
       selected = ports.undo() ?? selected;
       render();
-      title.focus();
+      focusInPlace(title);
     }),
   );
   remove.addEventListener("click", () =>
@@ -232,8 +241,16 @@ export function mountChapterNotesView(
   title.addEventListener("input", edit);
   body.addEventListener("input", edit);
   render();
+  /** Show a note; `focus` also moves focus to its text. */
+  const open = (id: string, focus: boolean) => {
+    if (rawDraft || !ports.read().notes.some((note) => note.id === id)) return;
+    selected = id;
+    render();
+    if (focus) focusInPlace(body);
+  };
   return {
     render,
+    open,
     hasUnsafeWork: () => !!rawDraft,
     recoveryDraft: () => structuredClone(rawDraft),
   };

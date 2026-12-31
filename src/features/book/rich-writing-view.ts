@@ -1,6 +1,7 @@
 import {
   EDITOR_SHORTCUTS,
   describeShortcut,
+  applePlatform as mac,
   openAnchoredEditor,
   type EditorShortcut,
   validatePaste,
@@ -22,10 +23,6 @@ import {
   orderedChapters,
 } from "./writing-book";
 
-// The same platform test ProseMirror's keymap uses for "Mod".
-const mac =
-  typeof navigator !== "undefined" &&
-  /Mac|iP(hone|[oa]d)/.test(navigator.platform);
 /** Show a control's shortcut on hover and to assistive technology. */
 const hasShortcut = (kind: string): kind is EditorShortcut =>
   kind in EDITOR_SHORTCUTS;
@@ -53,6 +50,8 @@ export function mountRichWritingView(
     pictures: PictureLibrary;
     /** Open the Citations and references page; `resume` runs on return. */
     openCitations(resume: () => void): void;
+    /** Show a passage's note; `focus` moves focus to it. */
+    openNote(id: string, focus: boolean): void;
   },
 ) {
   root.innerHTML = `<div role="group" aria-label="Formatting controls"></div><div id="writing-preferences"></div><div id="chapter-text"></div><section id="picture-panel" aria-label="Pictures"></section><dialog aria-labelledby="paste-title"><h2 id="paste-title">Unsupported pasted content</h2><p>The paste contains elements or styling this editor cannot preserve. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>${markerDialogsMarkup}`;
@@ -270,6 +269,7 @@ export function mountRichWritingView(
             onError: ports.failed,
             pictureSource: (assetId) => ports.pictures.display(assetId),
             onFootnote: (id) => markers.open(id),
+            onNote: ports.openNote,
             // The same choice as the toolbar button, and refused when it is.
             onInsertFootnote: () => footnoteButton.click(),
             topClearance: SAVE_BAR_CLEARANCE_PX,

@@ -83,3 +83,22 @@ export function renderSaveBar(root: HTMLElement, content: SaveBarContent) {
   part<HTMLButtonElement>("#download-saved").hidden =
     !state.conflict && !state.error;
 }
+
+/**
+ * Publish the save bar's height as `--save-bar-height` on `root`, so content
+ * that sticks below it (the notes column) starts where the bar ends, even
+ * when a failure message makes the bar wrap.
+ */
+export function trackSaveBarHeight(root: HTMLElement): () => void {
+  const bar = root.querySelector<HTMLElement>("#save-bar");
+  const View = root.ownerDocument.defaultView;
+  if (!bar || !View || !("ResizeObserver" in View)) return () => {};
+  const observer = new View.ResizeObserver(() => {
+    root.style.setProperty("--save-bar-height", `${bar.offsetHeight}px`);
+  });
+  observer.observe(bar);
+  return () => {
+    observer.disconnect();
+    root.style.removeProperty("--save-bar-height");
+  };
+}

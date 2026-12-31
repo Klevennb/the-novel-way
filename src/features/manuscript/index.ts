@@ -33,6 +33,7 @@ export { FootnoteError } from "./footnote-commands";
 export {
   EDITOR_SHORTCUTS,
   describeShortcut,
+  applePlatform,
   type EditorShortcut,
 } from "./shortcuts";
 export type { EditorSession } from "./session";

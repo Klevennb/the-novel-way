@@ -12,10 +12,17 @@ export const EDITOR_SHORTCUTS = {
   heading3: "Mod-Alt-3",
   "scene-break": "Mod-Enter",
   footnote: "Mod-Alt-f",
+  /** Show the private note on the passage at the caret (as in Google Docs). */
+  note: "Mod-Alt-m",
   undo: "Mod-z",
   redo: "Mod-y",
 } as const;
 export type EditorShortcut = keyof typeof EDITOR_SHORTCUTS;
+
+/** The same platform test ProseMirror's keymap uses for "Mod". */
+export const applePlatform =
+  typeof navigator !== "undefined" &&
+  /Mac|iP(hone|[oa]d)/.test(navigator.platform);
 
 export interface ShortcutDescription {
   /** What a sighted author reads, such as "Ctrl+Alt+1" or "⌘⌥1". */

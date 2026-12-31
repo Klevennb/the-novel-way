@@ -17,6 +17,7 @@ async function layoutAt(page: Page, width: number) {
     text: await box(".ProseMirror"),
     notes: await box("#notes-region"),
     chapters: await box("#chapter-organization"),
+    side: await box(".writing-side"),
     details: await box("#book-details"),
   };
 }
@@ -41,8 +42,9 @@ test("wide screens put notes and chapters beside text of the same width", async 
     expect(layout.notes.x).toBeGreaterThanOrEqual(right(layout.editor));
     expect(layout.chapters.x).toBe(layout.notes.x);
     expect(layout.chapters.y).toBeGreaterThanOrEqual(bottom(layout.notes));
+    // The side column may scroll inside its own frame; details follow it.
     expect(layout.details.y).toBeGreaterThanOrEqual(
-      Math.max(bottom(layout.editor), bottom(layout.chapters)),
+      Math.max(bottom(layout.editor), bottom(layout.side)),
     );
   }
   // The page widens to 72rem, and the room goes to the side column.
