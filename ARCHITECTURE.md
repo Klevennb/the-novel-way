@@ -229,6 +229,10 @@ Routine success stays visible without a second announcement.
 dialogs with entered text open on Escape. See
 [ADR 0052](docs/adr/0052-save-recovery-on-the-writing-page.md).
 
+Chapter undo history belongs to the writing page. It retains up to ten
+inactive editor sessions and checks their documents before reusing them.
+See [ADR 0056](docs/adr/0056-chapter-undo-history.md).
+
 The conflict view compares the active chapter with the same chapter ID in
 the committed snapshot. It never merges or writes either version.
 `book/chapter-comparison.ts` uses jsdiff to align words, punctuation and
