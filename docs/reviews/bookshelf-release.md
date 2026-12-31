@@ -108,3 +108,18 @@ profile and the following steps.
    note. Confirm the tab remains responsive and the text stays intact.
 4. Close Narrator and the test profile. Record the Firefox and Narrator
    versions and observed result before signing off ticket 28.
+
+## Narrator check, December 31, 2026
+
+On the writing page, after the transfer import, Narrator repeated “Default
+title cover, Today's suggested target…” and restarted every few seconds,
+so the page could not be read. The page re-renders every two seconds to
+notice other tabs, and each render rewrote the cover status and goal
+summary live regions with the same words; Narrator announces every rewrite.
+Progress (page count status), Print (PDF status) and Beta Reading (round
+summary) did the same. Views now write announced text only when it changes
+(`shared/ui/live-text.ts`), and `tests/browser/live-regions.spec.ts` checks
+that the writing page (also with unsaved forms), Progress, Reader, Print,
+Beta Reading, Trash and the bookshelf announce nothing while idle, in both
+browsers. The chapter notes steps were not reached; repeat the check above
+after this fix.

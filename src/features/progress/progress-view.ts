@@ -1,4 +1,5 @@
 import { openWritingBook, goalSummary, goalMessage } from "../book";
+import { setLiveText } from "../../shared/ui/live-text";
 import { progressSummary, signedWords } from "./progress-summary";
 import { growthChart, renderProgressTables } from "./progress-render";
 import { mountPrintPages, type PrintPagesPorts } from "./print-pages-view";
@@ -72,7 +73,7 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
       find("#progress-goal").textContent = book.goal
         ? `Writing goal: ${book.goal.target.toLocaleString("en-US")} words, ${book.goal.start} to ${book.goal.end}.`
         : "No writing goal is set. Daily growth and chapter progress work without a goal.";
-      find("#progress-goal-pace").textContent = goalMessage(goal);
+      setLiveText(find("#progress-goal-pace"), goalMessage(goal));
       find("#progress-no-chapters").hidden = summary.chapters.length > 0;
       find("#progress-no-history").hidden = summary.daily.length > 0;
       find("#progress-chart").replaceChildren(
@@ -85,9 +86,12 @@ export function mountProgressView(root: HTMLElement, ports: ProgressPorts) {
         "Progress could not load saved writing",
         error instanceof Error ? error.name : "Unknown error",
       );
-      find("#progress-error").textContent = shown
-        ? "Progress could not refresh. The figures below show the last successfully read saved writing. Stored data is preserved. Check the book link and retry."
-        : "Progress could not open the selected book. Stored data is preserved. Verify the book link. Check storage permissions and retry.";
+      setLiveText(
+        find("#progress-error"),
+        shown
+          ? "Progress could not refresh. The figures below show the last successfully read saved writing. Stored data is preserved. Check the book link and retry."
+          : "Progress could not open the selected book. Stored data is preserved. Verify the book link. Check storage permissions and retry.",
+      );
       find("#progress-error").hidden = false;
       find("#progress-retry").hidden = false;
       find("#progress-title").textContent = "This book needs recovery";

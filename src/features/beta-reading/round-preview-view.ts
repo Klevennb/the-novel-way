@@ -1,4 +1,5 @@
 import { citationDetails } from "../citations";
+import { setLiveText } from "../../shared/ui/live-text";
 import {
   chapterLabel,
   isTitleOnly,
@@ -121,7 +122,7 @@ export function mountRoundPreview(
     const results = await Promise.all(current.assetIds.map(isAvailable));
     if (at !== request) return;
     const message = options.unavailable(results.filter((ok) => !ok).length);
-    unavailable.textContent = message;
+    setLiveText(unavailable, message);
     unavailable.hidden = !message;
   }
 
@@ -137,7 +138,10 @@ export function mountRoundPreview(
     void renderChapter(text, chapter, pictures, () => {
       if (at !== request || chapterId !== chapter.id) return;
       problems++;
-      chapterProblems.textContent = `${problems === 1 ? "1 picture" : `${problems} pictures`} in this chapter cannot be shown. Each one is marked where it belongs.`;
+      setLiveText(
+        chapterProblems,
+        `${problems === 1 ? "1 picture" : `${problems} pictures`} in this chapter cannot be shown. Each one is marked where it belongs.`,
+      );
       chapterProblems.hidden = false;
     });
     const entries = chapterMarkers(chapter).map((marker) =>
@@ -181,9 +185,12 @@ export function mountRoundPreview(
       find<HTMLElement>(`#${prefix}-absent`).textContent = absentMessage(
         next.absent,
       );
-      find<HTMLElement>(`#${prefix}-summary`).textContent = next.chapters.length
-        ? options.summary(roundSummary(next))
-        : roundMessages.noSelection;
+      setLiveText(
+        find<HTMLElement>(`#${prefix}-summary`),
+        next.chapters.length
+          ? options.summary(roundSummary(next))
+          : roundMessages.noSelection,
+      );
       renderContents(next);
       const chapter =
         next.chapters.find((item) => item.id === chapterId) ?? next.chapters[0];

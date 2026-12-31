@@ -1,4 +1,5 @@
 import { mountCover } from "./cover-view";
+import { setLiveText } from "../../shared/ui/live-text";
 import type { PictureLibrary } from "../media";
 import type { WritingSession } from "./writing-session";
 import { mountWritingGoalView } from "./writing-goal-view";
@@ -65,9 +66,12 @@ export function mountBookDetailsView(
     }
     title.readOnly = author.readOnly = access !== "editable" || !!conflict;
     element<HTMLButtonElement>("button").disabled = title.readOnly;
-    element("[data-pending]").textContent = dirty
-      ? "Book details have unsaved changes. Choose Save book details to apply them."
-      : "";
+    setLiveText(
+      element("[data-pending]"),
+      dirty
+        ? "Book details have unsaved changes. Choose Save book details to apply them."
+        : "",
+    );
     cover.render();
     markerStyle.render();
     goalView.render();

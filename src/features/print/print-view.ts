@@ -1,4 +1,5 @@
 import { pageCount } from "./artifact";
+import { setLiveText } from "../../shared/ui/live-text";
 import { mountPrintLayoutView } from "./print-layout-view";
 import type {
   PrintActivity,
@@ -130,7 +131,7 @@ export function mountPrintView(root: HTMLElement, ports: PrintViewPorts) {
       book.kind === "ready"
         ? `“${book.title.trim() || "Untitled book"}” · saved revision ${book.revision}`
         : "";
-    activityLine.textContent = describeActivity(activity, current);
+    setLiveText(activityLine, describeActivity(activity, current));
     downloadButton.disabled = !current;
     cancelButton.hidden =
       activity.kind !== "generating" && activity.kind !== "waiting";
@@ -150,12 +151,14 @@ export function mountPrintView(root: HTMLElement, ports: PrintViewPorts) {
         : `Pages in the earlier PDF (${describePrevious(shown)})`;
       get(".print-ranges tbody").replaceChildren(...rangeRows(shown));
     }
-    saveLine.textContent =
+    setLiveText(
+      saveLine,
       workspace.saveStatus === "failed"
         ? "The print layout could not be saved in this browser. It is used for this PDF; change it again to retry saving."
         : workspace.layoutUnreadable
           ? "The saved print layout could not be read, so the recommended layout is in use. Change any setting to replace it."
-          : "";
+          : "",
+    );
     const layout = JSON.stringify(workspace.layout);
     if (
       layout !== shownLayout &&

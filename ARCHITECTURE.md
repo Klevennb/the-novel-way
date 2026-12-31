@@ -229,6 +229,13 @@ Routine success stays visible without a second announcement.
 dialogs with entered text open on Escape. See
 [ADR 0052](docs/adr/0052-save-recovery-on-the-writing-page.md).
 
+Book pages re-render every two seconds to notice changes from other tabs
+(`platform/browser/writing-signals.ts`). Screen readers announce every
+rewrite of a live region, even with the same words, so views write announced
+text through `shared/ui/live-text.ts`, which writes only when the text
+changes. `tests/browser/live-regions.spec.ts` checks that idle pages stay
+quiet.
+
 Chapter undo history belongs to the writing page. It retains up to ten
 inactive editor sessions and checks their documents before reusing them.
 See [ADR 0056](docs/adr/0056-chapter-undo-history.md).

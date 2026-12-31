@@ -1,4 +1,5 @@
 import type { WritingSession } from "./writing-session";
+import { setLiveText } from "../../shared/ui/live-text";
 import { goalMessage } from "./writing-goal";
 
 /** Goal drafts participate in the same navigation and recovery guards as metadata. */
@@ -40,13 +41,16 @@ export function mountWritingGoalView(
     });
     find<HTMLButtonElement>("[data-remove]").disabled =
       locked || (!book.goal && !dirty);
-    find("[data-goal-summary]").textContent = goalMessage(session.goalProgress);
+    setLiveText(find("[data-goal-summary]"), goalMessage(session.goalProgress));
     find("[data-goal-range]").textContent = book.goal
       ? `${book.goal.target.toLocaleString("en-US")} words, ${book.goal.start} through ${book.goal.end}.`
       : "";
-    find("[data-goal-pending]").textContent = dirty
-      ? "Writing goal has unsaved changes. Choose Save writing goal to apply them."
-      : "";
+    setLiveText(
+      find("[data-goal-pending]"),
+      dirty
+        ? "Writing goal has unsaved changes. Choose Save writing goal to apply them."
+        : "",
+    );
   };
   form.addEventListener("input", () => {
     if (!dirty) draftBookId = session.state.book.id;
