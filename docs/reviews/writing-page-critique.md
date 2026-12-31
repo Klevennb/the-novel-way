@@ -102,8 +102,8 @@ point to the right place.
       about 2,100px tall. Give planning its own page.
 - [ ] **F42** No action stands out as the main one. Use one solid green
       button per form or dialog, with the rest outlined.
-- [ ] **F45** Wide screens gain nothing. Widen the page to about 72rem, keep
-      the line length, and give the space to notes and chapters.
+- [x] **F45** Wide screens gain nothing. Widen the page to about 72rem, keep
+      the line length, and give the space to notes and chapters. (ADR 0058)
 
 ## Polish
 

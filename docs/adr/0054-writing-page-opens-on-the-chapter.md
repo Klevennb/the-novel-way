@@ -13,7 +13,8 @@ typing.
 
 The page is now in this reading and focus order: a skip link, a compact
 header, the save bar, the chapter, then the book's details, structure and
-planning tools (`writing-page-markup.ts`).
+planning tools (`writing-page-markup.ts`). [ADR 0058](0058-wide-screens-widen-the-side-column.md)
+moves chapter organization beside the chapter, after its notes.
 
 - The header is one row: the Bookshelf link, the book title, and page links
   styled as outline buttons. The kicker is gone; the craft floor bans an
