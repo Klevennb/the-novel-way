@@ -45,7 +45,7 @@ async function takeControlIfNeeded(page: Page) {
   if (await takeover.isVisible()) {
     await takeover.click();
     await page
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
   }
 }
@@ -295,7 +295,7 @@ test("read-only tabs show the board without changing it and keep typed text", as
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
   await second
-    .getByRole("button", { name: "Take control", exact: true })
+    .getByRole("button", { name: "Write in this tab", exact: true })
     .click();
   await expect(
     board(page).getByRole("button", { name: "Add card" }),

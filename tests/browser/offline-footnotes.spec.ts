@@ -67,7 +67,7 @@ test("footnotes survive a browser restart with the server stopped and stay edita
     if (await takeover.isVisible()) {
       await takeover.click();
       await page
-        .getByRole("button", { name: "Take control", exact: true })
+        .getByRole("button", { name: "Write in this tab", exact: true })
         .click();
     }
     await addFootnote(page, "Harbour log");

@@ -339,7 +339,9 @@ export function mountWritingView(
       ? "read-only"
       : "editable";
     takeover.hidden = !readOnly || !!state.conflict;
-    release.hidden = readOnly;
+    // Handing control back matters only to another tab of this book. The
+    // Bookshelf link still hands it back, so the book can go to Trash.
+    release.hidden = readOnly || !workspace.otherTabsOpen;
     release.disabled = hasUnsafeWork();
     const chapter = state.conflict ? activeChapter() : undefined;
     renderConflict(
@@ -418,6 +420,7 @@ export function mountWritingView(
     }
   };
   const unsubscribe = session.subscribe(refresh);
+  const unwatchTabs = workspace.watchTabs(refresh);
   const retry = element<HTMLButtonElement>("#retry");
   retry.addEventListener("click", async () => {
     await autosave.retryNow();
@@ -510,6 +513,7 @@ export function mountWritingView(
       autosave.dispose();
       untrackSaveBar();
       unsubscribe();
+      unwatchTabs();
       board.dispose();
       details.dispose();
       maps.dispose();

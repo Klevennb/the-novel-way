@@ -72,7 +72,7 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
   if (await takeover.isVisible()) {
     await takeover.click();
     await page
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
   }
   await editor.fill("Latest saved before retry");
@@ -144,7 +144,7 @@ test("a takeover while previewing a full backup invalidates confirmation", async
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
   await other
-    .getByRole("button", { name: "Take control", exact: true })
+    .getByRole("button", { name: "Write in this tab", exact: true })
     .click();
   const editor = other.getByRole("textbox", { name: "Chapter text" });
   await expect(editor).toBeEditable();

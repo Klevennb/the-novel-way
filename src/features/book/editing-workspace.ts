@@ -1,5 +1,6 @@
 import { orderedChapters, type WritingPorts } from "./writing-book";
 import type {
+  BookTabs,
   ControlledWritingRepository,
   OwnerPresence,
   WritingObservation,
@@ -9,6 +10,7 @@ import {
   BookMissingError,
   WritingConflictError,
   unknownPresence,
+  unknownTabs,
 } from "./writing-control";
 
 /**
@@ -23,11 +25,14 @@ import { openWritingBook } from "./writing-validation";
 export class EditingWorkspace {
   readonly session: WritingSession;
   private sequence = 0;
+  private others = true;
+  private readonly tabWatchers = new Set<() => void>();
   private constructor(
     private readonly repository: ControlledWritingRepository,
     ports: WritingPorts,
     private observation: WritingObservation,
     private readonly presence: OwnerPresence,
+    private readonly tabs: BookTabs,
   ) {
     const opened = openWritingBook(observation.raw);
     if (opened.kind !== "editable")
@@ -54,6 +59,7 @@ export class EditingWorkspace {
     repository: ControlledWritingRepository,
     ports: WritingPorts,
     presence: OwnerPresence = unknownPresence,
+    tabs: BookTabs = unknownTabs,
   ): Promise<EditingWorkspace> {
     let observation = await repository.inspect();
     let claimFailed = false;
@@ -81,14 +87,41 @@ export class EditingWorkspace {
       ports,
       observation,
       presence,
+      tabs,
     );
+    await workspace.checkTabs();
     if (claimFailed)
       workspace.session.pause(
         "Could not claim editing control. Check browser storage and try taking control again.",
       );
     return workspace;
   }
+  /** Whether another page has this book open; true when unknown. */
+  get otherTabsOpen(): boolean {
+    return this.others;
+  }
+  /** Call `watcher` whenever `otherTabsOpen` changes. */
+  watchTabs(watcher: () => void): () => void {
+    this.tabWatchers.add(watcher);
+    return () => this.tabWatchers.delete(watcher);
+  }
+  /** A check that fails counts as unknown, so the choice stays available. */
+  private async checkTabs(): Promise<void> {
+    let others = true;
+    try {
+      others = await this.tabs.othersOpen();
+    } catch (error) {
+      console.error(
+        "Could not check for other tabs of this book",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+    }
+    if (others === this.others) return;
+    this.others = others;
+    for (const watcher of this.tabWatchers) watcher();
+  }
   async refresh(): Promise<void> {
+    void this.checkTabs();
     const sequence = ++this.sequence;
     try {
       let observation = await this.repository.inspect();

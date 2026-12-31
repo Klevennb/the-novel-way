@@ -131,7 +131,7 @@ test("a chapter changed in another tab loses its earlier undo history", async ({
       .getByRole("button", { name: "Take editing control", exact: true })
       .click();
     await tab
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
   };
   await take(other);

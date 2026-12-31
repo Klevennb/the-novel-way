@@ -67,7 +67,7 @@ test("restore points survive a browser restart and recover a chapter with the se
     if (await take.isVisible()) {
       await take.click();
       await page
-        .getByRole("button", { name: "Take control", exact: true })
+        .getByRole("button", { name: "Write in this tab", exact: true })
         .click();
     }
     const points = page.locator("#points-list li", {

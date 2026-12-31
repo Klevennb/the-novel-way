@@ -51,8 +51,8 @@ novel leaves existing books on the shelf.
    committed chapter.
 2. Choose **Download draft and use saved version**. Keep the downloaded draft
    and copy anything you need back into the chapter.
-3. Only one tab can edit a particular novel. To write elsewhere, use **Release editing control**
-   in the first tab and **Take editing control** in the second.
+3. Only one tab can edit a particular novel. To write elsewhere, choose
+   **Take editing control** in the second tab, then **Write in this tab**.
 
 ## Something was removed by mistake
 

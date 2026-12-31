@@ -1,10 +1,11 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   createWritingBook,
   EditingWorkspace,
   WritingConflictError,
   releaseVanishedOwner,
   type ControlledWritingRepository,
+  type BookTabs,
   type OwnerPresence,
   type SavedWritingBook,
   type WritingObservation,
@@ -201,4 +202,55 @@ test("a gone owner counts as released only while control is unchanged", () => {
   const other = { owner: "open-tab", generation: 3 };
   expect(releaseVanishedOwner(other, vanished)).toEqual(other);
   expect(releaseVanishedOwner(vanished, undefined)).toEqual(vanished);
+});
+
+test("release matters only while another tab has the book: unknown counts as open", async () => {
+  const books = store();
+  const unknown = await EditingWorkspace.open(books.page("first"), books.ports);
+  expect(unknown.otherTabsOpen).toBe(true);
+
+  let others = false;
+  const tabs: BookTabs = { othersOpen: async () => others };
+  const workspace = await EditingWorkspace.open(
+    books.page("second"),
+    books.ports,
+    presence(new Set()).known,
+    tabs,
+  );
+  expect(workspace.otherTabsOpen).toBe(false);
+  let changes = 0;
+  const unwatch = workspace.watchTabs(() => ++changes);
+  others = true;
+  await workspace.refresh();
+  await vi.waitFor(() => expect(workspace.otherTabsOpen).toBe(true));
+  expect(changes).toBe(1);
+  await workspace.refresh();
+  expect(changes).toBe(1);
+  unwatch();
+});
+
+test("a tab check that fails keeps release available and says why", async () => {
+  const books = store();
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  let fail = false;
+  const workspace = await EditingWorkspace.open(
+    books.page("first"),
+    books.ports,
+    presence(new Set()).known,
+    {
+      othersOpen: async () => {
+        if (fail) throw new DOMException("No locks", "SecurityError");
+        return false;
+      },
+    },
+  );
+  expect(workspace.otherTabsOpen).toBe(false);
+  fail = true;
+  await workspace.refresh();
+  await vi.waitFor(() => expect(workspace.otherTabsOpen).toBe(true));
+  expect(logged).toHaveBeenCalledWith(
+    "Could not check for other tabs of this book",
+    "SecurityError",
+  );
+  logged.mockRestore();
 });

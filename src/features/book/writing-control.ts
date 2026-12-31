@@ -34,6 +34,18 @@ export const unknownPresence: OwnerPresence = {
 };
 
 /**
+ * Whether other writing pages have this book open. Handing editing control
+ * back matters only when one does. "Unknown" must answer true, so the
+ * choice stays available.
+ */
+export interface BookTabs {
+  othersOpen(): Promise<boolean>;
+}
+export const unknownTabs: BookTabs = {
+  othersOpen: () => Promise.resolve(true),
+};
+
+/**
  * The control to judge a change by, once `vanished` (an owner found gone)
  * is known. It is treated as released only if nothing changed since the
  * check; the generation still advances on the next claim or Trash move.

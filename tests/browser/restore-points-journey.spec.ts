@@ -17,7 +17,7 @@ async function claimIfNeeded(page: Page): Promise<void> {
   if (await take.isVisible()) {
     await take.click();
     await page
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
   }
 }

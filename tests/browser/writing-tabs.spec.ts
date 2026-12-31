@@ -49,7 +49,7 @@ test("takeover preserves a failed draft beside committed content with explicit r
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
   await second
-    .getByRole("button", { name: "Take control", exact: true })
+    .getByRole("button", { name: "Write in this tab", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Your draft needs recovery" }),
@@ -222,7 +222,7 @@ test("additional tabs are read-only, refresh committed text, and take control ex
     second.getByRole("button", { name: "Cancel", exact: true }),
   ).toBeFocused();
   await second
-    .getByRole("button", { name: "Take control", exact: true })
+    .getByRole("button", { name: "Write in this tab", exact: true })
     .click();
   await expect(
     second.getByRole("textbox", { name: "Chapter text", exact: true }),

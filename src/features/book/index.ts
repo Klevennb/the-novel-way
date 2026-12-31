@@ -45,9 +45,11 @@ export {
   WritingConflictError,
   releaseVanishedOwner,
   unknownPresence,
+  unknownTabs,
 } from "./writing-control";
 export type {
   OwnerPresence,
+  BookTabs,
   EditingControl,
   WritingObservation,
   ControlExpectation,

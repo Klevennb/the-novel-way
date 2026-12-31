@@ -50,7 +50,7 @@ async function takeControlIfNeeded(page: Page) {
   if (await takeover.isVisible()) {
     await takeover.click();
     await page
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
   }
 }
@@ -354,7 +354,7 @@ test("read-only tabs show maps without changing them and keep typed text", async
     .getByRole("button", { name: "Take editing control", exact: true })
     .click();
   await second
-    .getByRole("button", { name: "Take control", exact: true })
+    .getByRole("button", { name: "Write in this tab", exact: true })
     .click();
   await expect(
     maps(page).getByRole("button", { name: "Add child branch" }),

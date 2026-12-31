@@ -94,10 +94,10 @@ point to the right place.
 
 ## Layout and consistency
 
-- [ ] **F35** "Release editing control" is shown even with one tab open.
-      Show it only when another tab wants to write.
-- [ ] **F36** The take-control dialog speaks in system terms. Use "Write in
-      this tab? The other tab will become read-only."
+- [x] **F35** "Release editing control" is shown even with one tab open.
+      Show it only when another tab wants to write. (ADR 0060)
+- [x] **F36** The take-control dialog speaks in system terms. Use "Write in
+      this tab? The other tab will become read-only." (ADR 0060)
 - [ ] **F37** Planning tools sit on the writing page; an empty idea board is
       about 2,100px tall. Give planning its own page.
 - [ ] **F42** No action stands out as the main one. Use one solid green

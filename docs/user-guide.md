@@ -624,9 +624,11 @@ crash or forced shutdown.
 
 One tab at a time can edit each novel. Other tabs showing that novel are
 read-only and refresh saved text. Different novels can be edited at the same
-time. Save and choose **Release editing control**, then **Take editing control**
-in the other tab to move editing there. Explicit takeover is available if a
-closed or crashed tab still owns editing.
+time. To move editing to another tab, choose **Take editing control** there,
+then **Write in this tab**; the first tab becomes read-only. While another tab
+has the novel open, the editing tab also offers **Release editing control**.
+With one tab open it is not shown: the **Bookshelf** link hands control back
+when you leave.
 
 Ownership and revision checks in each save prevent stale tabs from overwriting
 newer writing, even if notifications are missed. Conflicts show the saved chapter

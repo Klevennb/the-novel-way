@@ -148,7 +148,7 @@ test("a read-only tab says so above the text and takeover returns to it", async 
   expect(before).toBe(true);
   await takeover.click();
   await second
-    .getByRole("button", { name: "Take control", exact: true })
+    .getByRole("button", { name: "Write in this tab", exact: true })
     .click();
   await expect(prose(second)).toBeFocused();
   await expect(notice).toHaveAttribute("data-access", "editable");

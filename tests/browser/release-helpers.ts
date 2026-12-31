@@ -43,7 +43,7 @@ export async function takeControlIfNeeded(page: Page) {
     await takeover.click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
   }
 }

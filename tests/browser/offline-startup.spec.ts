@@ -41,7 +41,7 @@ test("prepared production app reopens and saves across offline navigation", asyn
       .getByRole("button", { name: "Take editing control", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
   }
   await editor.fill("An offline chapter survives reopening.");

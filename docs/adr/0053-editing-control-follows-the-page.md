@@ -52,3 +52,7 @@ A tab still running an older version of the app holds no lock, so a new tab
 would treat it as gone and take control. The old tab's next save is refused
 by the generation check and its draft kept for recovery, as with any
 takeover. This lasts only until old tabs are reloaded.
+
+[ADR 0060](0060-release-only-when-another-tab-is-open.md) adds a second lock
+per page, named after its book, so the editing tab offers Release editing
+control only while another tab has the book open.

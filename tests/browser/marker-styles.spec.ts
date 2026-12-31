@@ -46,7 +46,7 @@ async function takeControlIfNeeded(page: Page) {
   if (await takeover.isVisible()) {
     await takeover.click();
     await page
-      .getByRole("button", { name: "Take control", exact: true })
+      .getByRole("button", { name: "Write in this tab", exact: true })
       .click();
     await expect(page.locator("#ownership")).toHaveText(
       "This tab controls editing.",
