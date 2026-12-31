@@ -419,6 +419,49 @@ button:disabled {
 .writing-columns section + section {
   margin-top: 0;
 }
+.writing-side {
+  min-width: 0;
+}
+.writing-side > section + section {
+  margin-top: var(--space);
+}
+/*
+ * Wide screens widen the page and give the room to the notes and chapter
+ * list. The text keeps the width it has on the 56rem page (its two thirds,
+ * after padding and the gap), so its line length does not change.
+ */
+@media (min-width: 76rem) {
+  main:has(#writing-page),
+  #backup,
+  #replacement,
+  #transfer,
+  #restore-points,
+  #storage {
+    max-width: 72rem;
+  }
+  .writing-columns {
+    grid-template-columns:
+      calc((56rem - 3 * var(--space)) * 2 / 3)
+      minmax(0, 1fr);
+  }
+  /* Sections spanning the wider page keep readable lines and fields. */
+  :is(
+      #book-details,
+      #backup,
+      #replacement,
+      #transfer,
+      #restore-points,
+      #storage
+    )
+    p,
+  #writing-page ~ .help {
+    max-width: 70ch;
+  }
+  #book-details :is(input:not([type="checkbox"], [type="radio"]), select) {
+    display: block;
+    max-width: 40rem;
+  }
+}
 #notes-region textarea {
   min-height: 12rem;
   font-size: 1rem;
