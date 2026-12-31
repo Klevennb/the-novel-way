@@ -1,4 +1,5 @@
 import { TRASH_RETENTION_DAYS, type TrashItem } from "../book";
+import { setLiveText } from "../../shared/ui/live-text";
 import {
   durabilityMessage,
   type StorageDurability,
@@ -137,8 +138,10 @@ export function mountStorageView(
     element("#storage-usage").textContent = estimate
       ? `This site is using ${megabytes(estimate.usage)} of about ${megabytes(estimate.quota)} the browser allows it.`
       : "This browser does not report how much storage the site uses.";
-    pressure.textContent =
-      storagePressure(estimate) === "high" ? PRESSURE_TEXT : "";
+    setLiveText(
+      pressure,
+      storagePressure(estimate) === "high" ? PRESSURE_TEXT : "",
+    );
     unused = await ports.maintenance.unusedPictures(ports.now());
     reclaim.disabled = unused.count === 0;
     element("#picture-summary").textContent = unused.count
@@ -182,7 +185,7 @@ export function mountStorageView(
   function renderDurability(
     state: Awaited<ReturnType<StorageDurability["status"]>>,
   ) {
-    element("#storage-durability").textContent = durabilityMessage(state);
+    setLiveText(element("#storage-durability"), durabilityMessage(state));
     element<HTMLButtonElement>("#storage-persist").hidden =
       state !== "best-effort";
   }

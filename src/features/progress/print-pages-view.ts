@@ -1,4 +1,5 @@
 import type { PrintSnapshot } from "../print";
+import { setLiveText } from "../../shared/ui/live-text";
 import { progressTable } from "./progress-render";
 import {
   printPagesState,
@@ -71,13 +72,15 @@ export function showPrintPages(root: HTMLElement, state: PrintPagesState) {
   root.dataset.state = state.kind;
   get("h2").textContent =
     state.kind === "current" ? "Print pages" : "Estimated print pages";
-  get(".pages-status").textContent = describe(state);
+  setLiveText(get(".pages-status"), describe(state));
   const error = get(".pages-error");
   error.hidden = state.kind !== "failed";
-  error.textContent =
+  setLiveText(
+    error,
     state.kind === "failed"
       ? `Print page counts could not be calculated. ${state.message}`
-      : "";
+      : "",
+  );
   get(".pages-retry").hidden = state.kind !== "failed" || !state.retryable;
   const total = get(".pages-total");
   total.hidden = !counts;

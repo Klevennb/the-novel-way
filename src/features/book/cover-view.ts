@@ -1,4 +1,5 @@
 import type { PictureLibrary } from "../media";
+import { setLiveText } from "../../shared/ui/live-text";
 import { uploadFailure } from "./picture-upload-dialog";
 import type { WritingSession } from "./writing-session";
 
@@ -39,15 +40,18 @@ export function mountCover(
       (cover ? "Change cover" : "Upload cover") +
       " (JPEG, PNG or WebP, up to 20 MiB)";
     const id = cover && "assetId" in cover ? cover.assetId : undefined;
-    message.textContent = busy
-      ? "Preparing cover…"
-      : cover && "omitted" in cover
-        ? "Cover file omitted: " +
-          cover.omitted.name +
-          ". Choose an image to replace it."
-        : id
-          ? "Custom cover"
-          : "Default title cover";
+    setLiveText(
+      message,
+      busy
+        ? "Preparing cover…"
+        : cover && "omitted" in cover
+          ? "Cover file omitted: " +
+            cover.omitted.name +
+            ". Choose an image to replace it."
+          : id
+            ? "Custom cover"
+            : "Default title cover",
+    );
     if (shown === id) return;
     shown = id;
     image.hidden = true;

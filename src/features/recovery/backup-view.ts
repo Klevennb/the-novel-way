@@ -1,4 +1,5 @@
 import { encodeBackup, decodeBackup } from "./backup-codec";
+import { setLiveText } from "../../shared/ui/live-text";
 import {
   bookFileName,
   orderedChapters,
@@ -187,7 +188,7 @@ export function mountBackupView(
       reminder && saved
         ? backupReminder(saved, reminder.log.read(), reminder.now())
         : { kind: "none" };
-    element<HTMLElement>("#backup-reminder").textContent = reminderText(due);
+    setLiveText(element<HTMLElement>("#backup-reminder"), reminderText(due));
     const slot = reminder?.notice?.();
     if (slot) renderBackupNotice(slot, due, download);
   };

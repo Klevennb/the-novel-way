@@ -33,3 +33,9 @@ records a fresh reproduction with exact and partial labels, successful
 role and keyboard checks, and a synthetic transfer for manual testing.
 The desktop inspection timed out before Narrator could start. Keep open
 for stock Firefox verification and maintainer sign-off.
+
+2026-12-31: The maintainer's Narrator check in stock Firefox found idle pages
+re-announcing live regions every two seconds (cover status and goal summary
+on the writing page). Fixed on `fix/quiet-live-regions`; see the
+[release report](../../../docs/reviews/bookshelf-release.md). The chapter
+notes steps still need to be repeated with Narrator after the fix.
