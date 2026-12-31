@@ -228,6 +228,19 @@ content, reader settings, or print layout. Formatting records zero net growth;
 preference changes create no writing activity. Failed saves preserve formatting
 and preferences for retry.
 
+### Write in focus mode
+
+Choose **Focus mode** at the end of the save bar, or press Ctrl+Shift+F
+(⌘⇧F on a Mac), to hide everything but the chapter title, the text, and the
+save status with its word count. The formatting buttons are hidden, but their
+keyboard shortcuts still work. **Leave focus mode**, in the same place, or the
+same keys bring the rest back. If a save fails, the whole save bar returns
+with Retry save and Download recovery copy. A read-only tab still shows its
+notice. Clicking a marked passage leaves focus mode to show its note.
+
+Focus mode is remembered on this device, for every book, until you leave it.
+It is not part of the book or its backups.
+
 ## Add pictures
 
 Pictures sit between paragraphs. **Insert picture…** accepts JPEG, PNG, or WebP
@@ -591,6 +604,14 @@ inclusive start/end dates. You can save a revision to the goal or remove it.
 Today's suggestion stays steady while you write and adapts the next day in the
 book's reporting timezone. Explicitly saving a goal recalculates today's
 suggestion from the current manuscript.
+
+Check **Show today’s words above the chapter text** to see a quiet line between
+the chapter title and the text, such as “60 words today · 1,607 left today”.
+Today's words are net of deletions, as on Writing progress, and include
+unsaved changes. What is left is measured against today's suggested target,
+from the words the manuscript had when that target was set. Without a goal the
+line shows only today's words. The line stays in focus mode, and the choice
+is remembered on this device only.
 
 Progress shows upcoming, complete, and overdue goals and links to the controls.
 Writing without a goal still records activity. Chapter targets and statuses

@@ -80,8 +80,8 @@ point to the right place.
 
 ## Writing and notes
 
-- [ ] **F30** No way to hide the tools and just write. Add a focus mode with
-      title, text, status and word count.
+- [x] **F30** No way to hide the tools and just write. Add a focus mode with
+      title, text, status and word count. (ADR 0061)
 - [ ] **F31** Pasting styled text from Word or Google Docs is refused. Drop
       unsupported styling, keep paragraphs and emphasis, and say what was
       removed. (`validatePaste` in `manuscript/paste.ts`)
@@ -89,8 +89,8 @@ point to the right place.
       view beside the text and focus without scrolling. (ADR 0059)
 - [x] **F33** Passages with notes aren't marked in the text. Add an
       editor-only mark that opens the note. (ADR 0059)
-- [ ] **F34** Goal progress is far from the writing. Offer a quiet line such
-      as "60 words · 1,607 left today".
+- [x] **F34** Goal progress is far from the writing. Offer a quiet line such
+      as "60 words · 1,607 left today". (ADR 0061)
 
 ## Layout and consistency
 
