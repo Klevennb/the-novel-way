@@ -84,6 +84,10 @@ Autosave shows **Unsaved**, **Saving**, **Saved**, or **Save failed**. Wait for
 **Retry save** or **Download recovery copy**. The save bar suggests a next step.
 After a successful retry, you can keep typing at your place in the chapter.
 
+Undo and redo follow each chapter as you switch. The page remembers the
+ten most recently visited inactive chapters. Reloading the page or changing
+editing control starts a fresh undo history.
+
 If another tab takes control while you have unsaved changes, compare the
 two versions of the chapter under **Your draft needs recovery**. Underlining
 shows additions in your draft and strikethrough shows deletions from the

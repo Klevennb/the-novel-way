@@ -12,10 +12,15 @@ import {
 } from "../manuscript";
 import type { PictureLibrary } from "../media";
 import type { WritingSession } from "./writing-session";
+import { ChapterHistories } from "./chapter-histories";
 import { mountWritingPreferencesView } from "./writing-preferences-view";
 import { mountPicturePanel } from "./picture-panel-view";
 import { markerDialogsMarkup, mountMarkerControls } from "./marker-controls";
-import { bookCitations, bookMarkerStyle } from "./writing-book";
+import {
+  bookCitations,
+  bookMarkerStyle,
+  orderedChapters,
+} from "./writing-book";
 
 // The same platform test ProseMirror's keymap uses for "Mod".
 const mac =
@@ -69,6 +74,8 @@ export function mountRichWritingView(
   let unmount: (() => void) | undefined;
   let key = "";
   let identity = "";
+  const histories = new ChapterHistories<RichSession>();
+  let wasEditable = false;
   const canEdit = () =>
     session.state.access === "editable" &&
     !session.state.conflict &&
@@ -198,7 +205,15 @@ export function mountRichWritingView(
   return {
     render() {
       preferences.render();
+      const editable = canEdit();
+      const controlChanged = editable !== wasEditable;
+      wasEditable = editable;
+      if (controlChanged) histories.clear();
       if (!session.hasActiveChapter) {
+        histories.clear();
+        unmount?.();
+        editor = undefined;
+        unmount = undefined;
         host.hidden = toolbar.hidden = picturesRoot.hidden = true;
         return;
       }
@@ -206,15 +221,35 @@ export function mountRichWritingView(
       const chapter = session.activeChapter;
       const nextIdentity = `${session.state.book.id}/${chapter.id}`;
       const nextKey = JSON.stringify(chapter.document);
-      if (!editor || nextIdentity !== identity || nextKey !== key) {
+      if (
+        !editor ||
+        nextIdentity !== identity ||
+        nextKey !== key ||
+        controlChanged
+      ) {
         if (dialog.open) closePaste();
         unmount?.();
-        const opened = openAnchoredEditor(
-          chapter.document,
-          session.passageAnchors,
-        );
-        if (opened.kind !== "editable") throw new Error(opened.reason);
-        editor = opened.session;
+        const kept = histories.take(nextIdentity, nextKey);
+        if (
+          editor &&
+          editable &&
+          !controlChanged &&
+          identity !== nextIdentity &&
+          orderedChapters(session.state.book).some(
+            (c) => identity === `${session.state.book.id}/${c.id}`,
+          )
+        ) {
+          histories.remember(identity, key, editor);
+        }
+        if (kept) editor = kept;
+        else {
+          const opened = openAnchoredEditor(
+            chapter.document,
+            session.passageAnchors,
+          );
+          if (opened.kind !== "editable") throw new Error(opened.reason);
+          editor = opened.session;
+        }
         identity = nextIdentity;
         key = nextKey;
         unmount = editor.mount(
@@ -308,6 +343,7 @@ export function mountRichWritingView(
       return { identity, editor: editor?.recoveryData() };
     },
     dispose() {
+      histories.clear();
       unmount?.();
       dialog.close();
       markers.dispose();

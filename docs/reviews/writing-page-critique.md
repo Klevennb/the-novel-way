@@ -73,8 +73,8 @@ point to the right place.
 - [x] **F27** Chapter list rows do nothing when clicked and don't mark the
       current chapter. Make rows open their chapter and show status and
       word count.
-- [ ] **F28** Undo history is lost when switching chapters. Keep each
-      chapter's history for the session. (`rich-writing-view.ts`)
+- [x] **F28** The writing page keeps undo and redo for the active chapter
+      and the ten most recently visited inactive chapters. See ADR 0056.
 - [x] **F29** A book with no chapters shows "No chapters" and nothing else.
       Offer "Create a chapter" and "Restore from trash".
 

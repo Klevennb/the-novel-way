@@ -101,6 +101,52 @@ test("reopening returns to the last chapter, cursor and scroll position", async 
   await expect(prose(page)).toContainText("AlphaX beta");
 });
 
+test("each chapter keeps its own undo and redo across switches", async ({
+  page,
+}) => {
+  await createBook(page, "First draft");
+  await createChapter(page, "Second");
+  await prose(page).fill("Second draft");
+  await switcher(page).selectOption({ label: "Chapter 1" });
+  await prose(page).press("Control+z");
+  await expect(prose(page)).toHaveText("");
+  await switcher(page).selectOption({ label: "Second" });
+  await expect(prose(page)).toHaveText("Second draft");
+  await switcher(page).selectOption({ label: "Chapter 1" });
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(prose(page)).toHaveText("First draft");
+});
+
+test("a chapter changed in another tab loses its earlier undo history", async ({
+  page,
+  context,
+}) => {
+  await createBook(page, "Before takeover");
+  await createChapter(page, "Second");
+  await expect(status(page)).toHaveText("Saved");
+  const other = await context.newPage();
+  await other.goto(page.url());
+  const take = async (tab: Page) => {
+    await tab
+      .getByRole("button", { name: "Take editing control", exact: true })
+      .click();
+    await tab
+      .getByRole("button", { name: "Take control", exact: true })
+      .click();
+  };
+  await take(other);
+  await switcher(other).selectOption({ label: "Chapter 1" });
+  await prose(other).fill("New owner's chapter");
+  await expect(status(other)).toHaveText("Saved");
+  await take(page);
+  await switcher(page).selectOption({ label: "Chapter 1" });
+  await expect(prose(page)).toHaveText("New owner's chapter");
+  await expect(
+    page.getByRole("button", { name: "Undo", exact: true }),
+  ).toBeDisabled();
+  await other.close();
+});
+
 test("each chapter keeps its own cursor when the author switches back", async ({
   page,
 }) => {
