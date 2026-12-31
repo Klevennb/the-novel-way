@@ -123,3 +123,14 @@ that the writing page (also with unsaved forms), Progress, Reader, Print,
 Beta Reading, Trash and the bookshelf announce nothing while idle, in both
 browsers. The chapter notes steps were not reached; repeat the check above
 after this fix.
+
+## Narrator recheck, December 31, 2026
+
+After the live-region fix merged (#58), the maintainer repeated the steps
+above in stock Firefox 155.0.1 with Windows Narrator on Windows 11 26H2
+(build 26300.10251), and reported that the check passed. The steps covered
+the announced chapter, passage and picture choices, the passage note
+quoting “roofs”, and the omitted picture keeping its note. The Playwright
+Firefox crash with the label locator stays a test-browser diagnostic;
+stock Firefox with a screen reader was not affected in this check. Ticket 28
+is signed off.

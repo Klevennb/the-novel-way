@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Completed:** 2026-12-31
+
 - [x] Run complete journeys from all templates through writing, formatting, passage/picture notes, chapter organization/recovery, both reader modes, goals/progress, idea board/maps, copy-to-board, full backup/restore, and verified book replacement.
 - [x] Run JSON transfer between isolated Chrome and Firefox profiles in both directions with every authoring feature, retained history, and omitted pictures; verify source images remain unchanged and imported note anchors stay valid.
 - [x] Exercise full-backup restoration across browsers, interrupted saves/restores/migrations, simultaneous tabs, storage pressure, stale print races, and unknown content; no unresolved content-loss or PDF-consistency defect is releasable.
@@ -39,3 +41,8 @@ re-announcing live regions every two seconds (cover status and goal summary
 on the writing page). Fixed on `fix/quiet-live-regions`; see the
 [release report](../../../docs/reviews/bookshelf-release.md). The chapter
 notes steps still need to be repeated with Narrator after the fix.
+
+2026-12-31: After #58 merged, the maintainer repeated the chapter notes steps
+with Narrator in stock Firefox 155.0.1 (Windows 11 build 26300.10251) and
+reported that they passed. Signed off; see the
+[release report](../../../docs/reviews/bookshelf-release.md).

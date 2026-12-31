@@ -255,7 +255,7 @@ no test assertions, fixture sizes, or timeouts change between profiles.
   It records listing and search latency, checks the displayed image sizes and
   checks that filtering the loaded shelf adds no manuscript or asset lookups.
   The [bookshelf release report](reviews/bookshelf-release.md) records the
-  cross-browser results and the remaining manual check.
+  cross-browser results and the manual screen reader check.
 
 Maintainers can refresh checked-in evidence immediately after a successful
 `npm run test:browser:release` (the complete matrix, without filters):
