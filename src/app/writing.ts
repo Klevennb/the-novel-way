@@ -18,7 +18,9 @@ import {
 import { watchWritingChanges } from "../platform/browser/writing-signals";
 import { protectWritingLifecycle } from "../platform/browser/writing-lifecycle";
 import {
+  browserBookTabs,
   browserOwnerPresence,
+  holdBookPresence,
   holdOwnerPresence,
 } from "../platform/browser/owner-presence";
 import { downloadRecovery } from "../platform/browser/recovery-download";
@@ -95,10 +97,14 @@ let currentWorkspace: EditingWorkspace | undefined;
 let currentView: WritingView | undefined;
 async function openWorkspace(root: HTMLElement): Promise<void> {
   cleanup();
+  const bookId = repository.context.entryId;
+  // Other pages of this book see this one, so they know control matters.
+  if (bookId) holdBookPresence(bookId, repository.ownerId);
   const workspace = await EditingWorkspace.open(
     repository,
     ports,
     browserOwnerPresence,
+    bookId ? browserBookTabs(bookId, repository.ownerId) : undefined,
   );
   const pictures = new BrowserPictureLibrary(
     undefined,

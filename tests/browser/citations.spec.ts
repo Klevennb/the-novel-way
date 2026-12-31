@@ -171,9 +171,13 @@ test("invalid details show actionable errors and keep the typed draft", async ({
   await expect(page$(page)).toContainText("Only web addresses starting");
   await expect(sources(page).getByRole("listitem")).toHaveCount(0);
   // The draft blocks leaving editing control until it is added or cleared.
+  // Release is offered only while another tab has the book open.
+  const second = await page.context().newPage();
+  await openBook(second);
   await expect(
     page.getByRole("button", { name: "Release editing control" }),
   ).toBeDisabled();
+  await second.close();
   await field(page, "Web address").fill("https://lighthouses.example/survey");
   await press(field(page, "Web address"));
   await expect(source(page, "Survey").getByRole("link")).toHaveAttribute(

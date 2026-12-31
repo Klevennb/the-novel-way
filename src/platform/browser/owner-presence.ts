@@ -1,4 +1,4 @@
-import type { OwnerPresence } from "../../features/book";
+import type { BookTabs, OwnerPresence } from "../../features/book";
 
 /**
  * Each writing page holds a Web Lock named after its owner ID for its whole
@@ -63,3 +63,46 @@ export const browserOwnerPresence: OwnerPresence = {
     }
   },
 };
+
+const BOOK_PREFIX = "the-novel-way:book-page:";
+const bookLock = (entryId: string) =>
+  `${BOOK_PREFIX}${encodeURIComponent(entryId)}:`;
+const held = new Set<string>();
+
+/**
+ * Hold a lock naming this page and the book it has open, for the page's
+ * life, so other pages of the same book can tell it is there. Holding it
+ * again for the same book does nothing.
+ */
+export function holdBookPresence(entryId: string, owner: string): void {
+  const manager = locks();
+  const name = bookLock(entryId) + owner;
+  if (!manager || held.has(name)) return;
+  held.add(name);
+  manager
+    .request(name, () => new Promise<never>(() => {}))
+    .catch((error: unknown) => {
+      held.delete(name);
+      console.error(
+        "Could not hold the book page lock",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+    });
+}
+
+/**
+ * Other writing pages with the same book open, read from the locks they
+ * hold. Without Web Locks the answer is unknown, so it is "yes".
+ */
+export const browserBookTabs = (entryId: string, owner: string): BookTabs => ({
+  async othersOpen() {
+    const manager = locks();
+    if (!manager) return true;
+    const prefix = bookLock(entryId);
+    const own = prefix + owner;
+    const { held: holders = [] } = await manager.query();
+    return holders.some(
+      ({ name }) => !!name && name.startsWith(prefix) && name !== own,
+    );
+  },
+});
