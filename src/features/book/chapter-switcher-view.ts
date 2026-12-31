@@ -56,10 +56,15 @@ export function mountChapterSwitcher(
   };
   selector.addEventListener("change", () => {
     // Settling may re-render this list, so read the choice first.
-    const chosen = selector.value;
-    if (ports.canSwitch() && ports.settle()) open(chosen, true);
+    choose(selector.value);
     render();
   });
+  /** Open a chosen chapter with its text focused, once pending work allows. */
+  function choose(chapterId: string): boolean {
+    if (!ports.canSwitch() || !ports.settle()) return false;
+    open(chapterId, true);
+    return true;
+  }
   /** Open a chapter as choosing it here does. */
   function open(chapterId: string, focusText: boolean) {
     ports.leaving();
@@ -67,5 +72,5 @@ export function mountChapterSwitcher(
     ports.opened(focusText);
   }
   render();
-  return { render, open };
+  return { render, open, choose };
 }

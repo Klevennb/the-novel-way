@@ -305,6 +305,38 @@ nav {
 .book-planning {
   margin-top: calc(var(--space) * 2);
 }
+/* A book with no chapters offers its way back where the text would be. */
+.empty-manuscript {
+  padding: var(--space);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+}
+.empty-manuscript p {
+  margin: 0 0 0.5rem;
+}
+/* Each chapter row opens its chapter; the open one is filled. */
+#chapter-organization ol li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+}
+#chapter-organization [data-open] {
+  margin: 0.25rem 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+#chapter-organization [data-open][aria-current="true"] {
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.chapter-row-details {
+  color: var(--muted);
+  font: 0.9rem var(--control-font);
+  font-variant-numeric: tabular-nums;
+}
 /* Page links, disclosures and file pickers meet the shared touch target. */
 header nav a {
   display: inline-flex;

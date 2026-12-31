@@ -240,6 +240,12 @@ comparison markup. The existing recovery download retains the full draft.
 The writing page opens on the chapter: `book/writing-page-markup.ts` fixes
 the order (skip link, header, save bar, chapter, then planning tools), and
 `book/chapter-switcher-view.ts` puts the switcher beside the chapter title.
+`book/chapter-list-view.ts` renders the chapter order in Organize
+chapters: a row opens its chapter through the switcher's `choose`, which
+settles pending forms first as choosing from the switcher does, and shows the
+chapter's status and canonical word count. With no chapters,
+`book/empty-manuscript-view.ts` takes the text's place and offers a new
+chapter or the trash.
 `book/place-memory.ts` restores the cursor and scroll position in the last
 edited chapter through the `WritingPlaces` port; the browser adapter
 `platform/browser/writing-place-store.ts` keeps it in local storage, per

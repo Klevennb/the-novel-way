@@ -13,7 +13,7 @@ export const writingPageMarkup = `<a class="skip-link" href="#chapter-text">Skip
 ${saveBarMarkup}<div id="access-notice" class="access-notice" data-access="editable"><p id="ownership" aria-live="polite"></p><button id="takeover">Take editing control</button></div>
 <section id="citations" aria-labelledby="citations-heading" hidden></section>
 <div id="writing-page">
-<div class="writing-columns"><section id="editor-region" aria-labelledby="chapter-heading"><div class="chapter-bar"><h2 id="chapter-heading" tabindex="-1">Chapter 1</h2><div id="chapter-switcher"></div></div><div id="editor-host"></div></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
+<div class="writing-columns"><section id="editor-region" aria-labelledby="chapter-heading"><div class="chapter-bar"><h2 id="chapter-heading" tabindex="-1">Chapter 1</h2><div id="chapter-switcher"></div></div><div id="editor-host"></div><div id="empty-manuscript" class="empty-manuscript" hidden></div></section><section id="notes-region" aria-label="Private chapter notes"></section></div>
 <section id="feature-error" hidden><h2>The editor could not be displayed</h2><p>Your draft and recovery controls remain available. Download a recovery copy or try opening the editor again.</p><button id="retry-editor">Retry editor</button></section>
 <div class="book-planning"><section id="book-details"></section><section id="chapter-organization" aria-label="Chapter organization"></section><section id="idea-board" aria-label="Idea board"></section><section id="mind-maps" aria-label="Mind maps"></section></div>
 </div>

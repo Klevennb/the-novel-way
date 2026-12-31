@@ -40,6 +40,10 @@ point to the right place.
   position; Remove chapter names the chapter and hands focus to Undo
   removal. Taking control and retrying a save return focus to the text.
   See ADR 0055.
+- **Chapter list (F27, F29):** each row opens its chapter with focus in the
+  text, the open chapter is marked, and rows show status and word count. A
+  book with no chapters offers Create a chapter and Restore from trash where
+  the text would be.
 
 ## Tried and dropped
 
@@ -66,12 +70,12 @@ point to the right place.
 
 ## Chapters
 
-- [ ] **F27** Chapter list rows do nothing when clicked and don't mark the
+- [x] **F27** Chapter list rows do nothing when clicked and don't mark the
       current chapter. Make rows open their chapter and show status and
       word count.
 - [ ] **F28** Undo history is lost when switching chapters. Keep each
       chapter's history for the session. (`rich-writing-view.ts`)
-- [ ] **F29** A book with no chapters shows "No chapters" and nothing else.
+- [x] **F29** A book with no chapters shows "No chapters" and nothing else.
       Offer "Create a chapter" and "Restore from trash".
 
 ## Writing and notes
