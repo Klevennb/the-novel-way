@@ -2,6 +2,7 @@ import type { WritingSession } from "./writing-session";
 import { orderedChapters } from "./writing-book";
 import type { ChapterCommand } from "./chapter-commands";
 import { chapterPosition } from "./chapter-position";
+import { mountChapterList } from "./chapter-list-view";
 
 const chapterCount = (count: number) =>
   count === 0 ? "No chapters yet" : `${count} chapter${count === 1 ? "" : "s"}`;
@@ -16,6 +17,8 @@ export function mountChapterOrganizationView(
     draftChanged(): void;
     /** Open a chapter as the switcher does, optionally focusing its text. */
     open(chapterId: string, focusText: boolean): void;
+    /** Open a chosen chapter once pending work allows; false if refused. */
+    choose(chapterId: string): boolean;
   },
 ) {
   root.innerHTML = `<details><summary>Organize chapters</summary>
@@ -43,7 +46,6 @@ export function mountChapterOrganizationView(
   let dirty = false;
   let draftChapterId: string | undefined;
   let draftBookId: string | undefined;
-  let dragId: string | undefined;
   // Names typed for a chapter or act not yet created are not writing: they
   // never hold the page. Unapplied details of an existing chapter do, unless
   // the title is empty, which cannot be applied and holds no text.
@@ -94,20 +96,24 @@ export function mountChapterOrganizationView(
       return undefined;
     }
   };
-  element("[data-create]").addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (blockedByDraft()) return;
+  /** Create a chapter after the open one and open it, ready for words. */
+  const create = (chapterTitle: string) => {
+    if (blockedByDraft()) return false;
     const result = run({
       kind: "create",
-      title: newTitle.value,
+      title: chapterTitle,
       after: session.hasActiveChapter ? session.activeChapter.id : undefined,
     });
-    if (!result) return;
-    newTitle.value = "";
+    if (!result) return false;
     if (!hasUnsafeWork()) draftBookId = undefined;
-    ports.draftChanged();
-    // The new chapter opens, ready for its first words.
     if (result.createdId) ports.open(result.createdId, true);
+    return true;
+  };
+  element("[data-create]").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!create(newTitle.value)) return;
+    newTitle.value = "";
+    ports.draftChanged();
   });
   element("[data-group]").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -216,6 +222,21 @@ export function mountChapterOrganizationView(
     outcome(`“${restored}” restored.`);
     element<HTMLButtonElement>("[data-remove]").focus();
   });
+  const list = mountChapterList(element<HTMLOListElement>("ol"), {
+    open(id) {
+      if (ports.choose(id)) return;
+      if (!blockedByDraft())
+        message(
+          "Save or recover pending chapter text and notes before opening another chapter.",
+        );
+    },
+    drop(dragged, target) {
+      if (blockedByDraft()) return;
+      // One validated command: the chapter takes the target's place and act.
+      if (run({ kind: "move-to", id: dragged, targetId: target }))
+        announceMove(dragged);
+    },
+  });
   let structureKey = "";
   function render() {
     const { book, access, conflict } = session.state;
@@ -236,35 +257,9 @@ export function mountChapterOrganizationView(
       status.value = current?.status ?? "Not started";
       target.value = current?.wordTarget?.toString() ?? "";
     }
-    const key = JSON.stringify([
-      chapters.map(({ id, title }) => ({ id, title })),
-      book.groups,
-      book.trash,
-      editable,
-    ]);
+    const key = JSON.stringify([book.groups, book.trash, editable]);
     if (structureKey !== key) {
       structureKey = key;
-      const list = element<HTMLOListElement>("ol");
-      list.replaceChildren();
-      for (const chapter of chapters) {
-        const row = document.createElement("li");
-        row.textContent = chapter.title;
-        row.draggable = !!editable;
-        row.addEventListener("dragstart", () => {
-          dragId = chapter.id;
-        });
-        row.addEventListener("dragover", (event) => event.preventDefault());
-        row.addEventListener("drop", (event) => {
-          event.preventDefault();
-          if (!dragId || blockedByDraft()) return;
-          // One validated command: the chapter takes the target's place and act.
-          const moved = dragId;
-          dragId = undefined;
-          if (run({ kind: "move-to", id: moved, targetId: chapter.id }))
-            announceMove(moved);
-        });
-        list.append(row);
-      }
       act.replaceChildren(
         new Option("No act", ""),
         ...book.groups.map((group) => new Option(group.title, group.id)),
@@ -294,13 +289,14 @@ export function mountChapterOrganizationView(
         trash.append(row);
       }
     }
+    list.render(book, current?.id, editable);
     act.value =
       book.groups.find(
         (group) => current && group.chapterIds.includes(current.id),
       )?.id ?? "";
     for (const input of root.querySelectorAll<
       HTMLInputElement | HTMLSelectElement | HTMLButtonElement
-    >("input, select, button"))
+    >("input, select, button:not([data-open])"))
       input.disabled = !editable;
     const index = chapters.findIndex((chapter) => chapter.id === current?.id);
     // Controls stay enabled while details are typed: pressing one moves
@@ -318,6 +314,20 @@ export function mountChapterOrganizationView(
   return {
     render,
     hasUnsafeWork,
+    /** Create a chapter from outside the form; failures show here. */
+    create(chapterTitle: string) {
+      if (!create(chapterTitle))
+        element<HTMLDetailsElement>("details").open = true;
+    },
+    /** Show the trash and put focus on its first restore button. */
+    showTrash() {
+      element<HTMLDetailsElement>("details").open = true;
+      const first = root.querySelector<HTMLButtonElement>(
+        "[data-trash] button",
+      );
+      first?.focus();
+      first?.scrollIntoView({ block: "center" });
+    },
     /**
      * Before another chapter opens: apply typed details, or drop an empty
      * title. Returns false, naming the field, when details must stay.

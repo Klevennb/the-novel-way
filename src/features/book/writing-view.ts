@@ -16,6 +16,7 @@ import { createAutosave } from "./autosave";
 import { renderSaveBar, saveStatusLabel } from "./save-bar-view";
 import { writingPageMarkup } from "./writing-page-markup";
 import { mountChapterSwitcher } from "./chapter-switcher-view";
+import { mountEmptyManuscript } from "./empty-manuscript-view";
 import { forgetfulPlaces, type WritingPlaces } from "./writing-place";
 import { createPlaceMemory } from "./place-memory";
 import { withUnprocessedDrafts } from "./writing-recovery";
@@ -130,8 +131,13 @@ export function mountWritingView(
         !details.hasUnsafeWork(),
       draftChanged: () => refresh(),
       open: (chapterId, focusText) => switcher.open(chapterId, focusText),
+      choose: (chapterId) => switcher.choose(chapterId),
     },
   );
+  const empty = mountEmptyManuscript(element("#empty-manuscript"), session, {
+    create: () => organization.create("Chapter 1"),
+    showTrash: () => organization.showTrash(),
+  });
   const brainstorming = () => {
     const { book, access, conflict, status, error } = session.state;
     return {
@@ -285,6 +291,7 @@ export function mountWritingView(
     details.render();
     switcher.render();
     organization.render();
+    empty.render();
     notes.render();
     board.render();
     maps.render();
