@@ -6,9 +6,19 @@
 
 **Status:** ready-for-agent
 
-- [ ] Remove chapter names the chapter, moves it to Trash, shows "Moved to trash" and puts focus on an Undo button that restores it in place.
-- [ ] Creating a chapter opens it with focus in its text.
-- [ ] A new chapter goes after the current chapter, in its act.
-- [ ] Moving a chapter across an act boundary changes its act, so acts stay contiguous.
-- [ ] After a move, focus stays on the matching move button and the new position is announced.
-- [ ] Unit tests cover insertion and act placement at the edges of acts. Browser tests cover remove and undo, create, a move across an act and the focus after each.
+**Completed:** 2026-12-30
+
+- [x] Remove chapter names the chapter, moves it to Trash, shows "Moved to trash" and puts focus on an Undo button that restores it in place.
+- [x] Creating a chapter opens it with focus in its text.
+- [x] A new chapter goes after the current chapter, in its act.
+- [x] Moving a chapter across an act boundary changes its act, so acts stay contiguous.
+- [x] After a move, focus stays on the matching move button and the new position is announced.
+- [x] Unit tests cover insertion and act placement at the edges of acts. Browser tests cover remove and undo, create, a move across an act and the focus after each.
+
+## Comments
+
+- Recorded in ADR 0055, which amends ADR 0009. No schema change; books
+  whose acts already interleave stay valid.
+- Choosing an act in **Chapter act** still changes membership without moving
+  the chapter, so it can still interleave acts. Moving the chapter to the
+  end of the chosen act would match; left for later.

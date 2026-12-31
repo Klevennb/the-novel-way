@@ -129,6 +129,7 @@ export function mountWritingView(
         !notes.hasUnsafeWork() &&
         !details.hasUnsafeWork(),
       draftChanged: () => refresh(),
+      open: (chapterId, focusText) => switcher.open(chapterId, focusText),
     },
   );
   const brainstorming = () => {
@@ -194,9 +195,9 @@ export function mountWritingView(
     settle: () => organization.settle(),
     leaving: place.remember,
     // The new chapter's text takes focus, at its remembered cursor.
-    opened: () => {
-      place.returnToCursor(true);
-      richEditor?.focus();
+    opened: (focusText) => {
+      place.returnToCursor(focusText);
+      if (focusText) richEditor?.focus();
     },
   });
   const hasUnsafeWork = () =>

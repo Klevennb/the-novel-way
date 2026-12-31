@@ -91,11 +91,20 @@ test("chapter metadata, act membership and keyboard order preserve text and neve
   const groupId = session.state.book.groups[0]?.id;
   if (!groupId) throw new Error("Missing act");
   session.changeChapters({ kind: "assign-group", id: second, groupId });
+  // The first step up crosses out of the act, keeping the chapter's place;
+  // the next one changes the order.
+  session.changeChapters({ kind: "move", id: second, direction: "up" });
+  expect(orderedChapters(session.state.book).map((c) => c.id)).toEqual([
+    first,
+    second,
+  ]);
+  expect(session.state.book.groups[0]?.chapterIds).toEqual([]);
   session.changeChapters({ kind: "move", id: second, direction: "up" });
   expect(orderedChapters(session.state.book).map((c) => c.id)).toEqual([
     second,
     first,
   ]);
+  session.changeChapters({ kind: "assign-group", id: second, groupId });
   for (const status of [
     "Complete",
     "Revising",

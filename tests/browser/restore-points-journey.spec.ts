@@ -1,3 +1,4 @@
+import { REMOVE_CHAPTER } from "./chapter-helpers";
 import { openBook } from "./book-navigation";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
@@ -114,9 +115,7 @@ test("a day after unsaved-to-backup changes, remind gently; expired trash is rem
     .getByRole("button", { name: "Create chapter", exact: true })
     .click();
   await page.getByLabel("Current chapter").selectOption({ label: "Doomed" });
-  await page
-    .getByRole("button", { name: "Remove chapter", exact: true })
-    .click();
+  await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await expect(page.locator("#app").getByRole("status")).toHaveText("Saved");
 
   await page.clock.setFixedTime(minutes(25 * 60));

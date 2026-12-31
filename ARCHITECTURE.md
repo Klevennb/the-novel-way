@@ -315,7 +315,7 @@ The application is a local-first modular monolith with one active book per tab. 
 
 The browser implementation targets Chrome and Firefox. A future Windows application could replace platform integrations while retaining domain rules and application workflows. There is no server-side manuscript store, synchronization service or account system.
 
-Ticket 10 adds pure validated chapter commands and a committed-snapshot transition validator, shared by the existing fenced repository. Structural changes, trash, private note relationships and labeled activity commit in the same snapshot transaction. Chapter organization presentation calls the session and preserves unprocessed form drafts through existing recovery guards. Book schema 4 permits an empty manuscript; legacy normalization remains non-destructive. See [the chapter recovery decision](docs/adr/0009-chapter-organization-and-trash.md).
+Ticket 10 adds pure validated chapter commands and a committed-snapshot transition validator, shared by the existing fenced repository. Structural changes, trash, private note relationships and labeled activity commit in the same snapshot transaction. Chapter organization presentation calls the session and preserves unprocessed form drafts through existing recovery guards. Book schema 4 permits an empty manuscript; legacy normalization remains non-destructive. See [the chapter recovery decision](docs/adr/0009-chapter-organization-and-trash.md). Moves keep acts contiguous and new chapters follow the current one in its act (`book/chapter-acts.ts`, [ADR 0055](docs/adr/0055-chapter-moves-keep-acts-together.md)).
 
 ## Organization
 
