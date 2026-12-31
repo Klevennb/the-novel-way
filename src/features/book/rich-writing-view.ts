@@ -4,8 +4,6 @@ import {
   applePlatform as mac,
   openAnchoredEditor,
   type EditorShortcut,
-  validatePaste,
-  plainTextPaste,
   type ManuscriptDocument,
   type PictureAnchor,
   type RangeAnchor,
@@ -17,6 +15,11 @@ import { ChapterHistories } from "./chapter-histories";
 import { mountWritingPreferencesView } from "./writing-preferences-view";
 import { mountPicturePanel } from "./picture-panel-view";
 import { markerDialogsMarkup, mountMarkerControls } from "./marker-controls";
+import {
+  mountPasteHandling,
+  pasteDialogMarkup,
+  pasteNoticeMarkup,
+} from "./paste-view";
 import {
   bookCitations,
   bookMarkerStyle,
@@ -80,15 +83,14 @@ export function mountRichWritingView(
     openNote(id: string, focus: boolean): void;
   },
 ) {
-  root.innerHTML = `<div role="group" aria-label="Formatting controls"></div><div id="writing-preferences"></div><div id="chapter-text"></div><section id="picture-panel" aria-label="Pictures"></section><dialog aria-labelledby="paste-title"><h2 id="paste-title">Unsupported pasted content</h2><p>The paste contains elements or styling this editor cannot preserve. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain data-main>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>${markerDialogsMarkup}`;
+  root.innerHTML = `<div role="group" aria-label="Formatting controls"></div><div id="writing-preferences"></div>${pasteNoticeMarkup}<div id="chapter-text"></div><section id="picture-panel" aria-label="Pictures"></section>${pasteDialogMarkup}${markerDialogsMarkup}`;
   const host = root.querySelector<HTMLElement>("#chapter-text");
   const toolbar = root.querySelector<HTMLElement>('[role="group"]');
-  const dialog = root.querySelector<HTMLDialogElement>("dialog");
   const preferencesRoot = root.querySelector<HTMLElement>(
     "#writing-preferences",
   );
   const picturesRoot = root.querySelector<HTMLElement>("#picture-panel");
-  if (!host || !toolbar || !dialog || !preferencesRoot || !picturesRoot)
+  if (!host || !toolbar || !preferencesRoot || !picturesRoot)
     throw new Error("Missing editor controls");
   const preferences = mountWritingPreferencesView(
     preferencesRoot,
@@ -127,8 +129,6 @@ export function mountRichWritingView(
     addCitation: ports.openCitations,
     failed: ports.failed,
   });
-  let pending = "";
-  let pendingIdentity = "";
   const buttons = new Map<string, HTMLButtonElement>();
   function updateControls() {
     if (!editor) return;
@@ -196,31 +196,14 @@ export function mountRichWritingView(
   const [footnoteButton] = markers.buttons;
   describeKeys(footnoteButton, "footnote", "Insert or open footnote");
   groups.get("Insert")?.append(...markers.buttons);
-  const closePaste = () => {
-    pending = "";
-    dialog.close();
-    host.querySelector<HTMLElement>('[role="textbox"]')?.focus();
-  };
-  dialog.addEventListener("cancel", () => {
-    pending = "";
-  });
-  dialog.querySelector("[data-cancel]")?.addEventListener("click", closePaste);
-  dialog.querySelector("[data-plain]")?.addEventListener("click", () => {
-    try {
-      if (
-        pendingIdentity !== identity ||
-        session.state.access !== "editable" ||
-        session.state.conflict
-      )
-        throw new Error(
-          "Editing control changed. Cancel and paste again after recovering your draft.",
-        );
-      if (pending) editor?.paste(plainTextPaste(pending));
-      closePaste();
-    } catch (error) {
-      dialog.close();
-      ports.failed(error);
-    }
+  const pastes = mountPasteHandling(root, {
+    paste: (document) => editor?.paste(document),
+    identity: () => identity,
+    canEdit: () =>
+      session.state.access === "editable" && !session.state.conflict,
+    focusEditor: () =>
+      host.querySelector<HTMLElement>('[role="textbox"]')?.focus(),
+    failed: ports.failed,
   });
   return {
     render() {
@@ -231,6 +214,8 @@ export function mountRichWritingView(
       if (controlChanged) histories.clear();
       if (!session.hasActiveChapter) {
         histories.clear();
+        pastes.closeDecision();
+        pastes.clearNotice();
         unmount?.();
         editor = undefined;
         unmount = undefined;
@@ -247,7 +232,8 @@ export function mountRichWritingView(
         nextKey !== key ||
         controlChanged
       ) {
-        if (dialog.open) closePaste();
+        pastes.closeDecision();
+        if (nextIdentity !== identity || controlChanged) pastes.clearNotice();
         unmount?.();
         const kept = histories.take(nextIdentity, nextKey);
         if (
@@ -295,18 +281,7 @@ export function mountRichWritingView(
             onInsertFootnote: () => footnoteButton.click(),
             topClearance: SAVE_BAR_CLEARANCE_PX,
             typingRoom: true,
-            onPaste: (html, text) => {
-              const paste = validatePaste(html, text);
-              if (paste.kind === "supported") editor?.paste(paste.document);
-              else {
-                pending = paste.text;
-                pendingIdentity = identity;
-                const plain =
-                  dialog.querySelector<HTMLButtonElement>("[data-plain]");
-                if (plain) plain.disabled = pending.length === 0;
-                dialog.showModal();
-              }
-            },
+            onPaste: (clipboard) => pastes.paste(clipboard),
           },
         );
       }
@@ -367,7 +342,7 @@ export function mountRichWritingView(
     dispose() {
       histories.clear();
       unmount?.();
-      dialog.close();
+      pastes.dispose();
       markers.dispose();
       pictures.dispose();
     },
