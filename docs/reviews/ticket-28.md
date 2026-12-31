@@ -174,7 +174,9 @@ from 11.3 to 12.1 MB over cycles 10–20 before the fix, and stayed between
   reproduce: export a JSON transfer from the blank-template journey's book (its
   chapter has a chapter note, a passage note and a picture note). Import it
   into a fresh Firefox profile, select **Chapter 1**, wait two seconds, then
-  run the locator. The journey uses the role locator.
+  run the locator. The journey uses the role locator. Checked afterwards: stock
+  Firefox 155.0.1 with Windows Narrator passed on December 31, 2026 (see the
+  [bookshelf release report](bookshelf-release.md)).
 - **Line endings.** With `core.autocrlf=true`, 28 files from ticket 27 are
   checked out with CRLF and fail `prettier --check`, although the repository
   stores LF. `prettier --check --end-of-line auto .` passes. They were left
