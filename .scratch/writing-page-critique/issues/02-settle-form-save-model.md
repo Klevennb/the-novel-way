@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 - [ ] Either autosave valid form values, or show pending forms in the save bar by name. Record the choice in an ADR.
 - [ ] Compare a form's values with what is stored, so retyping the original value clears the pending state.
@@ -15,3 +15,5 @@
 ## Comments
 
 Needs a decision before work starts: autosave forms or keep explicit submits. Autosave removes a state; explicit submits keep the current undo behavior simpler. Either way the leave-page guard from ADR 0052 must still protect pending values.
+
+2027-01-01 (maintainer): **Decided: autosave the forms.** Book details, Writing goal and chapter settings save themselves like the chapter text.
