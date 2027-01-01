@@ -33,6 +33,32 @@ function describeKeys(button: HTMLButtonElement, kind: string, label: string) {
   button.setAttribute("aria-keyshortcuts", keys.aria);
 }
 
+/**
+ * The formatting toolbar in four named groups, so it reads and wraps as
+ * text style and history on the first row, then block type and insertions.
+ * The footnote and citation buttons join the Insert group from the marker
+ * controls.
+ */
+const TOOLBAR_GROUPS = [
+  "Text style",
+  "History",
+  "Block type",
+  "Insert",
+] as const;
+type ToolbarGroup = (typeof TOOLBAR_GROUPS)[number];
+const TOOLBAR_BUTTONS: readonly (readonly [string, string, ToolbarGroup])[] = [
+  ["bold", "Bold", "Text style"],
+  ["italic", "Italic", "Text style"],
+  ["paragraph", "Paragraph", "Block type"],
+  ["heading1", "Heading 1", "Block type"],
+  ["heading2", "Heading 2", "Block type"],
+  ["heading3", "Heading 3", "Block type"],
+  ["quotation", "Quotation", "Block type"],
+  ["scene-break", "Scene break", "Insert"],
+  ["undo", "Undo", "History"],
+  ["redo", "Redo", "History"],
+];
+
 /** Room kept above the caret for the sticky save bar (7rem at 16px). */
 const SAVE_BAR_CLEARANCE_PX = 112;
 
@@ -128,19 +154,15 @@ export function mountRichWritingView(
     }
     markers.update();
   }
-  for (const [kind, label] of [
-    ["bold", "Bold"],
-    ["italic", "Italic"],
-    ["paragraph", "Paragraph"],
-    ["heading1", "Heading 1"],
-    ["heading2", "Heading 2"],
-    ["heading3", "Heading 3"],
-    ["quotation", "Quotation"],
-    ["scene-break", "Scene break"],
-    ["undo", "Undo"],
-    ["redo", "Redo"],
-  ]) {
-    if (!kind || !label) continue;
+  const groups = new Map<ToolbarGroup, HTMLElement>();
+  for (const name of TOOLBAR_GROUPS) {
+    const group = document.createElement("div");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", name);
+    toolbar.append(group);
+    groups.set(name, group);
+  }
+  for (const [kind, label, groupName] of TOOLBAR_BUTTONS) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
@@ -168,13 +190,12 @@ export function mountRichWritingView(
       }
     });
     describeKeys(button, kind, label);
-    toolbar.append(button);
+    groups.get(groupName)?.append(button);
     buttons.set(kind, button);
   }
   const [footnoteButton] = markers.buttons;
   describeKeys(footnoteButton, "footnote", "Insert or open footnote");
-  for (const control of markers.buttons)
-    toolbar.insertBefore(control, buttons.get("undo") ?? null);
+  groups.get("Insert")?.append(...markers.buttons);
   const closePaste = () => {
     pending = "";
     dialog.close();
@@ -273,6 +294,7 @@ export function mountRichWritingView(
             // The same choice as the toolbar button, and refused when it is.
             onInsertFootnote: () => footnoteButton.click(),
             topClearance: SAVE_BAR_CLEARANCE_PX,
+            typingRoom: true,
             onPaste: (html, text) => {
               const paste = validatePaste(html, text);
               if (paste.kind === "supported") editor?.paste(paste.document);
