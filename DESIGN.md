@@ -255,6 +255,7 @@ Plain, labeled and steady. They have no motion or hover color unless noted.
 - **Toggle:** an outline button that turns solid Pine Ink when pressed. The pressed state is also exposed to assistive technology.
 - **Focus:** a 3px solid Pine Ink outline, offset 3px. Bookshelf menus, notices and removal dialogs use 2px and 2px. The chapter text, a large surface you sit inside, takes a 2px Pine Ink edge inside its border instead.
 - **Disabled:** 60 to 65% opacity or a Pencil Gray label, with a default cursor.
+- **Toolbar:** the formatting buttons sit in named groups (Text style, History, Block type, Insert), 4px apart inside a group and 24px apart between groups, 12px between rows. Whitespace separates the groups, not dividers. A group wraps whole before its own buttons split, and History sits at the end of the first row. Toolbar buttons use 0.625rem side padding and no outer margin.
 
 **The One Solid Action Rule.** Each view, form or dialog has at most one solid green button: its main action. Everything else is outlined or quiet. Pressed toggles and the open chapter in the chapter list show a state, so they do not count. On the writing page every form and dialog marks its main action with `data-main`, and only the three permanent removals (Remove restore point, Remove permanently, Reclaim files) use Danger, marked `data-danger`. Moving a chapter, card, map or note away is reversible and stays outlined.
 

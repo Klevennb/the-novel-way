@@ -268,6 +268,11 @@ rules in `book/writing-goal.ts`. Both choices live in `book/view-choices.ts`
 behind the `ViewChoiceStore` port; `platform/browser/view-choice-store.ts`
 keeps them in local storage, per device. See
 [ADR 0061](docs/adr/0061-focus-mode-and-goal-line.md).
+The formatting toolbar in `book/rich-writing-view.ts` holds four named groups
+(text style, history, block type, insert). `manuscript/typing-room.ts` keeps
+three lines of space below the caret after a typed change, never after a
+click, so the pointer does not scroll the page. See
+[ADR 0062](docs/adr/0062-toolbar-groups-and-typing-room.md).
 
 Ticket 12 attaches notes to passages in book schema 6. The manuscript adapter
 maps range anchors through each editor transaction, refreshes their private
