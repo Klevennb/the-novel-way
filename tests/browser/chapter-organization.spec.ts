@@ -32,9 +32,6 @@ test("keyboard chapter organization and trash recovery preserve writing and note
     .getByLabel("Chapter status", { exact: true })
     .selectOption("Complete");
   await page.getByLabel("Chapter word target (optional)").fill("25");
-  await page
-    .getByRole("button", { name: "Save chapter details", exact: true })
-    .click();
   await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await expect(
@@ -228,9 +225,6 @@ test("typed chapter details apply on leaving the field, assign acts, and support
     .selectOption("Drafting");
   await page.getByLabel("Chapter word target (optional)").fill("1");
   await page
-    .getByRole("button", { name: "Save chapter details", exact: true })
-    .click();
-  await page
     .getByLabel("Chapter text", { exact: true })
     .fill("Longer than the target");
   await expect(page.getByLabel("Chapter status", { exact: true })).toHaveValue(
@@ -284,9 +278,6 @@ test("typed chapter details apply on leaving the field, assign acts, and support
     "Longer than the target",
   );
   await page.getByLabel("Chapter word target (optional)").fill("");
-  await page
-    .getByRole("button", { name: "Save chapter details", exact: true })
-    .click();
   await page
     .getByLabel("Chapter act", { exact: true })
     .selectOption({ label: "No act" });

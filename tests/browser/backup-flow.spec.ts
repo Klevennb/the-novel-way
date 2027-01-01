@@ -54,9 +54,6 @@ test("downloaded backup restores across browsers on a fresh installation and pre
     .getByLabel("Chapter status", { exact: true })
     .selectOption("Revising");
   await page.getByLabel("Chapter word target (optional)").fill("3000");
-  await page
-    .getByRole("button", { name: "Save chapter details", exact: true })
-    .click();
   await page.getByLabel("Current chapter").selectOption({ label: "Chapter 9" });
   await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");

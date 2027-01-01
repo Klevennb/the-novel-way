@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 - [ ] Move the idea board and mind maps to their own page for the book, linked from the writing header.
 - [ ] Show connections and trash only when they have content.
@@ -14,3 +14,5 @@
 ## Comments
 
 Needs a decision: planning is arguably a different kind of session. Confirm the page split before work starts, and record it in an ADR.
+
+2027-01-01 (maintainer): **Decided: yes, planning gets its own page** for the book, linked from the writing header.

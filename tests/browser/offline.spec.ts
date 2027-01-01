@@ -54,9 +54,6 @@ test("the loaded writing app commits canonical prose and activity without a netw
     .selectOption("Revising");
   await second.getByLabel("Chapter word target (optional)").fill("3000");
   await second
-    .getByRole("button", { name: "Save chapter details", exact: true })
-    .click();
-  await second
     .getByLabel("Current chapter")
     .selectOption({ label: "Chapter 9" });
   await second.getByRole("button", { name: REMOVE_CHAPTER }).click();

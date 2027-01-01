@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 — Name backups after the book and remind beside the status
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 - [ ] Make "Back up this book" the single backup action on the writing page.
 - [ ] Move JSON transfer and legacy recovery downloads to a clearly labeled secondary place, without removing them.
@@ -14,3 +14,5 @@
 ## Comments
 
 Needs a decision on where transfer and recovery files go: a section on the Bookshelf, a book settings page, or a collapsed area on the writing page.
+
+2027-01-01 (maintainer): **Decided: a collapsed area on the writing page.** JSON transfer and legacy recovery downloads move into a collapsed `More download options` area beside Back up this book.

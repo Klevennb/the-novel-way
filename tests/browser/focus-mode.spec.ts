@@ -116,7 +116,6 @@ test("the goal line shows today's words and what is left, on this device", async
   await page.getByLabel("Goal target words", { exact: true }).fill("100");
   await page.getByLabel("Goal start date", { exact: true }).fill("2026-12-10");
   await page.getByLabel("Goal end date", { exact: true }).fill("2026-12-10");
-  await button(page, "Save writing goal").click();
   await expect(status(page)).toHaveText("Saved");
   // Today's words stay as counted; what is left counts from the words the
   // goal was saved with, like the daily target.

@@ -16,9 +16,6 @@ test("prepared progress opens for the first time offline and reflects saved edit
   await page.getByLabel("Goal target words", { exact: true }).fill("100");
   await page.getByLabel("Goal start date", { exact: true }).fill("2020-01-01");
   await page.getByLabel("Goal end date", { exact: true }).fill("2099-12-31");
-  await page
-    .getByRole("button", { name: "Save writing goal", exact: true })
-    .click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await context.setOffline(true);
   await page

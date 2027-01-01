@@ -38,7 +38,6 @@ test("guided onboarding resumes, creates three acts, edits guidance and metadata
     .fill("A new path opens.");
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.getByLabel("Book title", { exact: true }).fill("The far valley");
-  await page.getByRole("button", { name: "Save book details" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.reload();
   await expect(
@@ -176,10 +175,10 @@ test("unsaved metadata remains available to recovery and blocks replacement", as
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.getByLabel("Book title", { exact: true }).fill("   ");
   await page.getByLabel("Author name (optional)").fill("Retained author draft");
-  await page.getByRole("button", { name: "Save book details" }).click();
-  await expect(page.locator("#book-details [data-message]")).toContainText(
-    "Your entered details are retained",
+  await expect(page.locator("#book-details [data-pending]")).toHaveText(
+    "Enter a book title. Until then the book keeps “My book”.",
   );
+  await expect(page.locator("#save-status")).toHaveText("Unsaved");
   await page.getByRole("button", { name: "Download full backup" }).click();
   await expect(page.locator("#backup-error")).toContainText(
     "Save or download your unsaved draft",
@@ -199,7 +198,6 @@ test("unsaved metadata remains available to recovery and blocks replacement", as
   });
   expect(copy.book.title).toBe("My book");
   await page.getByLabel("Book title", { exact: true }).fill("Accepted title");
-  await page.getByRole("button", { name: "Save book details" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(
     page.getByRole("heading", { name: "Accepted title", exact: true }),

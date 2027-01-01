@@ -34,10 +34,10 @@ DESIGN.md.
 | # | Ticket | Findings | Status |
 | --- | --- | --- | --- |
 | 01 | Explain save failures in plain words | F13, F21, F22 | ready-for-agent |
-| 02 | Settle one save model for page forms | F14, F15, F16 | needs-triage |
+| 02 | Settle one save model for page forms | F14, F15, F16 | ready-for-agent |
 | 03 | Compare conflicting versions | F17 | ready-for-agent |
 | 04 | Name backups after the book and remind beside the status | F19, F20 | ready-for-agent |
-| 05 | Offer one way to back up a book | F18 | needs-triage |
+| 05 | Offer one way to back up a book | F18 | ready-for-agent |
 | 06 | Make creating, moving and removing chapters safe | F21, F23–F26 | ready-for-agent |
 | 07 | Make the chapter list usable | F27, F29 | ready-for-agent |
 | 08 | Keep undo across chapter switches | F28 | ready-for-agent |
@@ -46,7 +46,7 @@ DESIGN.md.
 | 11 | Keep passage notes beside the text and marked | F32, F33 | ready-for-agent |
 | 12 | Show tab control only when it matters | F35, F36 | ready-for-agent |
 | 13 | Add a focus mode and a goal line | F30, F34 | ready-for-agent |
-| 14 | Give planning its own page | F37 | needs-triage |
+| 14 | Give planning its own page | F37 | ready-for-agent |
 | 15 | Mark one main action per form and dialog | F42 | ready-for-agent |
 | 16 | Group the toolbar and keep room below the typed line | F47, F48 | ready-for-agent |
 | 17 | Finish the writing page polish | F46, F50–F58, F60 | ready-for-agent |
