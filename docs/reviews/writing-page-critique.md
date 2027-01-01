@@ -55,15 +55,15 @@ point to the right place.
 
 ## Saving, errors and recovery
 
-- [ ] **F14** Some fields save themselves and others wait for a button.
+- [x] **F14** Some fields save themselves and others wait for a button.
       Autosave valid fields, or show pending forms in the main status.
       (`book-details-view.ts`, `writing-goal-view.ts`,
-      `chapter-organization-view.ts`)
-- [ ] **F15** Changes to details, goals and chapter settings can't be
+      `chapter-organization-view.ts`) (ADR 0063)
+- [x] **F15** Changes to details, goals and chapter settings can't be
       discarded, and retyping the original value still counts as a change.
-      Add Discard and compare values.
-- [ ] **F16** A pending goal blocks chapter moves with a message that blames
-      chapter text and notes. Name the form that is waiting and link to it.
+      Add Discard and compare values. (ADR 0063)
+- [x] **F16** A pending goal blocks chapter moves with a message that blames
+      chapter text and notes. Name the form that is waiting and link to it. (ADR 0063)
 - [ ] **F18** Four similar download actions. Offer one "Back up this book"
       action and put transfer and recovery files elsewhere.
 

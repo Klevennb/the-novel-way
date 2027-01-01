@@ -195,8 +195,13 @@ it back later without replacing newer chapters. Full backups include chapter
 trash and its activity history.
 
 Removing or restoring chapters records labeled negative or positive manuscript
-growth. Renaming and moving chapters do not add growth. Unsaved chapter-detail
-forms are covered by navigation guards and recovery downloads.
+growth. Renaming and moving chapters do not add growth.
+
+Chapter details save as you type. Details that cannot be saved yet, such as an
+empty title or a word target of zero, wait in the form: the save bar shows
+**Unsaved** and names them, and **Discard chapter details** puts back what is
+saved. Until then they hold chapter changes, and navigation guards and recovery
+downloads keep them.
 
 ## Write and format
 
@@ -606,10 +611,16 @@ They exclude titles, notes, placeholders, and descriptions. The exact
 ### Set a writing goal
 
 Under **Book details → Writing goal**, set a positive target word count and
-inclusive start/end dates. You can save a revision to the goal or remove it.
+inclusive start/end dates. The goal saves as you type, like the book's title and
+author above it. Entries that cannot be saved yet, such as an end date before the
+start, wait in the form: the save bar shows **Unsaved** and names the form, with
+a button that takes you there, until you fix them or choose **Discard goal
+changes**. **Remove writing goal** removes the goal; emptying its fields never
+does.
+
 Today's suggestion stays steady while you write and adapts the next day in the
-book's reporting timezone. Explicitly saving a goal recalculates today's
-suggestion from the current manuscript.
+book's reporting timezone. Changing the goal, or choosing **Recalculate daily
+target**, recalculates today's suggestion from the current manuscript.
 
 Check **Show today’s words above the chapter text** to see a quiet line between
 the chapter title and the text, such as “60 words today · 1,607 left today”.

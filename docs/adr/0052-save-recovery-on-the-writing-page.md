@@ -1,6 +1,8 @@
 # Keep saving after a failure, and keep failures in view
 
-Accepted December 30, 2026 after the writing page critique.
+Accepted December 30, 2026 after the writing page critique. Chapter details,
+Book details and the writing goal now save as typed
+([ADR 0063](0063-page-forms-save-as-typed.md)).
 
 Autosave used to stop after one failed save. Later edits stayed in the
 session's queue but were never written until the author found Retry save,
