@@ -202,7 +202,13 @@ forms are covered by navigation guards and recovery downloads.
 
 The editor supports paragraphs, three heading levels, bold, italic, quotations,
 and scene breaks. Select text and use the keyboard-accessible formatting
-buttons. Scene breaks go after the selected block without removing its prose.
+buttons. They come in four groups: text style (Bold, Italic), history (Undo,
+Redo), block type (Paragraph, the headings and Quotation) and insert (Scene
+break, footnotes and citations). Scene breaks go after the selected block
+without removing its prose.
+
+While you type, the page scrolls to keep about three lines of space below the
+line you are writing. Clicking in the text never moves the page.
 
 Undo/Redo and Ctrl/Cmd+Z restore content and formatting within the current
 chapter editing session. Changing chapters or reopening starts a new undo history.

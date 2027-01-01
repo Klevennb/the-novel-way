@@ -362,6 +362,15 @@ body:has(> [data-focus="on"]) > :is(aside, .bookshelf-link),
 [data-focus="on"] {
   --focus-measure: calc((56rem - 3 * var(--space)) * 2 / 3);
 }
+/*
+ * Focus mode ends the page at the text, so it keeps the three lines the
+ * editor scrolls into while typing (TYPING_ROOM_LINES) at any text size.
+ */
+[data-focus="on"] #chapter-text {
+  padding-bottom: calc(
+    3 * var(--writing-size, 18px) * var(--writing-line-height, 1.7)
+  );
+}
 [data-focus="on"] .writing-columns {
   grid-template-columns: minmax(0, var(--focus-measure));
   justify-content: center;
@@ -631,6 +640,30 @@ summary {
 #rich-editor [aria-pressed="true"] {
   background: var(--accent);
   color: white;
+}
+/*
+ * The formatting toolbar: tight gaps inside each group, wide gaps between
+ * groups, so text style, history, block type and insert read apart. History
+ * sits at the end of the first row. A group wraps whole before its buttons
+ * split, and on a phone only the long block and insert groups break inside.
+ */
+#rich-editor > [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: var(--space);
+}
+#rich-editor > [role="group"] > [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+#rich-editor > [role="group"] > [aria-label="History"] {
+  margin-inline-start: auto;
+}
+#rich-editor > [role="group"] button {
+  margin: 0;
+  padding-inline: 0.625rem;
 }
 #writing-preferences input,
 #writing-preferences select {

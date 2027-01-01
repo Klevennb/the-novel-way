@@ -50,9 +50,8 @@ point to the right place.
 - **F48, room below the line being typed.** Setting ProseMirror's
   `scrollMargin` and `scrollThreshold` for the bottom edge also applies to
   clicks, so the page scrolled mid-click and a read-only marker click
-  opened the wrong dialog. A fix needs a way to keep space only while
-  typing, such as padding below the editor or scrolling from a typing
-  handler.
+  opened the wrong dialog. It was solved later by scrolling only after a
+  typed change (ADR 0062).
 
 ## Saving, errors and recovery
 
@@ -110,10 +109,10 @@ point to the right place.
 
 - [ ] **F46** Book details always reopens expanded. Start closed and
       remember the choice.
-- [ ] **F47** The formatting toolbar has no groups and takes three rows on a
-      phone. Separate text, block, insert and history actions.
-- [ ] **F48** Keep a few lines of space below the line being typed (see
-      "Tried and dropped").
+- [x] **F47** The formatting toolbar has no groups and takes three rows on a
+      phone. Separate text, block, insert and history actions. (ADR 0062)
+- [x] **F48** Keep a few lines of space below the line being typed (see
+      "Tried and dropped"). (ADR 0062)
 - [ ] **F50** Hide tools until they apply: the empty Pictures panel, the
       picture-note and undo-note buttons, and legacy recovery.
 - [ ] **F51** Some panels touch. Use the same 16px gap everywhere, including

@@ -65,6 +65,7 @@ import {
 } from "./shortcuts";
 import { clickedNote, noteAtSelection, noteMarks } from "./note-marks";
 import { EditorView } from "prosemirror-view";
+import { isTypedChange, keepTypingRoom } from "./typing-room";
 import { keymap } from "prosemirror-keymap";
 import {
   baseKeymap,
@@ -111,6 +112,7 @@ export class EditorSession<T extends AnchoredItem> {
   private onFootnote?: (id: string) => void;
   private onNote?: (id: string, focus: boolean) => void;
   private onInsertFootnote?: () => void;
+  private typingRoom = false;
 
   constructor(
     document: ManuscriptDocument,
@@ -508,6 +510,8 @@ export class EditorSession<T extends AnchoredItem> {
       onInsertFootnote?: () => void;
       /** Pixels the caret keeps from the window's top, below sticky bars. */
       topClearance?: number;
+      /** Keep a few lines of space below the caret while typing. */
+      typingRoom?: boolean;
     } = {},
   ): () => void {
     this.view?.destroy();
@@ -516,6 +520,7 @@ export class EditorSession<T extends AnchoredItem> {
     this.onFootnote = options.onFootnote;
     this.onNote = options.onNote;
     this.onInsertFootnote = options.onInsertFootnote;
+    this.typingRoom = options.typingRoom ?? false;
     this.view = new EditorView(element, {
       state: this.state,
       dispatchTransaction: (transaction) => {
@@ -615,6 +620,8 @@ export class EditorSession<T extends AnchoredItem> {
       transaction.setDocAttribute("notes", anchorsAfter<T>(transaction));
     this.state = this.state.apply(transaction);
     this.view?.updateState(this.state);
+    if (this.view && this.typingRoom && isTypedChange(transaction))
+      keepTypingRoom(this.view);
     this.onChange?.();
   }
 }
