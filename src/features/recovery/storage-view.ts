@@ -56,10 +56,10 @@ export function mountStorageView(
     <p id="storage-status" aria-live="polite"></p><p id="storage-error" role="alert"></p></section>
     <dialog id="purge-dialog" aria-labelledby="purge-title"><h2 id="purge-title">Permanently remove expired trash</h2><p data-count></p>
     <p>These items have been in the trash for at least ${TRASH_RETENTION_DAYS} days. Removing them cannot be undone here; earlier restore points and downloaded backups still contain them.</p>
-    <button id="purge-cancel" autofocus>Cancel</button><button id="purge-confirm">Remove permanently</button></dialog>
+    <button id="purge-cancel" autofocus>Cancel</button><button id="purge-confirm" data-danger>Remove permanently</button></dialog>
     <dialog id="reclaim-dialog" aria-labelledby="reclaim-title"><h2 id="reclaim-title">Reclaim unused picture files</h2><p data-count></p>
     <p>Only files that no chapter, trash item, restore point or interrupted restore uses are removed, and none added in the last day.</p>
-    <button id="reclaim-cancel" autofocus>Cancel</button><button id="reclaim-confirm">Reclaim files</button></dialog>`;
+    <button id="reclaim-cancel" autofocus>Cancel</button><button id="reclaim-confirm" data-danger>Reclaim files</button></dialog>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Storage control missing: ${selector}`);

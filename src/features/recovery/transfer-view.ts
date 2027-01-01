@@ -50,7 +50,7 @@ export function mountTransferView(
     <p id="transfer-message" aria-live="polite"></p><p id="transfer-error" role="alert"></p>
     <ul id="transfer-omitted" aria-label="Pictures to reattach" hidden></ul></section>
     <dialog aria-labelledby="transfer-title"><h2 id="transfer-title">Import book transfer</h2><p id="transfer-preview"></p><p id="transfer-consequence"></p>
-    <button id="transfer-cancel" autofocus>Cancel</button><button id="transfer-confirm">Import book</button></dialog>`;
+    <button id="transfer-cancel" autofocus>Cancel</button><button id="transfer-confirm" data-main>Import book</button></dialog>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Transfer control missing: ${selector}`);

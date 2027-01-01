@@ -16,10 +16,10 @@ export function mountWritingDialogs(
 ) {
   const navigation = document.createElement("dialog");
   navigation.setAttribute("aria-labelledby", "navigation-title");
-  navigation.innerHTML = `<h2 id="navigation-title">Keep your writing before leaving</h2><p>Your draft has not been safely committed. Stay here, save it, or download a recovery copy before continuing.</p><p class="dialog-message" aria-live="polite"></p><button data-stay autofocus>Stay here</button><button data-save>Save and continue</button><button data-recover>Download draft and continue</button>`;
+  navigation.innerHTML = `<h2 id="navigation-title">Keep your writing before leaving</h2><p>Your draft has not been safely committed. Stay here, save it, or download a recovery copy before continuing.</p><p class="dialog-message" aria-live="polite"></p><button data-stay autofocus>Stay here</button><button data-save data-main>Save and continue</button><button data-recover>Download draft and continue</button>`;
   const takeover = document.createElement("dialog");
   takeover.setAttribute("aria-labelledby", "takeover-title");
-  takeover.innerHTML = `<h2 id="takeover-title">Write in this tab?</h2><p>The other tab will become read-only. Anything it hasn’t saved stays there, ready to download.</p><p class="dialog-message" aria-live="polite"></p><button data-cancel autofocus>Cancel</button><button data-take>Write in this tab</button>`;
+  takeover.innerHTML = `<h2 id="takeover-title">Write in this tab?</h2><p>The other tab will become read-only. Anything it hasn’t saved stays there, ready to download.</p><p class="dialog-message" aria-live="polite"></p><button data-cancel autofocus>Cancel</button><button data-take data-main>Write in this tab</button>`;
   root.append(navigation, takeover);
   let returnFocus: HTMLElement | undefined;
   let destination = "/";

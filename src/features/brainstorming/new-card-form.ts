@@ -23,7 +23,7 @@ export function mountNewCardForm(
     <label for="new-card-kind">New card type</label><select id="new-card-kind">${options}</select>
     <label for="new-card-title">New card title</label><input id="new-card-title" required>
     <label for="new-card-body">New card text</label><textarea id="new-card-body" rows="3"></textarea>
-    <button>Add card</button></fieldset></form>`;
+    <button data-main>Add card</button></fieldset></form>`;
   const kind = requiredElement<HTMLSelectElement>(root, "#new-card-kind");
   const title = requiredElement<HTMLInputElement>(root, "#new-card-title");
   const body = requiredElement<HTMLTextAreaElement>(root, "#new-card-body");

@@ -39,10 +39,10 @@ export function mountRestorePointsView(
     <dialog id="recover-dialog" aria-labelledby="recover-title"><h2 id="recover-title">Recover a chapter</h2><p data-point></p>
     <label for="recover-chapter">Chapter to recover</label><select id="recover-chapter"></select>
     <p>The current book is first saved as a pinned restore point. The chapter's text, title, details and notes return as they were in this restore point; notes added since are kept. Today's progress shows the change as a recovery adjustment.</p>
-    <button id="recover-cancel" autofocus>Cancel</button><button id="recover-confirm">Recover chapter</button></dialog>
+    <button id="recover-cancel" autofocus>Cancel</button><button id="recover-confirm" data-main>Recover chapter</button></dialog>
     <dialog id="remove-dialog" aria-labelledby="remove-title"><h2 id="remove-title">Remove restore point</h2><p data-point></p>
     <p>This permanently removes this copy from this browser. Your current book and any downloaded backups are not changed.</p>
-    <button id="remove-cancel" autofocus>Cancel</button><button id="remove-confirm">Remove restore point</button></dialog>`;
+    <button id="remove-cancel" autofocus>Cancel</button><button id="remove-confirm" data-danger>Remove restore point</button></dialog>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Restore point control missing: ${selector}`);

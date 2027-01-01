@@ -37,11 +37,11 @@ export function mountConnectionEditor(
     <label for="connection-source">From card</label><select id="connection-source"></select>
     <label for="connection-target">To card</label><select id="connection-target"></select>
     <label for="connection-label">Connection label (optional)</label><input id="connection-label">
-    <button>Connect cards</button></fieldset></form>
+    <button data-main>Connect cards</button></fieldset></form>
     <form data-edit-connection><fieldset><legend>Change a connection</legend>
     <label for="connection-choice">Connection</label><select id="connection-choice"></select>
     <label for="connection-edit-label">Label for this connection</label><input id="connection-edit-label">
-    <button>Save label</button><button type="button" data-discard-label>Discard label change</button><button type="button" data-remove-connection>Remove connection</button></fieldset></form>`;
+    <button data-main>Save label</button><button type="button" data-discard-label>Discard label change</button><button type="button" data-remove-connection>Remove connection</button></fieldset></form>`;
   const source = requiredElement<HTMLSelectElement>(root, "#connection-source");
   const target = requiredElement<HTMLSelectElement>(root, "#connection-target");
   const label = requiredElement<HTMLInputElement>(root, "#connection-label");

@@ -38,7 +38,7 @@ type Target =
   | { mode: "insert"; identity: string }
   | { mode: "edit"; identity: string; id: string; original: string };
 
-export const footnoteDialogMarkup = `<dialog id="footnote-dialog" aria-labelledby="footnote-title"><h2 id="footnote-title"></h2><p data-footnote-read-only>Read-only. Take editing control to change footnotes.</p><label for="footnote-text">Footnote text</label><textarea id="footnote-text" rows="5"></textarea><p data-footnote-error role="alert"></p><div class="footnote-actions"><button type="button" data-footnote-save>Save footnote</button><button type="button" data-footnote-remove>Remove footnote</button><button type="button" data-footnote-cancel>Cancel</button></div></dialog><p class="visually-hidden" data-footnote-announcer aria-live="polite"></p>`;
+export const footnoteDialogMarkup = `<dialog id="footnote-dialog" aria-labelledby="footnote-title"><h2 id="footnote-title"></h2><p data-footnote-read-only>Read-only. Take editing control to change footnotes.</p><label for="footnote-text">Footnote text</label><textarea id="footnote-text" rows="5"></textarea><p data-footnote-error role="alert"></p><div class="footnote-actions"><button type="button" data-footnote-save data-main>Save footnote</button><button type="button" data-footnote-remove>Remove footnote</button><button type="button" data-footnote-cancel>Cancel</button></div></dialog><p class="visually-hidden" data-footnote-announcer aria-live="polite"></p>`;
 
 export function mountFootnoteDialog(
   root: HTMLElement,

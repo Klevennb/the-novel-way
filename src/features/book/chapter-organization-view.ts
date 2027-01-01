@@ -22,12 +22,12 @@ export function mountChapterOrganizationView(
   },
 ) {
   root.innerHTML = `<details><summary>Organize chapters</summary>
-    <form data-create><label for="new-chapter-title">New chapter title</label><input id="new-chapter-title" required><button>Create chapter</button></form>
-    <form data-group><label for="new-act-title">New act title</label><input id="new-act-title" required><button>Create act</button></form>
+    <form data-create><label for="new-chapter-title">New chapter title</label><input id="new-chapter-title" required><button data-main>Create chapter</button></form>
+    <form data-group><label for="new-act-title">New act title</label><input id="new-act-title" required><button data-main>Create act</button></form>
     <p data-empty></p><ol aria-label="Manuscript chapter order"></ol><p data-groups></p>
     <form data-edit><label for="chapter-title">Chapter title</label><input id="chapter-title" required>
     <label for="chapter-status">Chapter status</label><select id="chapter-status"><option>Not started</option><option>Drafting</option><option>Revising</option><option>Complete</option></select>
-    <label for="chapter-target">Chapter word target (optional)</label><input id="chapter-target" type="number" min="1" step="1"><button>Save chapter details</button><button type="button" data-discard hidden>Discard chapter details</button></form>
+    <label for="chapter-target">Chapter word target (optional)</label><input id="chapter-target" type="number" min="1" step="1"><button data-main>Save chapter details</button><button type="button" data-discard hidden>Discard chapter details</button></form>
     <label for="chapter-act">Chapter act</label><select id="chapter-act"></select>
     <div data-actions><button data-up>Move chapter up</button><button data-down>Move chapter down</button><button data-remove>Remove chapter</button></div>
     <p data-status aria-live="polite"></p><button type="button" data-undo hidden>Undo removal</button>

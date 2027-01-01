@@ -69,7 +69,7 @@ export function mountBackupView(
     <details id="legacy-recovery" hidden><summary>Earlier books and legacy recovery</summary><p>These retained copies are separate from this book's history and backups. Restoring one replaces only the currently selected book after preserving its saved state.</p><button id="legacy-diagnostic">Download storage diagnostic for all books and pictures</button><div id="legacy-copies"></div><p id="legacy-error" role="alert"></p></details></section>
     <dialog aria-labelledby="restore-title"><h2 id="restore-title">Restore full backup</h2><p id="backup-preview"></p>
     <p>This replaces the active book. Its latest saved state will be pinned locally for recovery. Keep your external backup too.</p>
-    <button id="cancel-restore" autofocus>Cancel</button><button id="confirm-restore">Restore this backup</button></dialog>`;
+    <button id="cancel-restore" autofocus>Cancel</button><button id="confirm-restore" data-main>Restore this backup</button></dialog>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Backup control missing: ${selector}`);

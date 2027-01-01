@@ -20,7 +20,7 @@ export const pictureUploadMarkup = `<dialog data-upload aria-labelledby="upload-
 <label for="upload-caption">Caption (optional, counted as manuscript words)</label><input id="upload-caption" type="text">
 <label for="upload-width">Picture width</label><select id="upload-width"><option value="small">Small</option><option value="medium">Medium</option><option value="full">Full text width</option></select>
 <p data-upload-status aria-live="polite"></p><p data-upload-error role="alert"></p>
-<button type="button" data-upload-confirm>Add picture</button><button type="button" data-upload-cancel>Cancel</button></form></dialog>`;
+<button type="button" data-upload-confirm data-main>Add picture</button><button type="button" data-upload-cancel>Cancel</button></form></dialog>`;
 
 /** Author-facing explanation that leaves the manuscript unchanged. */
 export function uploadFailure(error: unknown): string {

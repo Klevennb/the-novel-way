@@ -15,7 +15,7 @@ export function mountBookDetailsView(
     choices: ViewChoicesState;
   },
 ) {
-  root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><button>Save book details</button><p data-pending aria-live="polite"></p><p data-message role="alert"></p></form><div data-cover></div><div data-marker-style></div><div data-goal></div></details>`;
+  root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><button data-main>Save book details</button><p data-pending aria-live="polite"></p><p data-message role="alert"></p></form><div data-cover></div><div data-marker-style></div><div data-goal></div></details>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Missing book details control: ${selector}`);
