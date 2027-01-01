@@ -1,8 +1,11 @@
 import type { WritingSession } from "./writing-session";
-import { orderedChapters } from "./writing-book";
+import { orderedChapters, type WritingChapter } from "./writing-book";
 import type { ChapterCommand } from "./chapter-commands";
 import { chapterPosition } from "./chapter-position";
 import { mountChapterList } from "./chapter-list-view";
+import { chapterDetailsDraft, type ChapterStatus } from "./form-drafts";
+import type { PendingForm } from "./book-details-view";
+import { setLiveText } from "../../shared/ui/live-text";
 
 const chapterCount = (count: number) =>
   count === 0 ? "No chapters yet" : `${count} chapter${count === 1 ? "" : "s"}`;
@@ -13,7 +16,8 @@ export function mountChapterOrganizationView(
   session: WritingSession,
   ports: {
     scheduleSave(): void;
-    canChange(): boolean;
+    /** What holds chapter changes back, in words, or undefined if nothing. */
+    blocker(): string | undefined;
     draftChanged(): void;
     /** Open a chapter as the switcher does, optionally focusing its text. */
     open(chapterId: string, focusText: boolean): void;
@@ -27,7 +31,7 @@ export function mountChapterOrganizationView(
     <p data-empty></p><ol aria-label="Manuscript chapter order"></ol><p data-groups></p>
     <form data-edit><label for="chapter-title">Chapter title</label><input id="chapter-title" required>
     <label for="chapter-status">Chapter status</label><select id="chapter-status"><option>Not started</option><option>Drafting</option><option>Revising</option><option>Complete</option></select>
-    <label for="chapter-target">Chapter word target (optional)</label><input id="chapter-target" type="number" min="1" step="1"><button data-main>Save chapter details</button><button type="button" data-discard hidden>Discard chapter details</button></form>
+    <label for="chapter-target">Chapter word target (optional)</label><input id="chapter-target" type="number" min="1" step="1"><p data-details-pending aria-live="polite"></p><button type="button" data-discard hidden>Discard chapter details</button><p>Chapter details save as you type.</p></form>
     <label for="chapter-act">Chapter act</label><select id="chapter-act"></select>
     <div data-actions><button data-up>Move chapter up</button><button data-down>Move chapter down</button><button data-remove>Remove chapter</button></div>
     <p data-status aria-live="polite"></p><button type="button" data-undo hidden>Undo removal</button>
@@ -43,23 +47,24 @@ export function mountChapterOrganizationView(
   const status = element<HTMLSelectElement>("#chapter-status");
   const target = element<HTMLInputElement>("#chapter-target");
   const act = element<HTMLSelectElement>("#chapter-act");
-  let dirty = false;
+  // Set only while the open chapter's details cannot be saved yet.
+  let problem: string | undefined;
   let draftChapterId: string | undefined;
   let draftBookId: string | undefined;
   // Names typed for a chapter or act not yet created are not writing: they
-  // never hold the page. Unapplied details of an existing chapter do, unless
+  // never hold the page. Unsaved details of an existing chapter do, unless
   // the title is empty, which cannot be applied and holds no text.
-  const hasUnsafeWork = () => dirty && title.value.trim() !== "";
+  const hasUnsafeWork = () => !!problem && title.value.trim() !== "";
   const message = (text: string) => {
     element("[data-message]").textContent = text;
   };
-  /** Refuse chapter actions while details that could not be applied remain. */
+  /** Refuse chapter actions while details that could not be saved remain. */
   const blockedByDraft = () => {
-    if (dirty)
+    if (problem)
       message(
-        "Finish the chapter title, or choose Discard chapter details, before changing chapters.",
+        `The chapter details are not saved: ${problem} Fix them, or choose Discard chapter details, before changing chapters.`,
       );
-    return dirty;
+    return !!problem;
   };
   const undo = element<HTMLButtonElement>("[data-undo]");
   let removedId: string | undefined;
@@ -69,7 +74,8 @@ export function mountChapterOrganizationView(
     removedId = undoId;
     undo.hidden = !undoId;
   };
-  const run = (command: ChapterCommand) => {
+  /** Run one command; saving details as typed keeps the last outcome. */
+  const run = (command: ChapterCommand, keepOutcome = false) => {
     try {
       if (session.state.access !== "editable" || session.state.conflict)
         throw new Error(
@@ -79,13 +85,11 @@ export function mountChapterOrganizationView(
         throw new Error(
           "These details belong to another book. Download a recovery copy before continuing.",
         );
-      if (!ports.canChange())
-        throw new Error(
-          "Save or recover pending chapter text and notes before organizing chapters.",
-        );
+      const blocker = ports.blocker();
+      if (blocker) throw new Error(blocker);
       const result = session.changeChapters(command);
       element("[data-message]").textContent = "";
-      outcome("");
+      if (!keepOutcome) outcome("");
       ports.scheduleSave();
       return result;
     } catch (error) {
@@ -105,7 +109,7 @@ export function mountChapterOrganizationView(
       after: session.hasActiveChapter ? session.activeChapter.id : undefined,
     });
     if (!result) return false;
-    if (!hasUnsafeWork()) draftBookId = undefined;
+    if (!problem) draftBookId = undefined;
     if (result.createdId) ports.open(result.createdId, true);
     return true;
   };
@@ -119,62 +123,65 @@ export function mountChapterOrganizationView(
     event.preventDefault();
     if (run({ kind: "create-group", title: newAct.value })) {
       newAct.value = "";
-      if (!hasUnsafeWork()) draftBookId = undefined;
+      if (!problem) draftBookId = undefined;
       ports.draftChanged();
     }
   });
-  element("[data-edit]").addEventListener("input", () => {
-    if (!dirty && session.hasActiveChapter)
-      draftChapterId = session.activeChapter.id;
-    draftBookId ??= session.state.book.id;
-    dirty = true;
-    ports.draftChanged();
+  const STATUSES: readonly ChapterStatus[] = [
+    "Not started",
+    "Drafting",
+    "Revising",
+    "Complete",
+  ];
+  const entries = () => ({
+    title: title.value,
+    status: STATUSES.find((value) => value === status.value) ?? "Not started",
+    wordTarget: target.value,
   });
-  const applyDetails = () => {
-    if (
-      !session.hasActiveChapter ||
-      (draftChapterId && draftChapterId !== session.activeChapter.id)
-    ) {
+  const stored = (chapter: WritingChapter) => ({
+    title: chapter.title,
+    status: chapter.status ?? "Not started",
+    wordTarget: chapter.wordTarget ?? null,
+  });
+  /** Save valid details as typed; keep invalid ones here, named. */
+  const settleDetails = () => {
+    if (!session.hasActiveChapter) return;
+    const chapter = session.activeChapter;
+    if (draftChapterId && draftChapterId !== chapter.id) {
       message(
         "These details belong to a different chapter. Download a recovery copy before continuing.",
       );
-      return false;
+      return;
     }
-    const chosenStatus = (
-      ["Not started", "Drafting", "Revising", "Complete"] as const
-    ).find((value) => value === status.value);
-    if (!chosenStatus) return false;
-    if (
-      run({
-        kind: "update",
-        id: session.activeChapter.id,
-        title: title.value,
-        status: chosenStatus,
-        wordTarget: target.value === "" ? null : Number(target.value),
-      })
-    ) {
-      dirty = false;
-      draftChapterId = undefined;
-      draftBookId = undefined;
-      ports.draftChanged();
-      return true;
-    }
-    return false;
+    const draft = chapterDetailsDraft(stored(chapter), entries());
+    if (draft.kind === "apply") {
+      const saved = run(
+        { kind: "update", id: chapter.id, ...draft.value },
+        true,
+      );
+      problem = saved ? undefined : "They could not be saved yet.";
+    } else problem = draft.kind === "invalid" ? draft.problem : undefined;
+    if (problem) {
+      draftChapterId ??= chapter.id;
+      draftBookId ??= session.state.book.id;
+    } else draftChapterId = draftBookId = undefined;
+    render();
+    ports.draftChanged();
   };
-  element("[data-edit]").addEventListener("submit", (event) => {
-    event.preventDefault();
-    applyDetails();
-  });
-  // Leaving a field applies it, so a typed title never holds the page.
-  element("[data-edit]").addEventListener("change", () => {
-    if (dirty) applyDetails();
-  });
-  element("[data-discard]").addEventListener("click", () => {
-    dirty = false;
+  element("[data-edit]").addEventListener("input", settleDetails);
+  // Enter in a field has nothing left to submit.
+  element("[data-edit]").addEventListener("submit", (event) =>
+    event.preventDefault(),
+  );
+  const discardDetails = () => {
+    problem = undefined;
     draftChapterId = draftBookId = undefined;
     message("");
     render();
     ports.draftChanged();
+  };
+  element("[data-discard]").addEventListener("click", () => {
+    discardDetails();
     title.focus();
   });
   for (const input of [newTitle, newAct])
@@ -227,7 +234,8 @@ export function mountChapterOrganizationView(
       if (ports.choose(id)) return;
       if (!blockedByDraft())
         message(
-          "Save or recover pending chapter text and notes before opening another chapter.",
+          ports.blocker() ??
+            "Save or recover pending chapter text and notes before opening another chapter.",
         );
     },
     drop(dragged, target) {
@@ -252,11 +260,22 @@ export function mountChapterOrganizationView(
       act.hidden =
       element("[data-actions]").hidden =
         !current;
-    if (!dirty) {
+    // Typed spacing is kept while it saves as the same details.
+    if (
+      !problem &&
+      (!current ||
+        chapterDetailsDraft(stored(current), entries()).kind !== "unchanged")
+    ) {
       title.value = current?.title ?? "";
       status.value = current?.status ?? "Not started";
       target.value = current?.wordTarget?.toString() ?? "";
     }
+    setLiveText(
+      element("[data-details-pending]"),
+      problem && current
+        ? `${problem} Until then the chapter keeps “${current.title}”.`
+        : "",
+    );
     const key = JSON.stringify([book.groups, book.trash, editable]);
     if (structureKey !== key) {
       structureKey = key;
@@ -299,12 +318,12 @@ export function mountChapterOrganizationView(
     >("input, select, button:not([data-open])"))
       input.disabled = !editable;
     const index = chapters.findIndex((chapter) => chapter.id === current?.id);
-    // Controls stay enabled while details are typed: pressing one moves
-    // focus out of the field first, which applies the details.
+    // Details save as typed, so the controls stay enabled; details that
+    // cannot be saved refuse the change and say why.
     element<HTMLButtonElement>("[data-up]").disabled = !editable || index <= 0;
     element<HTMLButtonElement>("[data-down]").disabled =
       !editable || index === chapters.length - 1;
-    element("[data-discard]").hidden = !dirty;
+    element("[data-discard]").hidden = !problem;
     element("[data-remove]").textContent = current
       ? `Remove chapter “${current.title}”`
       : "Remove chapter";
@@ -329,20 +348,30 @@ export function mountChapterOrganizationView(
       first?.scrollIntoView({ block: "center" });
     },
     /**
-     * Before another chapter opens: apply typed details, or drop an empty
-     * title. Returns false, naming the field, when details must stay.
+     * Before another chapter opens: details already saved as typed, and an
+     * empty title is dropped. Returns false, naming the problem, when
+     * details that hold text cannot be saved.
      */
     settle(): boolean {
-      if (!dirty || applyDetails()) return true;
+      if (!problem) return true;
       if (hasUnsafeWork()) {
+        blockedByDraft();
         title.focus();
         return false;
       }
-      dirty = false;
-      draftChapterId = draftBookId = undefined;
-      message("");
-      render();
+      discardDetails();
       return true;
+    },
+    /** The open chapter's details, while they cannot be saved. */
+    pending(): PendingForm | undefined {
+      if (!problem) return undefined;
+      return {
+        name: "Chapter details",
+        show: () => {
+          element<HTMLDetailsElement>("details").open = true;
+          title.focus();
+        },
+      };
     },
     recoveryDraft: () =>
       hasUnsafeWork() || newTitle.value || newAct.value

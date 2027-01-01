@@ -40,31 +40,25 @@ test("idle pages never repeat their announcements", async ({ page }) => {
   await page.getByLabel("Goal target words", { exact: true }).fill("100");
   await page.getByLabel("Goal start date", { exact: true }).fill("2020-01-01");
   await page.getByLabel("Goal end date", { exact: true }).fill("2099-12-31");
-  await page
-    .getByRole("button", { name: "Save writing goal", exact: true })
-    .click();
   await expect(page.locator("#save-status")).toHaveText("Saved");
   const summary = page.locator("[data-goal-summary]");
   await expect(summary).toContainText("97 words remain.");
   await expectQuietWhileIdle(page);
 
-  // Unsaved form text is mentioned once, not on every check.
-  await page.getByLabel("Book title", { exact: true }).fill("Harbour");
-  await page.getByLabel("Goal target words", { exact: true }).fill("200");
+  // A form that cannot save yet is mentioned once, not on every check.
+  const title = page.getByLabel("Book title", { exact: true });
+  await title.fill("");
   await expect(
-    page.getByText("Book details have unsaved changes."),
+    page.getByText("Enter a book title. Until then the book keeps"),
   ).toBeVisible();
   await expectQuietWhileIdle(page);
+  await title.fill("Harbour");
+  await expect(page.locator("#save-status")).toHaveText("Saved");
 
   // A real change is still announced.
-  await page
-    .getByRole("button", { name: "Save writing goal", exact: true })
-    .click();
+  await page.getByLabel("Goal target words", { exact: true }).fill("200");
   await expect(summary).toContainText("197 words remain.");
   expect(await announced(page)).toContain(await summary.textContent());
-  await page
-    .getByRole("button", { name: "Save book details", exact: true })
-    .click();
   await expect(page.locator("#save-status")).toHaveText("Saved");
 
   await page

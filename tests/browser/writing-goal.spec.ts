@@ -11,9 +11,6 @@ test("create, explicitly revise and remove a goal without changing saved writing
   await page.getByLabel("Goal target words", { exact: true }).fill("10");
   await page.getByLabel("Goal start date", { exact: true }).fill("2026-12-10");
   await page.getByLabel("Goal end date", { exact: true }).fill("2026-12-12");
-  await page
-    .getByRole("button", { name: "Save writing goal", exact: true })
-    .click();
   await expect(page.locator("[data-goal-summary]")).toContainText(
     "suggested target: 4 words",
   );
@@ -25,7 +22,7 @@ test("create, explicitly revise and remove a goal without changing saved writing
     "suggested target: 4 words",
   );
   await page
-    .getByRole("button", { name: "Save writing goal", exact: true })
+    .getByRole("button", { name: "Recalculate daily target", exact: true })
     .click();
   await expect(page.locator("[data-goal-summary]")).toContainText(
     "suggested target: 2 words",
@@ -113,11 +110,13 @@ test("an invalid goal draft stays visible and is protected by navigation and rec
   await page.getByLabel("Goal target words", { exact: true }).fill("50");
   await page.getByLabel("Goal start date", { exact: true }).fill("2026-12-12");
   await page.getByLabel("Goal end date", { exact: true }).fill("2026-12-10");
-  await page
-    .getByRole("button", { name: "Save writing goal", exact: true })
-    .click();
-  await expect(page.locator("[data-goal-error]")).toContainText(
-    "real calendar dates",
+  await expect(page.locator("[data-goal-pending]")).toContainText(
+    "The end date must be on or after the start date.",
+  );
+  // The save bar names the waiting form instead of claiming Saved.
+  await expect(page.locator("#save-status")).toHaveText("Unsaved");
+  await expect(page.locator("#save-pending")).toContainText(
+    "Writing goal not saved yet.",
   );
   await page
     .getByRole("link", { name: "Writing progress", exact: true })

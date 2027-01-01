@@ -13,6 +13,8 @@ const PERMANENT_REMOVALS = [
 interface Group {
   /** The dialog's or form's opening tag, to name it in a failure. */
   group: string;
+  /** A form that saves as typed, so it has no action to mark. */
+  autosaves: boolean;
   solid: { label: string; danger: boolean }[];
 }
 
@@ -39,6 +41,9 @@ function solidActions(page: Page) {
     );
     const inGroups = [...groups].map((group) => ({
       group: group.outerHTML.slice(0, group.outerHTML.indexOf(">") + 1),
+      autosaves: group.matches(
+        "#book-details form:not(#writing-goal form), #writing-goal form, #chapter-organization form[data-edit]",
+      ),
       solid: [...group.querySelectorAll("button")].filter(solid).map((b) => ({
         label: b.textContent?.trim() ?? "",
         danger: getComputedStyle(b).backgroundColor === error,
@@ -54,7 +59,7 @@ function solidActions(page: Page) {
   });
 }
 
-test("each dialog and form on the writing page has exactly one main action", async ({
+test("each dialog and form on the writing page has one main action, or saves as typed", async ({
   page,
 }) => {
   await openBook(page);
@@ -85,7 +90,14 @@ test("each dialog and form on the writing page has exactly one main action", asy
   // The writing page's dialogs and its book, chapter, planning and
   // citation forms, at the least.
   expect(groups.length).toBeGreaterThanOrEqual(25);
-  for (const { group, solid } of groups as Group[]) {
+  const autosaving = (groups as Group[]).filter((g) => g.autosaves);
+  // Book details, the writing goal and chapter details save as typed.
+  expect(autosaving).toHaveLength(3);
+  for (const { group, solid, autosaves } of groups as Group[]) {
+    if (autosaves) {
+      expect(solid, group).toEqual([]);
+      continue;
+    }
     expect(solid, group).toHaveLength(1);
     const [action] = solid;
     expect(action?.danger, `${group} ${action?.label}`).toBe(
@@ -101,8 +113,6 @@ test("each dialog and form on the writing page has exactly one main action", asy
       "Paste plain text",
       "Save footnote",
       "Add picture",
-      "Save book details",
-      "Save writing goal",
       "Create chapter",
       "Add card",
       "Create map",

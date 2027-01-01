@@ -149,7 +149,6 @@ export async function organizeChapters(page: Page) {
     .getByLabel("Chapter status", { exact: true })
     .selectOption("Revising");
   await page.getByLabel("Chapter word target (optional)").fill("3000");
-  await activate(page, "Save chapter details");
   await saved(page);
   await activate(page, REMOVE_CHAPTER);
   await saved(page);
@@ -166,7 +165,6 @@ export async function organizeChapters(page: Page) {
 
 export async function reviseGoal(page: Page) {
   await page.getByLabel("Goal target words", { exact: true }).fill("60000");
-  await activate(page, "Save writing goal");
   await expect(page.locator("[data-goal-summary]")).toContainText(
     "suggested target",
   );

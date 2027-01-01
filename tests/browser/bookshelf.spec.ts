@@ -136,9 +136,6 @@ test("the shelf counts only manuscript words and caps the goal at 100%", async (
   await page.getByLabel("Goal target words", { exact: true }).fill("2");
   await page.getByLabel("Goal start date", { exact: true }).fill("2026-12-01");
   await page.getByLabel("Goal end date", { exact: true }).fill("2026-12-31");
-  await page
-    .getByRole("button", { name: "Save writing goal", exact: true })
-    .click();
   await page.getByLabel("Chapter text", { exact: true }).fill("One two three");
   await page
     .getByRole("button", { name: "Add chapter note", exact: true })

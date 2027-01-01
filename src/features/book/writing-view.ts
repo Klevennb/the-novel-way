@@ -132,17 +132,22 @@ export function mountWritingView(
     scheduleSave,
     draftChanged: () => refresh(),
   });
+  /** What holds chapter changes back, named so the author can act on it. */
+  function chapterBlocker(): string | undefined {
+    if (rawDraft !== undefined || editorFailed)
+      return "The chapter text could not be saved. Retry it, or download a recovery copy, before changing chapters.";
+    if (richEditor?.hasUnsafeWork())
+      return "Finish or cancel the picture or footnote you are adding before changing chapters.";
+    if (notes.hasUnsafeWork())
+      return "A private note could not be saved. Download a recovery copy before changing chapters.";
+    return undefined;
+  }
   const organization = mountChapterOrganizationView(
     element("#chapter-organization"),
     session,
     {
       scheduleSave,
-      canChange: () =>
-        rawDraft === undefined &&
-        !editorFailed &&
-        !richEditor?.hasUnsafeWork() &&
-        !notes.hasUnsafeWork() &&
-        !details.hasUnsafeWork(),
+      blocker: () => chapterBlocker(),
       draftChanged: () => refresh(),
       open: (chapterId, focusText) => switcher.open(chapterId, focusText),
       choose: (chapterId) => switcher.choose(chapterId),
@@ -199,7 +204,13 @@ export function mountWritingView(
     pictures,
     scheduleSave,
     choices,
+    draftChanged: () => refresh(),
   });
+  /** Page forms whose entries cannot be saved yet, in page order. */
+  const pendingForms = () =>
+    [...details.pending(), organization.pending()].filter(
+      (form) => form !== undefined,
+    );
   const citationsPage = element<HTMLElement>("#citations");
   const focus = mountFocusMode(
     root,
@@ -207,6 +218,11 @@ export function mountWritingView(
     choices,
     () => !editorFailed && citationsPage.hidden && session.hasActiveChapter,
   );
+  // The save bar names a waiting form; this goes to it, out of focus mode.
+  element("#show-pending").addEventListener("click", () => {
+    focus.leave();
+    pendingForms()[0]?.show();
+  });
   // Return to the chapter, cursor and scroll position of the last visit.
   const place = createPlaceMemory(session, places, {
     cursor: () => richEditor?.cursor(),
@@ -341,10 +357,12 @@ export function mountWritingView(
       label: saveStatusLabel(state.status, {
         notesFailed: notes.hasUnsafeWork(),
         editorUnsaved: !!richEditor?.hasUnsafeWork(),
+        formsPending: pendingForms().length > 0,
       }),
       words: activeChapter() ? countWords(session.activeChapter.document) : 0,
       state,
       retrying: autosave.retrying,
+      pendingForms: pendingForms().map((form) => form.name),
     });
     const readOnly = state.access !== "editable";
     const ownership = element<HTMLElement>("#ownership");

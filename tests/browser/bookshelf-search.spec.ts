@@ -124,7 +124,6 @@ test("changes from another tab refresh a filtered shelf without reloading or mov
   await other
     .getByLabel("Author name (optional)", { exact: true })
     .fill("Ada Byron");
-  await other.getByRole("button", { name: "Save book details" }).click();
   await other
     .getByRole("textbox", { name: "Chapter text", exact: true })
     .fill("Two words");
@@ -145,7 +144,6 @@ test("changes from another tab refresh a filtered shelf without reloading or mov
     "River Song",
   ]);
   await other.getByLabel("Book title", { exact: true }).fill("Orchard");
-  await other.getByRole("button", { name: "Save book details" }).click();
   await expect(titles(page)).toHaveText(["Mountain", "River Song"]);
   await expect(searchbox(page)).toHaveValue("ada");
   expect(
