@@ -31,7 +31,7 @@ export function mountCardEditor(
     <form data-edit-card><label for="card-kind">Card type</label><select id="card-kind">${kindOptions}</select>
     <label for="card-title">Card title</label><input id="card-title" required>
     <label for="card-body">Card text</label><textarea id="card-body" rows="4"></textarea>
-    <button>Save card</button><button type="button" data-discard>Discard card changes</button></form>
+    <button data-main>Save card</button><button type="button" data-discard>Discard card changes</button></form>
     <div data-placement></div>
     <h4>Linked chapters</h4><ul data-links></ul>
     <label for="card-chapter">Chapter to link</label><select id="card-chapter"></select><button type="button" data-link>Link chapter</button>

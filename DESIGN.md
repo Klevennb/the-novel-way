@@ -256,7 +256,7 @@ Plain, labeled and steady. They have no motion or hover color unless noted.
 - **Focus:** a 3px solid Pine Ink outline, offset 3px. Bookshelf menus, notices and removal dialogs use 2px and 2px. The chapter text, a large surface you sit inside, takes a 2px Pine Ink edge inside its border instead.
 - **Disabled:** 60 to 65% opacity or a Pencil Gray label, with a default cursor.
 
-**The One Solid Action Rule.** Each view or dialog has at most one solid green button: its main action. Everything else is outlined or quiet. Pressed toggles do not count.
+**The One Solid Action Rule.** Each view, form or dialog has at most one solid green button: its main action. Everything else is outlined or quiet. Pressed toggles and the open chapter in the chapter list show a state, so they do not count. On the writing page every form and dialog marks its main action with `data-main`, and only the three permanent removals (Remove restore point, Remove permanently, Reclaim files) use Danger, marked `data-danger`. Moving a chapter, card, map or note away is reversible and stays outlined.
 
 ### Cards / Containers
 
@@ -327,7 +327,7 @@ A 2:3 Page White sheet with a hairline border and a serif title. A 1.1rem by 2px
 Where the app does not yet follow this system. Follow the rules above in new work, and close these gaps when a page is next changed.
 
 - **Type:** the setup page sets buttons, labels and fields in Georgia. Progress and Beta Reading set their page titles in sans.
-- **Main actions:** most pages outline every button, including Create book and Download PDF.
+- **Main actions:** the writing page follows the One Solid Action Rule. Other pages still outline every button, including Create book and Download PDF.
 - **Target size:** some setup fields are 37px tall. The writing page's buttons and fields meet 44px.
 - **Field borders:** the writing page uses Field Sage. Fields on the other pages still use Rule Sage, at only 1.9:1 against white; WCAG 2.2 AA asks for 3:1 where a border is what identifies a field.
 - **Native controls:** outside the writing page, checkboxes and radio buttons use the browser's accent color, often blue, instead of Pine Ink.

@@ -31,7 +31,7 @@ export function mountCardPlacement(
   root.innerHTML = `<form data-position><fieldset><legend>Position on the board</legend>
     <label for="card-x">Horizontal position</label><input id="card-x" type="number" min="0" max="${BOARD_EXTENT.width}" step="1" required>
     <label for="card-y">Vertical position</label><input id="card-y" type="number" min="0" max="${BOARD_EXTENT.height}" step="1" required>
-    <button>Move to position</button>
+    <button data-main>Move to position</button>
     <div role="group" aria-label="Move card in steps">${stepButtons}</div></fieldset></form>
     <div role="group" aria-label="List order"><button type="button" data-order="up">Move earlier in list</button><button type="button" data-order="down">Move later in list</button></div>`;
   const x = requiredElement<HTMLInputElement>(root, "#card-x");

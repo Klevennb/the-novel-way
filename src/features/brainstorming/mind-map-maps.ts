@@ -17,9 +17,9 @@ export function mountMapManager(
     <form data-new-map><fieldset><legend>New mind map</legend>
     <label for="new-map-name">New map name</label><input id="new-map-name" required>
     <label for="new-map-topic">Central topic</label><input id="new-map-topic" placeholder="Defaults to the map name">
-    <button>Create map</button></fieldset></form>
+    <button data-main>Create map</button></fieldset></form>
     <form data-rename-map><label for="map-name">Map name</label><input id="map-name" required>
-    <button>Rename map</button><button type="button" data-discard>Discard name change</button>
+    <button data-main>Rename map</button><button type="button" data-discard>Discard name change</button>
     <button type="button" data-remove-map>Remove map</button></form>`;
   const choice = requiredElement<HTMLSelectElement>(root, "#map-choice");
   const newName = requiredElement<HTMLInputElement>(root, "#new-map-name");

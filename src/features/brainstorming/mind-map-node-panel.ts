@@ -35,9 +35,9 @@ export function mountNodePanel(
     <div data-editor>
     <form data-edit-node><label for="node-title">Node title</label><input id="node-title" required>
     <label for="node-body">Node notes</label><textarea id="node-body" rows="3"></textarea>
-    <button>Save node</button><button type="button" data-discard>Discard node changes</button></form>
+    <button data-main>Save node</button><button type="button" data-discard>Discard node changes</button></form>
     <form data-add-node><label for="branch-title">New branch title</label><input id="branch-title" required>
-    <button>Add child branch</button><button type="button" data-add-sibling>Add sibling branch</button></form>
+    <button data-main>Add child branch</button><button type="button" data-add-sibling>Add sibling branch</button></form>
     <div role="group" aria-label="Move selected branch">${MOVES.map(
       ([move, label]) =>
         `<button type="button" data-move="${move}">${label}</button>`,

@@ -149,6 +149,23 @@ button {
   cursor: pointer;
 }
 /*
+ * The One Solid Action Rule: a form's or dialog's main action is solid Pine
+ * Ink, and only confirming a permanent removal is solid Correction Red.
+ * Every other button stays outlined. The IDs outrank panel button rules.
+ */
+:is(#app, aside) button:is([data-main], [data-danger]) {
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+  border-radius: 0.375rem;
+}
+:is(#app, aside) button[data-danger] {
+  background: var(--error);
+  border-color: var(--error);
+}
+/*
  * Every field on the page, in the control font at the shared target size.
  * Zero specificity, so a feature's own width and spacing still apply.
  */

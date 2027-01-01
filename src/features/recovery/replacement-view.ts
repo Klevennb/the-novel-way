@@ -53,7 +53,7 @@ export function mountReplacementView(
     <p id="replacement-message" aria-live="polite"></p><p id="replacement-error" role="alert"></p>
     </section>
     <dialog aria-labelledby="replacement-confirm-title"><h2 id="replacement-confirm-title"></h2><p id="replacement-summary"></p>
-    <button id="replacement-keep" autofocus>Keep current book</button><button id="replacement-confirm">Start new book</button></dialog>`;
+    <button id="replacement-keep" autofocus>Keep current book</button><button id="replacement-confirm" data-main>Start new book</button></dialog>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Replacement control missing: ${selector}`);

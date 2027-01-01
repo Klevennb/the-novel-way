@@ -75,7 +75,7 @@ export function mountCitationForm(
       <p><label for="citation-kind">Source type</label><select id="citation-kind" data-field="kind">${CITATION_KINDS.map((kind) => `<option value="${kind}">${CITATION_KIND_LABELS[kind]}</option>`).join("")}</select></p>
       ${TEXT_FIELDS.map(fieldMarkup).join("")}
       <p data-form-error role="alert"></p>
-      <p><button type="submit" data-submit>Add citation</button> <button type="button" data-cancel hidden>Cancel editing</button></p>
+      <p><button type="submit" data-submit data-main>Add citation</button> <button type="button" data-cancel hidden>Cancel editing</button></p>
     </form>`;
   const element = <T extends HTMLElement>(selector: string) =>
     requiredElement<T>(root, selector);
