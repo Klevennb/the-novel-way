@@ -58,6 +58,7 @@ import {
   withMarkerStyle,
 } from "./footnote-view";
 import type { MarkerStyle } from "./marker-labels";
+import type { PastedClipboard } from "./paste";
 import {
   EDITOR_SHORTCUTS as KEYS,
   applePlatform,
@@ -495,7 +496,7 @@ export class EditorSession<T extends AnchoredItem> {
     onChange?: () => void,
     options: {
       label?: string;
-      onPaste?: (html: string, text: string) => void;
+      onPaste?: (clipboard: PastedClipboard) => void;
       onError?: (error: unknown) => void;
       /** Local display URLs for picture blocks. */
       pictureSource?: PictureSource;
@@ -570,12 +571,11 @@ export class EditorSession<T extends AnchoredItem> {
           event.preventDefault();
           if (!this.editable) return true;
           try {
-            options.onPaste(
-              event.clipboardData?.files.length
-                ? "<unsupported-file></unsupported-file>"
-                : (event.clipboardData?.getData("text/html") ?? ""),
-              event.clipboardData?.getData("text/plain") ?? "",
-            );
+            options.onPaste({
+              html: event.clipboardData?.getData("text/html") ?? "",
+              text: event.clipboardData?.getData("text/plain") ?? "",
+              files: event.clipboardData?.files.length ?? 0,
+            });
           } catch (error) {
             if (this.onError) this.onError(error);
             else throw error;

@@ -212,8 +212,11 @@ Ticket 05 adds `EditingWorkspace` over an injected controlled repository, owners
 
 Ticket 11 connects the validated manuscript editor to the production writing
 session through `editDocument`, preserving the canonical content boundary and
-fenced save queue. `rich-writing-view` owns editor lifecycle, formatting, paste
-admission and history; the writing view owns draft recovery and autosave.
+fenced save queue. `rich-writing-view` owns editor lifecycle, formatting and
+history, and `paste-view` the note after a paste; the writing view owns draft
+recovery and autosave. `manuscript/paste.ts` reads pasted HTML, keeping the
+formatting the manuscript supports and naming what it leaves out
+([ADR 0057](docs/adr/0057-paste-keeps-supported-formatting.md)).
 Writing preferences live in book schema 5 separately from manuscript content,
 reader and print inputs. Existing schema 1–4 snapshots normalize in memory;
 loading never rewrites source records. See [the formatted-writing decision](docs/adr/0010-formatted-writing-and-preferences.md).

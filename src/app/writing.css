@@ -106,6 +106,26 @@ section {
   flex: 1 1 20rem;
   margin: 0.5rem 0;
 }
+/* After a paste that left formatting out: a quiet note above the text. */
+.paste-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space);
+  margin-block: 0 var(--space);
+  padding: 0 var(--space);
+  font: 1rem/1.5 var(--control-font);
+  background: var(--aside);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+}
+.paste-notice[hidden] {
+  display: none;
+}
+.paste-notice p {
+  flex: 1 1 20rem;
+  margin: 0.5rem 0;
+}
 .access-notice[data-access="editable"] {
   position: absolute;
   width: 1px;

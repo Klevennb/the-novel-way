@@ -14,3 +14,6 @@
 *.ttf binary
 *.otf binary
 *.pdf binary
+
+# Clipboard captures keep the exact bytes the word processor provided.
+tests/browser/fixtures/clipboard/* -text

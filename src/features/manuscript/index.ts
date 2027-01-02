@@ -95,4 +95,5 @@ export function openEditor(raw: unknown, rawNotes: unknown = []) {
 export function openAnchoredEditor(raw: unknown, rawAnchors: unknown = []) {
   return open(raw, rawAnchors, (value) => trackedAnchorsSchema.parse(value));
 }
-export { validatePaste, plainTextPaste } from "./paste";
+export { readPaste, plainTextPaste } from "./paste";
+export type { PasteRemoval, PasteResult, PastedClipboard } from "./paste";

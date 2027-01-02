@@ -221,13 +221,15 @@ chapter editing session. Changing chapters or reopening starts a new undo histor
 
 ### Paste text
 
-Paste accepts supported semantic HTML and plain text. Unsupported elements,
-styles, links, lists, pictures, and nested block structures open a warning before
-the manuscript changes. Choose **Paste plain text** or **Cancel paste**; the app
-does not silently strip unsupported content into the manuscript.
+Paste from Word, Google Docs or a web page keeps paragraphs, headings 1 to 3,
+quotations, scene breaks, bold and italics. Fonts, colors, underlining, links,
+list bullets, tables and smaller headings are left out, and their text is kept.
+A note above the text names what was left out; choose **Dismiss** to close it.
+If the formatting can't be read, the plain text is pasted and the note says so.
 
-Clipboard pictures without text cannot be pasted as plain text. Use the
-**Pictures** panel instead.
+Footnotes, citations or pictures copied from a manuscript ask first: choose
+**Paste plain text** or **Cancel paste**. Pictures are never pasted into the
+text. Use the **Pictures** panel instead.
 
 ### Adjust your writing surface
 

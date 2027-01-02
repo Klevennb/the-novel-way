@@ -32,7 +32,7 @@ test("formatted writing survives undo, redo, preferences and reopening", async (
   await expect(page.getByLabel("Writing size (px)")).toHaveValue("22");
 });
 
-test("paste validates all rich content before insertion and offers explicit plain text", async ({
+test("paste keeps emphasis and asks before pasting copied footnotes as plain text", async ({
   page,
 }) => {
   await openBook(page);
@@ -61,16 +61,14 @@ test("paste validates all rich content before insertion and offers explicit plai
     const data = new DataTransfer();
     data.setData(
       "text/html",
-      '<p>hidden loss</p><img src="https://example.invalid/picture.png">',
+      '<p>hidden loss<sup class="footnote-marker" data-footnote-id="f1"></sup></p>',
     );
     data.setData("text/plain", " visible fallback");
     const event = new Event("paste", { bubbles: true, cancelable: true });
     Object.defineProperty(event, "clipboardData", { value: data });
     element.dispatchEvent(event);
   });
-  await expect(page.getByRole("dialog")).toContainText(
-    "Unsupported pasted content",
-  );
+  await expect(page.getByRole("dialog")).toContainText("Paste as plain text?");
   await expect(editor).not.toContainText("hidden loss");
   await expect(editor).toContainText("Keep existing writing");
   await page
@@ -124,22 +122,24 @@ test("all prose formats preserve exact text and identities and scene breaks pres
   await expect(editor.locator("em")).toHaveText("Exact Unicode café 星");
 });
 
-test("paste admission preserves canonical semantics and refuses unsupported structures as a whole", async ({
+test("paste reading keeps canonical semantics and names what it leaves out", async ({
   page,
 }) => {
   await openBook(page);
   const result = await page.evaluate(async () => {
     const path = "/src/features/manuscript/index.ts";
     const {
-      validatePaste,
+      readPaste,
       plainTextPaste,
     }: typeof import("../../src/features/manuscript") = await import(path);
-    const rich = validatePaste(
+    const read = (html: string, text: string) =>
+      readPaste({ html, text, files: 0 });
+    const rich = read(
       "<h1>Title</h1><h2>Two</h2><h3>Three</h3><blockquote><b>Exact</b><i> prose</i></blockquote><hr><p>A<br>B</p>",
       "fallback",
     );
     const normalize = (value: typeof rich) =>
-      value.kind === "supported"
+      value.kind === "formatted"
         ? value.document.blocks.map((block) => {
             const { id, ...semantic } = block;
             if (!id) throw new Error("Missing block identity");
@@ -151,15 +151,25 @@ test("paste admission preserves canonical semantics and refuses unsupported stru
       plain: plainTextPaste("one\r\ntwo\rthree").blocks.map((block) =>
         "runs" in block ? block.runs : [],
       ),
-      rejected: [
+      leftOut: [
         "<ul><li>list</li></ul>",
         '<p style="color:red">style</p>',
         "<div><p>nested</p></div>",
-        "<script>alert(1)</script>",
         '<p><a href="https://example.org">link</a></p>',
-      ].map((html) => validatePaste(html, "Exact fallback")),
+      ].map((html) => {
+        const value = read(html, "ignored");
+        return value.kind === "formatted"
+          ? {
+              text: value.document.blocks.map((block) =>
+                "runs" in block ? block.runs : [],
+              ),
+              removed: value.removed,
+            }
+          : value.kind;
+      }),
+      script: read("<script>alert(1)</script>", "Exact fallback"),
       inline: normalize(
-        validatePaste(
+        read(
           "<span><b><strong>bold</strong></b> <em>italic</em></span>",
           "fallback",
         ),
@@ -192,9 +202,18 @@ test("paste admission preserves canonical semantics and refuses unsupported stru
     [{ text: "two", marks: [] }],
     [{ text: "three", marks: [] }],
   ]);
-  expect(result.rejected).toEqual(
-    Array(5).fill({ kind: "unsupported", text: "Exact fallback" }),
-  );
+  const run = (text: string) => [[{ text, marks: [] }]];
+  expect(result.leftOut).toEqual([
+    { text: run("list"), removed: ["lists"] },
+    { text: run("style"), removed: ["styling"] },
+    { text: run("nested"), removed: [] },
+    { text: run("link"), removed: ["links"] },
+  ]);
+  // A script holds none of the text, so only the plain text is pasted.
+  expect(result.script).toMatchObject({
+    kind: "plain",
+    document: { blocks: [{ runs: [{ text: "Exact fallback", marks: [] }] }] },
+  });
   expect(result.inline).toEqual([
     {
       kind: "paragraph",

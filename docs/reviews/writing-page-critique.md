@@ -81,9 +81,9 @@ point to the right place.
 
 - [x] **F30** No way to hide the tools and just write. Add a focus mode with
       title, text, status and word count. (ADR 0061)
-- [ ] **F31** Pasting styled text from Word or Google Docs is refused. Drop
+- [x] **F31** Pasting styled text from Word or Google Docs is refused. Drop
       unsupported styling, keep paragraphs and emphasis, and say what was
-      removed. (`validatePaste` in `manuscript/paste.ts`)
+      removed. (`readPaste` in `manuscript/paste.ts`, ADR 0057)
 - [x] **F32** Adding a passage note scrolls the passage away. Keep notes in
       view beside the text and focus without scrolling. (ADR 0059)
 - [x] **F33** Passages with notes aren't marked in the text. Add an
