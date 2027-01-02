@@ -11,7 +11,7 @@ import { pasteNotice } from "./paste-notice";
  * asked before pasting copied footnotes or pictures as plain text.
  */
 export const pasteNoticeMarkup = `<span class="visually-hidden" aria-live="polite" data-paste-announcement></span><div class="paste-notice" hidden><p data-paste-message></p><button type="button" data-paste-dismiss>Dismiss</button></div>`;
-export const pasteDialogMarkup = `<dialog aria-labelledby="paste-title"><h2 id="paste-title">Paste as plain text?</h2><p>The paste contains footnotes, citations or pictures copied from a manuscript, which can’t be pasted as copies. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>`;
+export const pasteDialogMarkup = `<dialog aria-labelledby="paste-title"><h2 id="paste-title">Paste as plain text?</h2><p>The paste contains footnotes, citations or pictures copied from a manuscript, which can’t be pasted as copies. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain data-main>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>`;
 
 export function mountPasteHandling(
   root: HTMLElement,
