@@ -84,20 +84,31 @@ test.each([
   expect(goalLineText(summary, { written, towardTarget: written })).toBe(text);
 });
 
+const off = {
+  focus: false,
+  goalLine: false,
+  bookDetails: false,
+  smartPunctuation: false,
+};
+
 test("stored view choices fall back to off when missing or not understood", () => {
-  expect(parseViewChoices(undefined)).toEqual({
-    focus: false,
-    goalLine: false,
-  });
-  expect(parseViewChoices({ focus: true })).toEqual({
-    focus: true,
-    goalLine: false,
-  });
+  expect(parseViewChoices(undefined)).toEqual(off);
+  expect(parseViewChoices({ focus: true })).toEqual({ ...off, focus: true });
   expect(parseViewChoices({ focus: "yes", goalLine: true })).toEqual({
-    focus: false,
+    ...off,
     goalLine: true,
   });
-  expect(parseViewChoices("focus")).toEqual({ focus: false, goalLine: false });
+  // Choices saved before Book details and smart punctuation were added.
+  expect(parseViewChoices({ focus: true, goalLine: true })).toEqual({
+    ...off,
+    focus: true,
+    goalLine: true,
+  });
+  expect(parseViewChoices({ bookDetails: true, smartPunctuation: 1 })).toEqual({
+    ...off,
+    bookDetails: true,
+  });
+  expect(parseViewChoices("focus")).toEqual(off);
 });
 
 test("a changed choice is saved once and announced to the views", () => {
@@ -111,12 +122,21 @@ test("a changed choice is saved once and announced to the views", () => {
   choices.set({ goalLine: true });
   expect(saved).toEqual([]);
   choices.set({ focus: true });
-  expect(choices.get()).toEqual({ focus: true, goalLine: true });
-  expect(saved).toEqual([{ focus: true, goalLine: true }]);
+  expect(choices.get()).toEqual({ ...off, focus: true, goalLine: true });
+  expect(saved).toEqual([{ ...off, focus: true, goalLine: true }]);
   expect(renders).toBe(1);
+  choices.set({ bookDetails: true });
+  choices.set({ smartPunctuation: true });
+  expect(saved.at(-1)).toEqual({
+    focus: true,
+    goalLine: true,
+    bookDetails: true,
+    smartPunctuation: true,
+  });
+  expect(renders).toBe(3);
   unsubscribe();
   choices.set({ focus: false });
-  expect(renders).toBe(1);
+  expect(renders).toBe(3);
 });
 
 test("focus mode answers Ctrl+Shift+F, or Command+Shift+F on Apple devices", () => {

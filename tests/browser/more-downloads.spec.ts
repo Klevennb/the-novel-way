@@ -49,11 +49,11 @@ test("Back up this book is the one backup action, with transfer and recovery fil
   await expect(moreDownloads(page)).toHaveAttribute("open", "");
   await expect(
     moreDownloads(page).getByRole("heading", { level: 3 }),
-  ).toHaveText([
-    "Book transfer",
-    "Transfer backup check",
-    "Earlier books and legacy recovery",
-  ]);
+  ).toHaveText(["Book transfer", "Transfer backup check"]);
+  // Legacy recovery waits until there is an earlier book to recover.
+  await expect(
+    moreDownloads(page).getByText("Earlier books and legacy recovery"),
+  ).toBeHidden();
 
   expect(await downloadName(page, "Export JSON (pictures not included)")).toBe(
     "the-novel-way-transfer.json",
@@ -61,12 +61,6 @@ test("Back up this book is the one backup action, with transfer and recovery fil
   expect(await downloadName(page, "Download backup of current book")).toMatch(
     /^My book .*\.novelway$/,
   );
-  expect(
-    await downloadName(
-      page,
-      "Download storage diagnostic for all books and pictures",
-    ),
-  ).toBe("the-novel-way-storage-diagnostic.json");
   await expect(
     moreDownloads(page).getByLabel("Import JSON (pictures not included)"),
   ).toBeVisible();
@@ -79,9 +73,7 @@ test("the opened download options fit a phone screen", async ({ page }) => {
   await moreDownloads(page)
     .getByText("More download options", { exact: true })
     .click();
-  await expect(
-    button(page, "Download storage diagnostic for all books and pictures"),
-  ).toBeVisible();
+  await expect(button(page, "Download backup of current book")).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

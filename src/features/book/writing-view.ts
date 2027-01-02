@@ -31,6 +31,12 @@ import {
 import { mountFocusMode } from "./focus-mode";
 import { renderGoalLine } from "./goal-line-view";
 
+/** The browser tab's title on the writing page. */
+export function writingTabTitle(bookTitle: string): string {
+  const title = bookTitle.trim();
+  return title ? `${title} · Write · The Novel Way` : "Write · The Novel Way";
+}
+
 export interface WritingDownloads {
   download(text: string, fileName: string): void;
   navigate(href: string): void;
@@ -105,6 +111,9 @@ export function mountWritingView(
           !state.conflict,
         status: state.status,
         canUndo: session.canUndoNoteRemoval,
+        hasPictures: !!activeChapter()?.document.blocks.some(
+          (block) => block.kind === "picture",
+        ),
       };
     },
     add: () => session.addNote(),
@@ -317,6 +326,8 @@ export function mountWritingView(
     citations.render();
     const state = session.state;
     element<HTMLElement>("h1").textContent = state.book.title;
+    // The novel comes first, so tabs of different books can be told apart.
+    root.ownerDocument.title = writingTabTitle(state.book.title);
     focus.render();
     renderGoalLine(element("#goal-line"), session, choices.get().goalLine);
     if (!draftTargetMatches()) {
@@ -422,6 +433,7 @@ export function mountWritingView(
         },
         failed: showError,
         preferencesChanged: scheduleSave,
+        choices,
         pictures,
         openCitations: (resume) => citations.open(resume),
         // A note opens beside the text, so focus mode gives way to it.

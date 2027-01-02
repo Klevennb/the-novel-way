@@ -42,6 +42,7 @@ test("rejected note commands preserve raw input across refresh and expose it to 
         editable: true,
         status: "saved",
         canUndo: false,
+        hasPictures: false,
       }),
       add: () => undefined,
       addPassage: () => undefined,

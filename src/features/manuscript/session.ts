@@ -66,6 +66,7 @@ import {
 import { clickedNote, noteAtSelection, noteMarks } from "./note-marks";
 import { EditorView } from "prosemirror-view";
 import { isTypedChange, keepTypingRoom } from "./typing-room";
+import { smartPunctuation } from "./smart-punctuation";
 import { keymap } from "prosemirror-keymap";
 import {
   baseKeymap,
@@ -113,6 +114,7 @@ export class EditorSession<T extends AnchoredItem> {
   private onNote?: (id: string, focus: boolean) => void;
   private onInsertFootnote?: () => void;
   private typingRoom = false;
+  private smartTyping: () => boolean = () => false;
 
   constructor(
     document: ManuscriptDocument,
@@ -128,6 +130,7 @@ export class EditorSession<T extends AnchoredItem> {
       doc,
       plugins: [
         history(),
+        smartPunctuation(() => this.smartTyping()),
         footnoteNumbers(),
         noteMarks(
           `Private note. Click to show it, or press ${describeShortcut("note", applePlatform).text}.`,
@@ -512,6 +515,8 @@ export class EditorSession<T extends AnchoredItem> {
       topClearance?: number;
       /** Keep a few lines of space below the caret while typing. */
       typingRoom?: boolean;
+      /** Whether typed quotes and dashes become typographic ones now. */
+      smartPunctuation?: () => boolean;
     } = {},
   ): () => void {
     this.view?.destroy();
@@ -521,6 +526,7 @@ export class EditorSession<T extends AnchoredItem> {
     this.onNote = options.onNote;
     this.onInsertFootnote = options.onInsertFootnote;
     this.typingRoom = options.typingRoom ?? false;
+    this.smartTyping = options.smartPunctuation ?? (() => false);
     this.view = new EditorView(element, {
       state: this.state,
       dispatchTransaction: (transaction) => {

@@ -152,7 +152,8 @@ export function mountBackupView(
       container.append(button);
     }
     if (ports.legacy) {
-      element("#legacy-recovery").hidden = false;
+      // Shown only when there is something to recover or read.
+      const section = element("#legacy-recovery");
       const legacy = element("#legacy-copies");
       legacy.replaceChildren();
       element("#legacy-error").textContent = "";
@@ -178,7 +179,9 @@ export function mountBackupView(
           });
           legacy.append(button);
         }
+        section.hidden = !legacy.childElementCount;
       } catch (cause) {
+        section.hidden = false;
         console.error(
           "Legacy recovery could not be read",
           cause instanceof Error ? cause.name : "Unknown error",
