@@ -61,7 +61,7 @@ test("a JSON transfer is exported, imported over the book and reattached without
   await expect(figure.locator("figcaption")).toHaveText("Low tide");
   await expect(prose(page)).not.toContainText("Later words.");
   await expect(
-    page.getByRole("complementary", { name: "Book transfer" }),
+    page.getByRole("region", { name: "Book transfer" }),
   ).toContainText("Imported");
 
   await activate(page, "Reattach picture file…");

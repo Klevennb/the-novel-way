@@ -28,7 +28,7 @@ novel leaves existing books on the shelf.
 
 1. Writing saves automatically: wait until the status reads **Saved**. Close
    other app tabs, or choose **Release editing control** in them.
-2. Choose **Download full backup**. Keep the `.novelway` file outside the
+2. Choose **Back up this book**. Keep the `.novelway` file outside the
    browser, for example on another drive or a cloud folder you control.
 3. To check the file in a fresh browser profile, choose **Import novel** on
    **My Novels**. Verify the preview, choose **Add novel**, then inspect the

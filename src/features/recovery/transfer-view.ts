@@ -42,7 +42,7 @@ export function mountTransferView(
   root: HTMLElement,
   ports: TransferViewPorts,
 ): TransferView {
-  root.innerHTML = `<section aria-labelledby="transfer-heading"><h2 id="transfer-heading">Book transfer</h2>
+  root.innerHTML = `<section aria-labelledby="transfer-heading"><h3 id="transfer-heading">Book transfer</h3>
     <p><strong>Pictures not included.</strong></p>
     <p class="help">A JSON transfer moves the book's chapters, formatting, notes, writing history, goal, preferences, trash and retained recovery copies to another computer. Pictures not included: each picture keeps its place, caption, description and notes so you can reattach its file there. Use a full backup to keep picture files.</p>
     <button id="transfer-export">Export JSON (pictures not included)</button>

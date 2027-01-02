@@ -13,9 +13,18 @@ export const attachment = (page: Page) =>
 export const upload = (page: Page) =>
   page.getByRole("dialog", { name: /picture/i });
 export const transfer = (page: Page) =>
-  page.getByRole("complementary", { name: "Book transfer" });
+  page.getByRole("region", { name: "Book transfer" });
 export const replacement = (page: Page) =>
-  page.getByRole("complementary", { name: "Transfer backup check" });
+  page.getByRole("region", { name: "Transfer backup check" });
+
+/** Open the collapsed More download options area below Back up this book. */
+export async function openMoreDownloads(page: Page) {
+  const area = page.locator("#more-downloads");
+  if (await area.evaluate((details) => (details as HTMLDetailsElement).open))
+    return;
+  await area.getByText("More download options", { exact: true }).click();
+  await expect(area).toHaveAttribute("open", "");
+}
 
 export interface ChosenFile {
   name: string;
@@ -92,6 +101,7 @@ async function downloaded(page: Page, click: () => Promise<void>) {
 }
 
 export async function exportTransfer(page: Page): Promise<ChosenFile> {
+  await openMoreDownloads(page);
   const buffer = await downloaded(page, () =>
     transfer(page)
       .getByRole("button", { name: "Export JSON (pictures not included)" })
@@ -102,6 +112,7 @@ export async function exportTransfer(page: Page): Promise<ChosenFile> {
 
 /** Download a full backup and choose it back for the replacement check. */
 export async function checkFullBackup(page: Page) {
+  await openMoreDownloads(page);
   const buffer = await downloaded(page, () =>
     replacement(page)
       .getByRole("button", { name: "Download backup of current book" })
@@ -117,6 +128,7 @@ export async function checkFullBackup(page: Page) {
 }
 
 export async function chooseTransfer(page: Page, file: ChosenFile) {
+  await openMoreDownloads(page);
   await transfer(page)
     .getByLabel("Import JSON (pictures not included)")
     .setInputFiles(file);

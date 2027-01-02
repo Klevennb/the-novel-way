@@ -88,7 +88,7 @@ test("the loaded writing app commits canonical prose and activity without a netw
     /^My book \d{4}-\d{2}-\d{2} recovery\.json$/,
   );
   const backup = second.waitForEvent("download");
-  await second.getByRole("button", { name: "Download full backup" }).click();
+  await second.getByRole("button", { name: "Back up this book" }).click();
   const fullBackup = await backup;
   expect(fullBackup.suggestedFilename()).toMatch(
     /^My book \d{4}-\d{2}-\d{2}\.novelway$/,
@@ -204,7 +204,7 @@ test("pictures are added, backed up and restored from local bytes without a netw
     );
   await expect.poll(loaded).toBe(true);
   const backup = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Back up this book" }).click();
   const path = await (await backup).path();
   if (!path) throw new Error("Offline backup is missing");
   await page.getByLabel("Choose full backup").setInputFiles(path);

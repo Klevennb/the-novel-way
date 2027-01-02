@@ -58,7 +58,7 @@ test("downloaded backup restores across browsers on a fresh installation and pre
   await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Back up this book" }).click();
   const download = await downloading;
   expect(download.suggestedFilename()).toMatch(
     /^My book \d{4}-\d{2}-\d{2}\.novelway$/,

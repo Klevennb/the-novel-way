@@ -2,7 +2,7 @@ import { reminderNotice, type BackupReminder } from "./backup-reminder";
 
 /**
  * A quiet line in the save bar while a backup is due, with a link that
- * takes the author to Download full backup. It only reports; the backup
+ * takes the author to Back up this book. It only reports; the backup
  * itself, and its confirmation, stay in the Book backup section.
  */
 export function renderBackupNotice(

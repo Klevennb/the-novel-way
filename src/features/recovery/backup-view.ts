@@ -52,6 +52,11 @@ export interface BackupView {
   refresh(): Promise<void>;
   /** Preview restoring the whole book from a retained restore point. */
   previewRetained(record: RecoveryRecord, history: RecoveryRecord[]): void;
+  /**
+   * Where secondary downloads go, inside the collapsed More download
+   * options area below Back up this book, ahead of legacy recovery.
+   */
+  readonly moreDownloads: HTMLElement;
 }
 
 export function mountBackupView(
@@ -59,14 +64,17 @@ export function mountBackupView(
   ports: BackupViewPorts,
 ): BackupView {
   root.innerHTML = `<section aria-labelledby="backup-title"><h2 id="backup-title">Book backup</h2>
-    <button id="full-backup">Download full backup</button>
+    <button id="full-backup">Back up this book</button>
     <label for="backup-file">Choose full backup</label><input id="backup-file" type="file" accept=".novelway,application/zip">
     <button id="preview-selected">Preview selected backup again</button>
     <p class="help">A full backup includes private authoring material and retained recovery copies. A download request does not prove the file is stored safely outside this browser. Keep and check your downloaded file.</p>
     <p id="backup-reminder" aria-live="polite"></p>
     <p id="backup-message" aria-live="polite"></p><p id="backup-error" role="alert"></p>
     <div id="pending-backups"></div>
-    <details id="legacy-recovery" hidden><summary>Earlier books and legacy recovery</summary><p>These retained copies are separate from this book's history and backups. Restoring one replaces only the currently selected book after preserving its saved state.</p><button id="legacy-diagnostic">Download storage diagnostic for all books and pictures</button><div id="legacy-copies"></div><p id="legacy-error" role="alert"></p></details></section>
+    <details id="more-downloads"><summary>More download options</summary>
+    <p class="help">Files for moving a book to another computer and for recovering older records. To keep this book safe, use Back up this book.</p>
+    <div data-more-downloads></div>
+    <section id="legacy-recovery" aria-labelledby="legacy-title" hidden><h3 id="legacy-title">Earlier books and legacy recovery</h3><p>These retained copies are separate from this book's history and backups. Restoring one replaces only the currently selected book after preserving its saved state.</p><button id="legacy-diagnostic">Download storage diagnostic for all books and pictures</button><div id="legacy-copies"></div><p id="legacy-error" role="alert"></p></section></details></section>
     <dialog aria-labelledby="restore-title"><h2 id="restore-title">Restore full backup</h2><p id="backup-preview"></p>
     <p>This replaces the active book. Its latest saved state will be pinned locally for recovery. Keep your external backup too.</p>
     <button id="cancel-restore" autofocus>Cancel</button><button id="confirm-restore" data-main>Restore this backup</button></dialog>`;
@@ -266,6 +274,7 @@ export function mountBackupView(
   const refresh = () => refreshCandidates().catch(report);
   return {
     refresh,
+    moreDownloads: element<HTMLElement>("[data-more-downloads]"),
     previewRetained(record, history) {
       void run(() => preview({ active: record.saved, recovery: history }));
     },

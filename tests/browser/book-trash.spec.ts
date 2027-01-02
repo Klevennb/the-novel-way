@@ -323,7 +323,7 @@ test("an import matching a trashed novel needs restoration or adds an independen
   await saved(page);
   const original = entryOf(page);
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Back up this book" }).click();
   const file = {
     name: "echo.novelway",
     mimeType: "application/zip",

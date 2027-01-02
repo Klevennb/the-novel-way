@@ -80,7 +80,7 @@ test("full backups share immutable covers safely and JSON never resolves the sou
     active: { book: { cover: { omitted: { name: "harbour.png" } } } },
   });
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Back up this book" }).click();
   const backup = {
     name: "book.novelway",
     mimeType: "application/zip",

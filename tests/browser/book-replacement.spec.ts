@@ -2,11 +2,12 @@ import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
+import { openMoreDownloads } from "./transfer-helpers";
 
 const chapterText = (page: Page) =>
   page.getByRole("textbox", { name: "Chapter text" });
 const replacement = (page: Page) =>
-  page.getByRole("complementary", { name: "Transfer backup check" });
+  page.getByRole("region", { name: "Transfer backup check" });
 
 async function createWrittenBook(page: Page, text: string) {
   await openBook(page);
@@ -16,6 +17,7 @@ async function createWrittenBook(page: Page, text: string) {
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await chapterText(page).fill(text);
   await expect(page.getByRole("status")).toHaveText("Saved");
+  await openMoreDownloads(page);
 }
 
 /** Download a full backup through the replacement workflow. */
