@@ -101,7 +101,8 @@ To add a book later, follow [Start another book](#start-another-book).
 
 ### Customize a bookshelf cover
 
-Open the novel and expand **Book details**. Choose **Upload cover** or
+Open the novel and expand **Book details**, which starts closed and stays
+the way you last left it on this device. Choose **Upload cover** or
 **Change cover** and select a JPEG, PNG or WebP file up to 20 MiB, 16,384
 pixels per side and 40 megapixels. Wait for **Saved**. **Remove cover**
 returns to the title card. These changes leave the manuscript, word count,
@@ -239,6 +240,13 @@ These preferences affect only the writing surface. They do not change manuscript
 content, reader settings, or print layout. Formatting records zero net growth;
 preference changes create no writing activity. Failed saves preserve formatting
 and preferences for retry.
+
+**Make quotes and dashes typographic as you type**, also under Writing
+preferences, is off until you turn it on. Then a straight `"` or `'` becomes
+a curly opening or closing quote (or an apostrophe inside a word), and two
+hyphens become an em dash (—). Press Backspace straight after one to put back
+what you typed. Pasted text is left as it is. The choice is kept on this
+device only, for every book, and never changes text you have already written.
 
 ### Write in focus mode
 

@@ -723,11 +723,14 @@ See [ADR 0054](adr/0054-writing-page-opens-on-the-chapter.md).
 
 ### Writing view choices (browser UI state)
 
-Focus mode and the goal line are kept in `localStorage` under
-`the-novel-way:writing-view` as JSON: `{ focus, goalLine }`, two booleans,
-for every book on the device. A missing or invalid value reads as off. Like
-the writing place, it is not part of any book, backup, transfer or restore
-point. See [ADR 0061](adr/0061-focus-mode-and-goal-line.md).
+Focus mode, the goal line, whether Book details is open, and smart
+punctuation are kept in `localStorage` under `the-novel-way:writing-view` as
+JSON: `{ focus, goalLine, bookDetails, smartPunctuation }`, four booleans,
+for every book on the device. A missing or invalid value reads as off, so
+choices stored before a field existed keep working. Like the writing place,
+it is not part of any book, backup, transfer or restore point. See
+[ADR 0061](adr/0061-focus-mode-and-goal-line.md) and
+[ADR 0066](adr/0066-writing-page-polish.md).
 
 ### General links (beta reading ticket 07)
 
