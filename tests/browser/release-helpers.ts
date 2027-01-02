@@ -224,7 +224,7 @@ async function downloaded(page: Page, click: () => Promise<void>) {
 
 export async function downloadFullBackup(page: Page): Promise<ChosenFile> {
   const buffer = await downloaded(page, () =>
-    page.getByRole("button", { name: "Download full backup" }).click(),
+    page.getByRole("button", { name: "Back up this book" }).click(),
   );
   return { name: "book.novelway", mimeType: "application/zip", buffer };
 }

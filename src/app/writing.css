@@ -1,8 +1,6 @@
 @import "../shared/ui/tokens.css";
 main,
 #backup,
-#replacement,
-#transfer,
 #restore-points,
 #storage {
   max-width: 56rem;
@@ -530,8 +528,6 @@ button:disabled {
 @media (min-width: 76rem) {
   main:has(#writing-page),
   #backup,
-  #replacement,
-  #transfer,
   #restore-points,
   #storage {
     max-width: 72rem;
@@ -542,15 +538,7 @@ button:disabled {
       minmax(0, 1fr);
   }
   /* Sections spanning the wider page keep readable lines and fields. */
-  :is(
-      #book-details,
-      #backup,
-      #replacement,
-      #transfer,
-      #restore-points,
-      #storage
-    )
-    p,
+  :is(#book-details, #backup, #restore-points, #storage) p,
   #writing-page ~ .help {
     max-width: 70ch;
   }
@@ -616,6 +604,35 @@ summary {
   margin-bottom: var(--space);
   min-height: var(--touch-target);
   padding-block: 0.75rem;
+}
+/*
+ * More download options sits inside the Book backup card. Its groups are
+ * plain parts of that card, split by a hairline rule, never cards of their own.
+ */
+#more-downloads {
+  margin-top: var(--space);
+  border-top: 1px solid var(--hairline);
+}
+#more-downloads summary {
+  margin-bottom: 0;
+}
+#more-downloads section {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+#more-downloads [data-more-downloads] > *,
+#more-downloads > section {
+  margin-top: var(--space);
+  padding-top: var(--space);
+  border-top: 1px solid var(--hairline);
+}
+#more-downloads [data-more-downloads] > :empty {
+  display: none;
+}
+#more-downloads h3 {
+  margin-top: 0;
 }
 #rich-editor .ProseMirror {
   min-height: 24rem;

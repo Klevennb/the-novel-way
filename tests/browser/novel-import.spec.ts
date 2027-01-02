@@ -20,7 +20,7 @@ async function backup(page: Page) {
   await addPicture(page, pngFile(), "Coastal light");
   await expect(page.getByRole("status")).toHaveText("Saved");
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Back up this book" }).click();
   const buffer = await readFile(await (await download).path());
   return { name: "book.novelway", mimeType: "application/zip", buffer };
 }

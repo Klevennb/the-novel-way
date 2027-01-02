@@ -46,7 +46,7 @@ export function mountReplacementView(
   root: HTMLElement,
   ports: ReplacementViewPorts,
 ): ReplacementView {
-  root.innerHTML = `<section aria-labelledby="replacement-heading"><h2 id="replacement-heading">Transfer backup check</h2>
+  root.innerHTML = `<section aria-labelledby="replacement-heading"><h3 id="replacement-heading">Transfer backup check</h3>
     <p>Before replacing this novel with a JSON transfer, download and verify its full backup.</p>
     <button id="replacement-download">Download backup of current book</button>
     <label for="replacement-file">Choose the downloaded backup to check</label><input id="replacement-file" type="file" accept=".novelway,application/zip">

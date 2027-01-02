@@ -103,9 +103,7 @@ test("an interrupted handoff remains reviewable after reopening and can be retri
     .getByRole("button", { name: "Restore this backup", exact: true })
     .click();
   await expect(editor).toHaveText("");
-  await page
-    .getByText("Earlier books and legacy recovery", { exact: true })
-    .click();
+  await page.getByText("More download options", { exact: true }).click();
   await page
     .getByRole("button", {
       name: /^Review legacy recovery: My book/,
@@ -129,7 +127,7 @@ test("a takeover while previewing a full backup invalidates confirmation", async
     page.getByRole("textbox", { name: "Chapter text", exact: true }),
   ).toBeEditable();
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Back up this book" }).click();
   const path = await (await downloading).path();
   if (!path) throw new Error("Backup download is missing");
   await page.getByLabel("Choose full backup").setInputFiles(path);

@@ -74,7 +74,7 @@ for (const permission of [
     );
     const downloaded = page.waitForEvent("download");
     await page
-      .getByRole("button", { name: "Download full backup", exact: true })
+      .getByRole("button", { name: "Back up this book", exact: true })
       .click();
     expect((await downloaded).suggestedFilename()).toContain(".novelway");
   });

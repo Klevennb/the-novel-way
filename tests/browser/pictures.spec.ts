@@ -502,7 +502,7 @@ test("a full backup carries pictures, picture notes and trashed pictures to anot
   await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Back up this book" }).click();
   const path = await (await downloading).path();
   if (!path) throw new Error("Backup download is missing");
   const file = {

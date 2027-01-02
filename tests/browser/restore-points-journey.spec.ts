@@ -130,7 +130,7 @@ test("a day after unsaved-to-backup changes, remind gently; expired trash is rem
   );
   await notice.getByRole("link", { name: "Go to backup" }).click();
   await expect(
-    page.getByRole("button", { name: "Download full backup", exact: true }),
+    page.getByRole("button", { name: "Back up this book", exact: true }),
   ).toBeFocused();
   await expect(page.locator("#trash-summary")).toHaveText(
     "1 item in trash; 0 eligible for permanent removal.",
@@ -144,7 +144,7 @@ test("a day after unsaved-to-backup changes, remind gently; expired trash is rem
 
   const download = page.waitForEvent("download");
   await page
-    .getByRole("button", { name: "Download full backup", exact: true })
+    .getByRole("button", { name: "Back up this book", exact: true })
     .click();
   // Named after the book and its writing day in the page's time zone.
   const day = await page.evaluate(() => new Date().toLocaleDateString("en-CA"));

@@ -179,7 +179,7 @@ test("unsaved metadata remains available to recovery and blocks replacement", as
     "Enter a book title. Until then the book keeps “My book”.",
   );
   await expect(page.locator("#save-status")).toHaveText("Unsaved");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Back up this book" }).click();
   await expect(page.locator("#backup-error")).toContainText(
     "Save or download your unsaved draft",
   );

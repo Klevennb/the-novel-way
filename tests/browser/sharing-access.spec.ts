@@ -14,7 +14,7 @@ import {
   status,
   watchService,
 } from "./sharing-helpers";
-import { activate } from "./transfer-helpers";
+import { activate, openMoreDownloads } from "./transfer-helpers";
 
 test.use({ baseURL: APP });
 
@@ -187,6 +187,7 @@ test("credentials stay out of backups, transfers and the writing database", asyn
   await page.goto(`/writing.html${href}`);
   // The panels above these buttons fill in as the page opens, moving them; a
   // pointer click can then press one spot and release another, so use keys.
+  await openMoreDownloads(page);
   const backup = page.waitForEvent("download");
   await activate(page, "Download backup of current book");
   const backupPath = await (await backup).path();

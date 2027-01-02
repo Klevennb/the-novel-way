@@ -8,6 +8,7 @@ import {
   chooseTransfer,
   expectPicturesLoaded,
   exportTransfer,
+  openMoreDownloads,
   pictures,
   pngFile,
   prose,
@@ -53,6 +54,7 @@ test("a JSON transfer carries a book to the other browser without picture files"
   try {
     const target = await fresh.newPage();
     await openBook(target);
+    await openMoreDownloads(target);
     await expect(transfer(target)).toContainText("Pictures not included");
     await expect(
       transfer(target).getByRole("button", { name: /Export JSON/ }),

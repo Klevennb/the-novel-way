@@ -365,7 +365,17 @@ const backup = mountBackupView(mountRequired("#backup"), {
   ),
   restored: reopen,
 });
-const replacement = mountReplacementView(mountRequired("#replacement"), {
+// Transfer files and their backup check sit in the collapsed More download
+// options area, so Back up this book stays the one backup action (ADR 0064).
+function moreDownloadsHost(id: string): HTMLElement {
+  const host = document.createElement("div");
+  host.id = id;
+  backup.moreDownloads.append(host);
+  return host;
+}
+const transferHost = moreDownloadsHost("transfer");
+const replacementHost = moreDownloadsHost("replacement");
+const replacement = mountReplacementView(replacementHost, {
   repository: new BrowserBackupRepository(undefined, { entryId: selection }),
   download: downloadBackup,
   now: ports.now,
@@ -376,7 +386,7 @@ const replacement = mountReplacementView(mountRequired("#replacement"), {
   restored: reopen,
   transferred: (summary) => transfer.showImported(summary),
 });
-const transfer = mountTransferView(mountRequired("#transfer"), {
+const transfer = mountTransferView(transferHost, {
   repository: new BrowserBackupRepository(undefined, { entryId: selection }),
   download: downloadTransfer,
   prepare: prepareBackup,
