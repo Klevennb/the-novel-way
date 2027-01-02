@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test, expect } from "./fixtures";
 import { offlineServer } from "./offline-server";
+import { openPlanning } from "./planning-helpers";
 
 async function removeProfile(profile: string) {
   if (
@@ -29,7 +30,7 @@ test("the idea board and its trash survive a browser restart with the server sto
       "Ready to reopen offline",
     );
     await page.getByRole("button", { name: "Create book" }).click();
-    await page.getByText("Idea board", { exact: true }).click();
+    await openPlanning(page);
     const board = page.locator("#idea-board");
     for (const title of ["Keeper", "Lighthouse", "Storm"]) {
       await board.getByLabel("New card title").fill(title);
@@ -52,7 +53,7 @@ test("the idea board and its trash survive a browser restart with the server sto
   try {
     const page = await reopened.newPage();
     await openBook(page, "writing", server.url);
-    await page.getByText("Idea board", { exact: true }).click();
+    await openPlanning(page);
     const board = page.locator("#idea-board");
     await board.getByRole("button", { name: "List view" }).click();
     await expect(

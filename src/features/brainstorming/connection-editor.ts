@@ -150,6 +150,13 @@ export function mountConnectionEditor(
 
   function render(snapshot: IdeaBoardSnapshot): void {
     const { board } = snapshot;
+    // Connections appear once two cards can be joined, or one exists; text
+    // being typed keeps them in view even if a card goes meanwhile.
+    const drafting = !!label.value || !!edit;
+    root.hidden =
+      board.cards.length < 2 && !board.connections.length && !drafting;
+    requiredElement(root, "[data-edit-connection]").hidden =
+      !board.connections.length && !edit;
     const cards = board.cards.map((card) => ({
       value: card.id,
       text: card.title,

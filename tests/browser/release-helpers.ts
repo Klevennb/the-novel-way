@@ -10,6 +10,7 @@ import {
   prose,
   type ChosenFile,
 } from "./transfer-helpers";
+import { backToWriting, openPlanning } from "./planning-helpers";
 
 /** Author-only text that must never reach the reader, PDF or its metadata. */
 export const PRIVATE = {
@@ -173,7 +174,7 @@ export async function reviseGoal(page: Page) {
 
 /** A card, a map whose central topic is copied to the board, and a link. */
 export async function brainstorm(page: Page) {
-  await board(page).getByText("Idea board", { exact: true }).click();
+  await openPlanning(page);
   await board(page)
     .getByLabel("New card type")
     .selectOption({ label: "Character" });
@@ -183,7 +184,7 @@ export async function brainstorm(page: Page) {
   await expect(
     board(page).getByText("Board saved", { exact: true }),
   ).toBeVisible();
-  await maps(page).getByText("Mind maps", { exact: true }).click();
+  await openPlanning(page);
   await maps(page).getByLabel("New map name").fill("Plot");
   await maps(page).getByLabel("Central topic").fill(PRIVATE.mapTopic);
   await maps(page).getByLabel("New map name").press("Enter");
@@ -212,6 +213,7 @@ export async function brainstorm(page: Page) {
   await expect(
     board(page).getByText("Board saved", { exact: true }),
   ).toBeVisible();
+  await backToWriting(page);
 }
 
 async function downloaded(page: Page, click: () => Promise<void>) {

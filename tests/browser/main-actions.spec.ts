@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { openBook } from "./book-navigation";
 import { test, expect } from "./fixtures";
 import { prose } from "./transfer-helpers";
+import { openPlanning } from "./planning-helpers";
 
 /** Only these confirm a permanent removal, so only these may be red. */
 const PERMANENT_REMOVALS = [
@@ -66,14 +67,9 @@ test("each dialog and form on the writing page has one main action, or saves as 
   await page.getByRole("button", { name: "Create book", exact: true }).click();
   await prose(page).fill("The tide turned early.");
   await expect(page.locator("#save-status")).toHaveText("Saved");
-  // Cards and maps bring their editing forms.
-  await page.evaluate(() =>
-    document
-      .querySelectorAll<HTMLDetailsElement>(
-        ":is(#idea-board, #mind-maps) details",
-      )
-      .forEach((details) => (details.open = true)),
-  );
+  // Cards and maps bring their editing forms. Forms on the hidden writing
+  // page are still read: computed colours do not depend on display.
+  await openPlanning(page);
   const board = page.locator("#idea-board");
   await board.getByLabel("New card title").fill("Ada");
   await board.getByLabel("New card title").press("Enter");

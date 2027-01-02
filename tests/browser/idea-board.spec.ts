@@ -3,6 +3,7 @@ import { openBook } from "./book-navigation";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import { backToWriting, openPlanning } from "./planning-helpers";
 
 const board = (page: Page) => page.locator("#idea-board");
 const surface = (page: Page) => board(page).locator(".idea-board-surface");
@@ -16,16 +17,7 @@ async function createBook(page: Page, text = "Three chapter words") {
   await expect(page.getByRole("status")).toHaveText("Saved");
 }
 async function openBoard(page: Page) {
-  const summary = board(page).getByText("Idea board", { exact: true });
-  const details = summary.locator("..");
-  // Reload and view updates can restore or replace the disclosure.
-  await expect
-    .poll(async () => {
-      if ((await details.getAttribute("open")) === null)
-        await summary.press("Enter");
-      return details.getAttribute("open");
-    })
-    .not.toBeNull();
+  await openPlanning(page);
 }
 /** Add a card using only the keyboard. */
 async function addCard(page: Page, kind: string, title: string, text = "") {
@@ -197,11 +189,13 @@ test("links to removed chapters stay explicit and return when the chapter is res
     .getByLabel("Chapter to link")
     .selectOption({ label: "Second" });
   await board(page).getByRole("button", { name: "Link chapter" }).click();
+  await backToWriting(page);
   await page.getByLabel("Current chapter").selectOption({ label: "Second" });
   await page
     .getByRole("button", { name: "Move chapter up", exact: true })
     .click();
   await page.getByRole("button", { name: REMOVE_CHAPTER }).click();
+  await openBoard(page);
   await expect(
     board(page).getByRole("button", {
       name: "Unlink Second (unavailable: in chapter trash)",
@@ -210,9 +204,11 @@ test("links to removed chapters stay explicit and return when the chapter is res
   await expect(board(page).getByLabel("Chapter to link")).not.toContainText(
     "Second",
   );
+  await backToWriting(page);
   await page
     .getByRole("button", { name: "Restore Second", exact: true })
     .click();
+  await openBoard(page);
   await expect(
     board(page).getByRole("button", { name: "Unlink Second", exact: true }),
   ).toBeVisible();

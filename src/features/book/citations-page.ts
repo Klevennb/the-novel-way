@@ -8,7 +8,8 @@ export interface CitationsPage extends CitationsView {
    * author goes back, so a visit started while citing returns to the text.
    */
   open(returnTo?: () => void): void;
-  close(): void;
+  /** Go back to writing; `refocus` false leaves focus to the next page. */
+  close(refocus?: boolean): void;
 }
 
 /**
@@ -24,6 +25,8 @@ export function mountCitationsPage(
     opener: HTMLButtonElement;
     scheduleSave(): void;
     draftChanged(): void;
+    /** Close any other page that replaces the writing page. */
+    beforeOpen(): void;
   },
 ): CitationsPage {
   const show = (citations: boolean) => {
@@ -54,15 +57,17 @@ export function mountCitationsPage(
   const page: CitationsPage = {
     ...view,
     open(next) {
+      links.beforeOpen();
       returnTo = next;
       show(true);
       view.render();
       view.focus();
     },
-    close() {
+    close(refocus = true) {
       const back = returnTo;
       returnTo = undefined;
       show(false);
+      if (!refocus) return;
       if (back) back();
       else links.opener.focus();
     },

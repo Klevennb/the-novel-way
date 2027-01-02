@@ -13,6 +13,7 @@ import {
   setWritingPreferences,
   takeControlIfNeeded,
 } from "./release-helpers";
+import { openPlanning } from "./planning-helpers";
 
 const shelf = (page: Page) =>
   page.getByRole("link", { name: "Bookshelf" }).click();
@@ -72,10 +73,7 @@ test("two novels resume their own edits with pictures, private material, goal an
   ).toHaveValue("4321");
   await page.getByText("Writing preferences", { exact: true }).click();
   await expect(page.getByLabel("Writing size (px)")).toHaveValue("21");
-  await page
-    .locator("#idea-board")
-    .getByText("Idea board", { exact: true })
-    .click();
+  await openPlanning(page);
   await expect(page.locator(".idea-card", { hasText: "Ada" })).toHaveCount(1);
   await shelf(page);
   await expect(cards).toHaveText(["River", "Mountain"]);

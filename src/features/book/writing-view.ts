@@ -1,4 +1,3 @@
-import { orderedChapters } from "./writing-book";
 import { mountConflictView } from "./conflict-view";
 import type { EditingWorkspace } from "./editing-workspace";
 import { mountRichWritingView } from "./rich-writing-view";
@@ -10,8 +9,8 @@ import { mountChapterNotesView } from "../notes";
 import { mountChapterOrganizationView } from "./chapter-organization-view";
 import { mountBookDetailsView } from "./book-details-view";
 import type { PictureLibrary } from "../media";
-import { mountIdeaBoardView, mountMindMapView } from "../brainstorming";
 import { mountCitationsPage } from "./citations-page";
+import { mountPlanningPage, PLANNING_HASH } from "./planning-page";
 import { createAutosave } from "./autosave";
 import {
   renderSaveBar,
@@ -157,48 +156,27 @@ export function mountWritingView(
     create: () => organization.create("Chapter 1"),
     showTrash: () => organization.showTrash(),
   });
-  const brainstorming = () => {
-    const { book, access, conflict, status, error } = session.state;
-    return {
-      book,
-      chapters: orderedChapters(book).map(({ id, title }) => ({ id, title })),
-      removedChapters: book.trash.map(({ chapter }) => ({
-        id: chapter.id,
-        title: chapter.title,
-      })),
-      editable: access === "editable" && !conflict,
-      status,
-      error,
-    };
-  };
-  const retrySave = () => {
-    void autosave.retryNow();
-  };
-  const board = mountIdeaBoardView(element("#idea-board"), {
-    read: () => {
-      const { book, ...rest } = brainstorming();
-      return { ...rest, bookId: book.id, board: book.ideaBoard };
-    },
-    run: (command) => session.changeIdeaBoard(command),
+  // Planning and Citations each replace the writing page; one at a time.
+  const citationsPage = element<HTMLElement>("#citations");
+  const planning = mountPlanningPage(element("#planning"), session, {
+    writingPage: element("#writing-page"),
+    opener: element("#open-planning"),
     scheduleSave,
-    retry: retrySave,
-    draftChanged: () => refresh(),
-  });
-  const maps = mountMindMapView(element("#mind-maps"), {
-    read: () => {
-      const { book, ...rest } = brainstorming();
-      return { ...rest, bookId: book.id, mindMaps: book.mindMaps };
+    retry: () => {
+      void autosave.retryNow();
     },
-    run: (command) => session.changeMindMaps(command),
-    scheduleSave,
-    retry: retrySave,
     draftChanged: () => refresh(),
+    beforeOpen: () => {
+      if (!citationsPage.hidden) citations.close(false);
+    },
   });
+  const { board, maps } = planning;
   const citations = mountCitationsPage(element("#citations"), session, {
     writingPage: element("#writing-page"),
     opener: element("#open-citations"),
     scheduleSave,
     draftChanged: () => refresh(),
+    beforeOpen: () => planning.close(false),
   });
   const details = mountBookDetailsView(element("#book-details"), session, {
     pictures,
@@ -211,12 +189,15 @@ export function mountWritingView(
     [...details.pending(), organization.pending()].filter(
       (form) => form !== undefined,
     );
-  const citationsPage = element<HTMLElement>("#citations");
   const focus = mountFocusMode(
     root,
     element("#focus-mode"),
     choices,
-    () => !editorFailed && citationsPage.hidden && session.hasActiveChapter,
+    () =>
+      !editorFailed &&
+      citationsPage.hidden &&
+      !planning.isOpen() &&
+      session.hasActiveChapter,
   );
   // The save bar names a waiting form; this goes to it, out of focus mode.
   element("#show-pending").addEventListener("click", () => {
@@ -332,8 +313,7 @@ export function mountWritingView(
     organization.render();
     empty.render();
     notes.render();
-    board.render();
-    maps.render();
+    planning.render();
     citations.render();
     const state = session.state;
     element<HTMLElement>("h1").textContent = state.book.title;
@@ -545,6 +525,8 @@ export function mountWritingView(
   richEditor?.focus();
   if (scrollY !== undefined)
     root.ownerDocument.defaultView?.scrollTo(0, scrollY);
+  // A reload or a link to #planning returns to the Planning page.
+  if (location.hash === PLANNING_HASH) planning.open();
   return {
     hasUnsafeWork,
     rememberPlace: place.remember,
@@ -559,9 +541,8 @@ export function mountWritingView(
       unwatchTabs();
       unwatchChoices();
       focus.dispose();
-      board.dispose();
+      planning.dispose();
       details.dispose();
-      maps.dispose();
       richEditor?.dispose();
     },
   };

@@ -2,6 +2,7 @@ import { openBook } from "./book-navigation";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import { openPlanning } from "./planning-helpers";
 
 const maps = (page: Page) => page.locator("#mind-maps");
 const canvasNode = (page: Page, title: string) =>
@@ -17,16 +18,7 @@ async function createBook(page: Page, text = "Three chapter words") {
   await expect(page.getByRole("status")).toHaveText("Saved");
 }
 async function openMaps(page: Page) {
-  const summary = maps(page).getByText("Mind maps", { exact: true });
-  const details = summary.locator("..");
-  // Reload and view updates can restore or replace the disclosure.
-  await expect
-    .poll(async () => {
-      if ((await details.getAttribute("open")) === null)
-        await summary.press("Enter");
-      return details.getAttribute("open");
-    })
-    .not.toBeNull();
+  await openPlanning(page);
 }
 async function createMap(page: Page, name: string, topic = "") {
   await maps(page).getByLabel("New map name").fill(name);
@@ -391,7 +383,7 @@ test("copy a selected node with the keyboard into independent board and list car
     .press("Enter");
   await saved(page);
   const board = page.locator("#idea-board");
-  await board.getByText("Idea board", { exact: true }).click();
+  await openPlanning(page);
   const card = board.locator(".idea-card", { hasText: "Arrival" });
   await expect(card).toHaveCount(1);
   await board
@@ -416,6 +408,6 @@ test("copy a selected node with the keyboard into independent board and list car
   await expect(
     maps(page).getByLabel("Node title", { exact: true }),
   ).toHaveValue("New arrival");
-  await board.getByText("Idea board", { exact: true }).click();
+  await openPlanning(page);
   await expect(card).toHaveCount(1);
 });
