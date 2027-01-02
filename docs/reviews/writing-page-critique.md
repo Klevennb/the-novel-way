@@ -64,8 +64,8 @@ point to the right place.
       Add Discard and compare values. (ADR 0063)
 - [x] **F16** A pending goal blocks chapter moves with a message that blames
       chapter text and notes. Name the form that is waiting and link to it. (ADR 0063)
-- [ ] **F18** Four similar download actions. Offer one "Back up this book"
-      action and put transfer and recovery files elsewhere.
+- [x] **F18** Four similar download actions. Offer one "Back up this book"
+      action and put transfer and recovery files elsewhere. (ADR 0064)
 
 ## Chapters
 

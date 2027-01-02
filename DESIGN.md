@@ -167,7 +167,7 @@ Warm paper neutrals with a single working ink. Every text color below meets 4.5:
 - **Pencil Gray** (#5b6156): secondary text, hints, metadata and connecting lines.
 - **Rule Sage** (#b9beb0): borders of panels, buttons and table rows, whose text or content already identifies them.
 - **Field Sage** (#808677): the edges of text fields, selects and the chapter text, where the edge is what shows the field. It has 3.75:1 contrast on Control White and 3.47:1 on Desk Cream.
-- **Hairline** (#e0e0d7): decorative edges only, such as cover borders and the bookshelf header rule.
+- **Hairline** (#e0e0d7): decorative edges only, such as cover borders, the bookshelf header rule and the rules between groups inside a card.
 
 ### Named Rules
 
@@ -289,6 +289,8 @@ Save and progress states are written out in words: Unsaved, Saving, Saved, Save 
 On the writing page, status lives in a **save bar** that stays at the top of the window while the book scrolls: the status in bold, the word count, then Retry save (only after a failure), Download recovery copy and Focus mode on the right. In focus mode only **Leave focus mode** stays there until a save fails.
 
 The optional **goal line** sits between the chapter title and the text in 0.9rem Pencil Gray control type with tabular figures, such as "60 words today · 1,607 left today". It is quiet on purpose: never colored, never announced. It is Desk Cream with a hairline border. A failed save turns its border and status Correction Red and shows the error and "Trying again automatically" on their own lines. When a full backup is due, a Pencil Gray line after the word count says so, with a Pine Ink **Go to backup** link; it is never red, because nothing has been lost.
+
+The **Book backup** card has one download, **Back up this book**, with restore beside it. Transfer, the transfer backup check and legacy recovery sit under a collapsed **More download options** summary at the card's foot. Inside it they are plain groups with level 3 headings, split by hairline rules, never cards of their own.
 
 A read-only tab shows an Aside Cream notice with a Pencil Gray border right under the save bar, saying why nothing typed is saved, with Take editing control beside it. Its chapter text turns Aside Cream with a dashed border.
 

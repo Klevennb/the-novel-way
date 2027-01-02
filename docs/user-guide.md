@@ -1,7 +1,8 @@
 # Using The Novel Way
 
 Retained copies from an earlier replaced book appear separately under
-**Earlier books and legacy recovery** in the backup area. They remain in this
+**Earlier books and legacy recovery**, inside **More download options** in the
+backup area. They remain in this
 browser but are excluded from the current book's restore-point list and new
 backup files. Review a legacy copy to restore it explicitly; the current saved
 book is preserved first. For records this app cannot read, download the legacy
@@ -702,7 +703,7 @@ offline once the app is prepared.
 
 ### Download or restore a full backup
 
-Wait for **Saved**, then choose **Download full backup**. Keep the downloaded
+Wait for **Saved**, then choose **Back up this book**. Keep the downloaded
 file outside the browser. Requesting a download does not prove it was durably
 stored; keep and check the external copy.
 
@@ -714,7 +715,11 @@ as `the-novel-way`.
 
 When the book has changed and a day has passed since its last full backup
 request, the save bar says **Backup due**. **Go to backup** takes you to
-**Download full backup**.
+**Back up this book**.
+
+**Back up this book** is the only backup on the page. Files for moving a book
+to another computer, the transfer backup check and legacy recovery sit below
+it, under **More download options**. Open it when you need one of them.
 
 To replace an existing novel, open that novel and use **Choose full backup**
 under **Book backup**. Check the preview before confirming. To keep both
@@ -736,7 +741,8 @@ pruned to fit.
 
 ### Transfer a book without picture files
 
-Under **Book transfer**, choose **Export JSON**. The file includes chapters,
+Open **More download options** under **Book backup**. Under **Book transfer**,
+choose **Export JSON**. The file includes chapters,
 formatting, notes, writing history, goals, preferences, brainstorming, trash,
 and retained recovery copies. Picture positions, captions, descriptions, and
 notes remain, but picture files are excluded.
