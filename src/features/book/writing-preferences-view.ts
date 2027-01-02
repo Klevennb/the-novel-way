@@ -1,4 +1,5 @@
 import type { WritingSession } from "./writing-session";
+import type { ViewChoicesState } from "./view-choices";
 
 const fonts = {
   serif: "Georgia, serif",
@@ -8,7 +9,11 @@ const fonts = {
 export function mountWritingPreferencesView(
   root: HTMLElement,
   session: WritingSession,
-  ports: { preferencesChanged(): void; failed(error: unknown): void },
+  ports: {
+    preferencesChanged(): void;
+    failed(error: unknown): void;
+    choices: ViewChoicesState;
+  },
 ) {
   root.innerHTML = `<details><summary>Writing preferences</summary><p>These settings affect your writing surface only.</p><label>Writing font<select name="font" aria-label="Writing font"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>${[
     ["size", "Writing size (px)", 12, 36, 1],
@@ -21,9 +26,19 @@ export function mountWritingPreferencesView(
       ([name, label, min, max, step]) =>
         `<label>${label}<input aria-label="${label}" aria-describedby="preference-message" name="${name}" type="number" min="${min}" max="${max}" step="${step}"></label>`,
     )
-    .join("")}<p id="preference-message" role="alert"></p></details>`;
+    .join(
+      "",
+    )}<label><input type="checkbox" name="smartPunctuation" aria-describedby="smart-punctuation-help"> Make quotes and dashes typographic as you type</label><p class="help" id="smart-punctuation-help">Straight quotes become curly ones and two hyphens become a dash. Backspace straight after one puts back what you typed. Kept on this device only.</p><p id="preference-message" role="alert"></p></details>`;
   const message = root.querySelector<HTMLElement>("#preference-message");
-  if (!message) throw new Error("Missing writing preference message");
+  const smart = root.querySelector<HTMLInputElement>(
+    '[name="smartPunctuation"]',
+  );
+  if (!message || !smart)
+    throw new Error("Missing writing preference controls");
+  // A device choice, not a book setting: it never schedules a save.
+  smart.addEventListener("change", () =>
+    ports.choices.set({ smartPunctuation: smart.checked }),
+  );
   /** An unfinished number is never saved; the last good setting stays. */
   const unfinished = (input: HTMLInputElement) => {
     input.setAttribute("aria-invalid", "true");
@@ -35,6 +50,7 @@ export function mountWritingPreferencesView(
   };
   root.addEventListener("input", (event) => {
     const target = event.target;
+    if (target === smart) return;
     if (!(
       target instanceof HTMLInputElement || target instanceof HTMLSelectElement
     ))
@@ -73,9 +89,10 @@ export function mountWritingPreferencesView(
   return {
     render() {
       const preferences = session.state.book.writingPreferences;
+      smart.checked = ports.choices.get().smartPunctuation;
       for (const input of root.querySelectorAll<
         HTMLInputElement | HTMLSelectElement
-      >("input,select")) {
+      >("input:not([type=checkbox]),select")) {
         const name = input.name as keyof typeof preferences;
         // Never overwrite a number while the author is still typing it.
         if (input !== input.ownerDocument.activeElement)

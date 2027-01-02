@@ -107,31 +107,31 @@ point to the right place.
 
 ## Polish
 
-- [ ] **F46** Book details always reopens expanded. Start closed and
-      remember the choice.
+- [x] **F46** Book details always reopens expanded. Start closed and
+      remember the choice. (ADR 0066)
 - [x] **F47** The formatting toolbar has no groups and takes three rows on a
       phone. Separate text, block, insert and history actions. (ADR 0062)
 - [x] **F48** Keep a few lines of space below the line being typed (see
       "Tried and dropped"). (ADR 0062)
-- [ ] **F50** Hide tools until they apply: the empty Pictures panel, the
-      picture-note and undo-note buttons, and legacy recovery.
-- [ ] **F51** Some panels touch. Use the same 16px gap everywhere, including
-      below Writing goal.
-- [ ] **F52** The footnote dialog is cramped. Match the citation dialog's
-      576px width.
-- [ ] **F53** "Heading 1" in the text is bigger than the chapter title.
-      Scale manuscript headings below it.
-- [ ] **F54** The heading outline skips levels. Fix the first level and add
-      headings for Organize chapters, Idea board and Mind maps.
-- [ ] **F55** Every book has the same tab title. Put the novel's title
-      first.
-- [ ] **F56** Quotes and dashes stay as typed. Offer optional smart
-      punctuation.
-- [ ] **F57** Boxes sit inside boxes. Use spacing and headings within panels
-      instead of more borders.
-- [ ] **F58** Help text lines reach 158 characters. Cap them near 70.
-- [ ] **F60** On a phone, "Trash" floats between sections. Put more space
-      above the heading than below.
+- [x] **F50** Hide tools until they apply: the empty Pictures panel, the
+      picture-note and undo-note buttons, and legacy recovery. (ADR 0066)
+- [x] **F51** Some panels touch. Use the same 16px gap everywhere, including
+      below Writing goal. (ADR 0066)
+- [x] **F52** The footnote dialog is cramped. Match the citation dialog's
+      576px width. (ADR 0066)
+- [x] **F53** "Heading 1" in the text is bigger than the chapter title.
+      Scale manuscript headings below it. (ADR 0066)
+- [x] **F54** The heading outline skips levels. Fix the first level and add
+      headings for Organize chapters, Idea board and Mind maps. (ADR 0066)
+- [x] **F55** Every book has the same tab title. Put the novel's title
+      first. (ADR 0066)
+- [x] **F56** Quotes and dashes stay as typed. Offer optional smart
+      punctuation. (ADR 0066)
+- [x] **F57** Boxes sit inside boxes. Use spacing and headings within panels
+      instead of more borders. (ADR 0066)
+- [x] **F58** Help text lines reach 158 characters. Cap them near 70. (ADR 0066)
+- [x] **F60** On a phone, "Trash" floats between sections. Put more space
+      above the heading than below. (ADR 0066)
 
 ## Not checked by the critique
 

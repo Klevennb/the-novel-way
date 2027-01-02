@@ -25,7 +25,7 @@ export function mountBookDetailsView(
     draftChanged(): void;
   },
 ) {
-  root.innerHTML = `<details open><summary>Book details</summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><p data-pending aria-live="polite"></p><button type="button" data-discard hidden>Discard book details</button><p>Changes save as you type.</p></form><div data-cover></div><div data-marker-style></div><div data-goal></div></details>`;
+  root.innerHTML = `<details><summary><h2>Book details</h2></summary><form><label for="book-title">Book title</label><input id="book-title" required><label for="book-author">Author name (optional)</label><input id="book-author"><p data-pending aria-live="polite"></p><button type="button" data-discard hidden>Discard book details</button><p>Changes save as you type.</p></form><div data-cover></div><div data-marker-style></div><div data-goal></div></details>`;
   function element<T extends HTMLElement>(selector: string): T {
     const found = root.querySelector<T>(selector);
     if (!found) throw new Error(`Missing book details control: ${selector}`);
@@ -36,6 +36,15 @@ export function mountBookDetailsView(
   const author = element<HTMLInputElement>("#book-author");
   const discard = element<HTMLButtonElement>("[data-discard]");
   const details = element<HTMLDetailsElement>("details");
+  // Closed until the author opens it; the choice is kept on this device.
+  // A link to the goal (from Writing progress) opens it too.
+  details.open =
+    ports.choices.get().bookDetails || location.hash === "#writing-goal";
+  // Only the author's own opening or closing is remembered, never an open
+  // made for them. The summary's click comes before it toggles.
+  element("summary").addEventListener("click", () => {
+    ports.choices.set({ bookDetails: !details.open });
+  });
   const goalView = mountWritingGoalView(element("[data-goal]"), session, {
     scheduleSave: ports.scheduleSave,
     choices: ports.choices,

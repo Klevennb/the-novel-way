@@ -199,6 +199,7 @@ legend {
   font-family: var(--control-font);
 }
 .help {
+  max-width: 70ch;
   font:
     0.9rem/1.5 system-ui,
     sans-serif;
@@ -377,8 +378,10 @@ body:has(> [data-focus="on"]) > :is(aside, .bookshelf-link),
   max-width: var(--focus-measure);
   margin-inline: auto;
 }
-.book-settings {
-  margin-top: calc(var(--space) * 2);
+/* Every panel on the writing page sits one space from the next. */
+.book-settings,
+.writing-controls {
+  margin-top: var(--space);
 }
 /* A book with no chapters offers its way back where the text would be. */
 .empty-manuscript {
@@ -476,6 +479,19 @@ section + section {
 @media (max-width: 48rem) {
   .conflict-columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/*
+ * On a phone the panels stack, so a heading sits closer to what it names
+ * than to what came before it.
+ */
+@media (max-width: 48rem) {
+  :is(section, aside) :is(h2, h3) {
+    margin: 1.5em 0 0.5em;
+  }
+  :is(section, aside) :is(h2, h3):first-child,
+  summary > :is(h2, h3) {
+    margin-top: 0;
   }
 }
 button:disabled {
@@ -605,6 +621,11 @@ summary {
   min-height: var(--touch-target);
   padding-block: 0.75rem;
 }
+/* A panel's heading can be its disclosure, and keeps the marker beside it. */
+summary > :is(h2, h3) {
+  display: inline;
+  margin: 0;
+}
 /*
  * More download options sits inside the Book backup card. Its groups are
  * plain parts of that card, split by a hairline rule, never cards of their own.
@@ -691,14 +712,18 @@ summary {
   margin: 0.4rem;
 }
 
+/*
+ * Headings in the text stay below the chapter title above them, so the
+ * chapter still reads as the page's heading. Each level steps down.
+ */
 #rich-editor .ProseMirror h1 {
-  font-size: 2em;
+  font-size: 1.35em;
 }
 #rich-editor .ProseMirror h2 {
-  font-size: 1.5em;
+  font-size: 1.2em;
 }
 #rich-editor .ProseMirror h3 {
-  font-size: 1.2em;
+  font-size: 1.1em;
 }
 
 /*
@@ -789,8 +814,29 @@ summary {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
-#picture-panel {
-  margin-top: var(--space);
+/*
+ * Parts of a panel are never panels themselves: Pictures in the chapter
+ * and the writing goal in Book details sit on their panel's surface below
+ * a hairline rule, and the marker choice is a plain group of options.
+ */
+#picture-panel,
+#writing-goal,
+#marker-style {
+  margin: var(--space) 0 0;
+  padding: var(--space) 0 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+#picture-panel,
+#writing-goal {
+  border-top: 1px solid var(--hairline);
+}
+#marker-style {
+  padding-top: 0;
+}
+#marker-style legend {
+  padding: 0;
 }
 #picture-panel input[type="text"],
 #picture-panel select,
@@ -846,6 +892,10 @@ summary {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+#footnote-dialog {
+  width: min(36rem, 100vw - 2rem);
+  box-sizing: border-box;
 }
 #footnote-dialog textarea {
   display: block;

@@ -190,11 +190,12 @@ Georgia gives titles and prose a bookish, sturdy voice. The system sans keeps co
 - **Display** (700, clamp(2rem, 6vw, 3rem)): the book title on the setup and writing pages.
 - **Headline** (600, clamp(1.4rem, 1.2rem + 0.8vw, 1.75rem), 1.2): page titles in compact layouts, such as My Novels.
 - **Title** (700, 1.5rem): chapter titles in the editor and the Print page title. Reader chapter titles are 1.6em of the reading size.
+- **Manuscript headings** (1.35em, 1.2em and 1.1em of the writing size for levels 1 to 3): headings inside the chapter text stay smaller than the chapter title above them.
 - **Manuscript** (400, 18px, 1.7): the editor's default. The author can change it.
 - **Reading** (400, 1.25rem, 1.6): the Reader's default, on a measure of 36em. The author can change it.
 - **Body** (400, 1rem, 1.5): interface text, tables and dialogs.
 - **Label** (600, 1rem): field labels, table headings and main-action buttons. Outlined buttons use weight 400.
-- **Help** (400, 0.9rem, 1.5): hints and status text, usually in Pencil Gray. Bookshelf metadata goes down to 0.8rem.
+- **Help** (400, 0.9rem, 1.5): hints and status text, usually in Pencil Gray, with lines held to 70ch. Bookshelf metadata goes down to 0.8rem.
 
 ### Named Rules
 
@@ -207,11 +208,11 @@ Georgia gives titles and prose a bookish, sturdy voice. The system sans keeps co
 Most pages are one centered column on the desk, with panels stacked inside it. Spacing is built on a 1rem step (`--space`), with 0.5rem and 0.75rem inside controls and groups, and 1.5rem or more between sections.
 
 - **Page widths:** min(72rem, 90%) for the bookshelf and Beta Reading, 72rem for Progress, and 56rem for writing, widening to 72rem from 76rem. Print uses the full width.
-- **Writing:** a compact header, the save bar, then two columns, chapter 2 to notes 1, becoming one at 48rem. The side column holds the chapter's notes, then Organize chapters; it stays in view under the save bar while the chapter scrolls, and scrolls in its own frame when taller than the window. From 76rem the text keeps its 56rem-page width and the side column takes the rest. The chapter's title and switcher share a row above the text, and the book's details follow the columns, their lines held to 70ch. The idea board and mind maps are on the **Planning** page, opened from the header like Citations and references, each a card with its panels split by hairline rules. **Focus mode** keeps only the save bar, the chapter title and the text, centred at the width the text always has; the save bar narrows to match until a failure brings it back at full width.
+- **Writing:** a compact header, the save bar, then two columns, chapter 2 to notes 1, becoming one at 48rem. The side column holds the chapter's notes, then Organize chapters; it stays in view under the save bar while the chapter scrolls, and scrolls in its own frame when taller than the window. From 76rem the text keeps its 56rem-page width and the side column takes the rest. The chapter's title and switcher share a row above the text, and the book's details follow the columns, their lines held to 70ch. Every panel on the writing page is one `--space` (16px) from the next; Book backup, Restore points and Storage are separate page regions below it, further apart. Book details starts closed and remembers, per device, whether it was left open; a link to `#writing-goal` opens it. Tools that cannot apply yet are hidden, not greyed: the Pictures heading and list until the chapter has a picture, the picture-note button, the undo-removal button and legacy recovery. The idea board and mind maps are on the **Planning** page, opened from the header like Citations and references, each a card with its panels split by hairline rules. **Focus mode** keeps only the save bar, the chapter title and the text, centred at the width the text always has; the save bar narrows to match until a failure brings it back at full width.
 - **Print:** two columns, 3 to 2, from 64rem.
 - **Reader:** a 17rem contents sidebar beside the chapter from 64rem. Below that, contents opens as a drawer of min(22rem, 90vw).
 - **Bookshelf:** covers fill the row at a minimum of 9.5rem each, giving six at 1280px and two at 360px.
-- **Phones:** bars wrap and definition lists become one column at 40rem.
+- **Phones:** bars wrap and definition lists become one column at 40rem. Below 48rem, section headings inside panels have 1.5em above and 0.5em below, so each sits with what it names.
 
 Every layout must work from 360px wide and at doubled text size without horizontal page scrolling. Long titles, links and names wrap. Only boards, maps, tables, fixed pages and the writing page's side column may scroll inside their own frame.
 
@@ -262,7 +263,8 @@ Plain, labeled and steady. They have no motion or hover color unless noted.
 ### Cards / Containers
 
 - **Panel:** Page White, 1px Rule Sage border, 0.5rem corners. Padding is 1rem, or clamp(1rem, 4vw, 2rem) on the writing page and the beta reader's welcome page.
-- **Dialog:** a panel over a translucent Body Ink backdrop (#292d2580), at most 36rem wide.
+- **Dialog:** a panel over a translucent Body Ink backdrop (#292d2580), at most 36rem wide. The footnote dialog is a steady min(36rem, 100vw − 2rem), so its text box has room.
+- **Part of a panel:** never a panel of its own. Pictures in the chapter card and the writing goal in Book details sit on the panel's surface below a 1px Hairline rule; the marker choice is a plain option group. Nested borders and backgrounds are not used.
 
 ### Inputs / Fields
 

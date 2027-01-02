@@ -33,9 +33,9 @@ interface PendingDetails {
   description?: string;
 }
 
-const markup = `<h3>Pictures</h3><p class="help">Pictures sit between paragraphs. Placeholders reserve a place and appear only while writing. Select a picture and press Alt+Up or Alt+Down to move it.</p>
+const markup = `<div data-pictures-intro><h3>Pictures</h3><p class="help">Pictures sit between paragraphs. Placeholders reserve a place and appear only while writing. Select a picture and press Alt+Up or Alt+Down to move it.</p></div>
 <button type="button" data-insert-picture>Insert picture…</button><button type="button" data-insert-placeholder>Insert picture placeholder</button>
-<label for="chapter-pictures">Pictures in this chapter</label><select id="chapter-pictures"></select><p data-pictures-empty>No pictures or placeholders in this chapter.</p>
+<div data-pictures-list><label for="chapter-pictures">Pictures in this chapter</label><select id="chapter-pictures"></select></div>
 <div data-picture-details><p data-picture-kind></p>
 <div data-for="picture"><label for="picture-alt">Alt text</label><input id="picture-alt" type="text"><label><input id="picture-decorative" type="checkbox"> Decorative picture: no alt text is needed</label><label for="picture-caption">Caption (optional)</label><input id="picture-caption" type="text"><label for="picture-width">Picture width</label><select id="picture-width"><option value="small">Small</option><option value="medium">Medium</option><option value="full">Full text width</option></select></div>
 <div data-for="picture-placeholder"><label for="placeholder-description">Placeholder description</label><input id="placeholder-description" type="text"></div>
@@ -103,8 +103,9 @@ export function mountPicturePanel(root: HTMLElement, ports: PicturePanelPorts) {
       ...all.map((block, index) => new Option(label(block, index), block.id)),
     );
     list.value = current ?? "";
-    list.hidden = !all.length;
-    part("[data-pictures-empty]").hidden = !!all.length;
+    // With nothing to manage, only the ways to add a picture show.
+    part("[data-pictures-intro]").hidden = !all.length;
+    part("[data-pictures-list]").hidden = !all.length;
     const block = shown();
     part("[data-picture-details]").hidden = !block;
     const editable = ports.editable() && !upload.busy();
@@ -265,7 +266,7 @@ export function mountPicturePanel(root: HTMLElement, ports: PicturePanelPorts) {
     upload.open(
       "Add picture",
       { alt: "", decorative: false, caption: "", width: "medium" },
-      list.hidden ? insertPicture : list,
+      part("[data-pictures-list]").hidden ? insertPicture : list,
     );
   });
   replace.addEventListener("click", () => {

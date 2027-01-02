@@ -25,7 +25,7 @@ export function mountChapterOrganizationView(
     choose(chapterId: string): boolean;
   },
 ) {
-  root.innerHTML = `<details><summary>Organize chapters</summary>
+  root.innerHTML = `<details><summary><h2>Organize chapters</h2></summary>
     <form data-create><label for="new-chapter-title">New chapter title</label><input id="new-chapter-title" required><button data-main>Create chapter</button></form>
     <form data-group><label for="new-act-title">New act title</label><input id="new-act-title" required><button data-main>Create act</button></form>
     <p data-empty></p><ol aria-label="Manuscript chapter order"></ol><p data-groups></p>

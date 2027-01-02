@@ -14,6 +14,7 @@ import {
 import type { PictureLibrary } from "../media";
 import type { WritingSession } from "./writing-session";
 import { ChapterHistories } from "./chapter-histories";
+import type { ViewChoicesState } from "./view-choices";
 import { mountWritingPreferencesView } from "./writing-preferences-view";
 import { mountPicturePanel } from "./picture-panel-view";
 import { markerDialogsMarkup, mountMarkerControls } from "./marker-controls";
@@ -78,6 +79,8 @@ export function mountRichWritingView(
     openCitations(resume: () => void): void;
     /** Show a passage's note; `focus` moves focus to it. */
     openNote(id: string, focus: boolean): void;
+    /** This device's view choices, smart punctuation among them. */
+    choices: ViewChoicesState;
   },
 ) {
   root.innerHTML = `<div role="group" aria-label="Formatting controls"></div><div id="writing-preferences"></div><div id="chapter-text"></div><section id="picture-panel" aria-label="Pictures"></section><dialog aria-labelledby="paste-title"><h2 id="paste-title">Unsupported pasted content</h2><p>The paste contains elements or styling this editor cannot preserve. Your manuscript has not changed. Paste its plain text or cancel.</p><button data-plain data-main>Paste plain text</button><button data-cancel>Cancel paste</button></dialog>${markerDialogsMarkup}`;
@@ -295,6 +298,7 @@ export function mountRichWritingView(
             onInsertFootnote: () => footnoteButton.click(),
             topClearance: SAVE_BAR_CLEARANCE_PX,
             typingRoom: true,
+            smartPunctuation: () => ports.choices.get().smartPunctuation,
             onPaste: (html, text) => {
               const paste = validatePaste(html, text);
               if (paste.kind === "supported") editor?.paste(paste.document);
