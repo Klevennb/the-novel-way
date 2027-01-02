@@ -47,10 +47,11 @@ empty paste still never erases a selection.
 
 ## Consequences
 
-- Tests read a real Word for Microsoft 365 clipboard capture
-  (`tests/browser/fixtures/clipboard/`) in Chromium and Firefox, whose
-  HTML parsers the app uses. Google Docs is covered by a hand-written
-  sample of its clipboard structure until a capture is added. Unit tests
+- Tests read real Word for Microsoft 365 and Google Docs clipboard
+  captures (`tests/browser/fixtures/clipboard/`) in Chromium and Firefox,
+  whose HTML parsers the app uses. The Google Docs capture, added January
+  1, 2027, matched the structure the code expected, so the reader needed no
+  change for it. Unit tests
   in Node have no HTML parser, so the fixture tests are browser tests, as
   the paste tests before them.
 - Underlining is left out rather than turned into italics. Manuscript
