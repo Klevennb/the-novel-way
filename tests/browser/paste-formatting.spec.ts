@@ -6,16 +6,6 @@ import { test, expect } from "./fixtures";
 const fixture = (name: string) =>
   readFile(new URL(`./fixtures/clipboard/${name}`, import.meta.url), "utf8");
 
-/**
- * A hand-written sample with the structure Google Docs gives the clipboard:
- * one `<b style="font-weight:normal">` around everything, emphasis only in
- * span styles, and `<br>` between paragraphs for a blank line.
- */
-const span = (style: string, text: string) =>
-  `<span style="font-size:11pt;font-family:Arial,sans-serif;color:#000000;background-color:transparent;${style}font-variant:normal;text-decoration:none;vertical-align:baseline;white-space:pre;white-space:pre-wrap;">${text}</span>`;
-const plainStyle = "font-weight:400;font-style:normal;";
-const googleDocsShape = `<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-00000000-7fff-0000-0000-000000000000"><h1 dir="ltr" style="line-height:1.38;margin-top:20pt;margin-bottom:6pt;">${span(plainStyle, "Chapter One")}</h1><p dir="ltr" style="line-height:1.38;margin-top:0pt;margin-bottom:0pt;">${span(plainStyle, "Rain fell on the ")}${span("font-weight:400;font-style:italic;", "roofs")}${span(plainStyle, " and ")}${span("font-weight:700;font-style:normal;", "nobody")}${span(plainStyle, " came.")}</p><br><p dir="ltr" style="line-height:1.38;margin-top:0pt;margin-bottom:0pt;">${span(plainStyle, "After a blank line.")}</p></b>`;
-
 async function read(page: Page, html: string, text: string) {
   return page.evaluate(
     async ({ html, text }) => {
@@ -92,25 +82,48 @@ test("Word's clipboard keeps its paragraphs, headings and emphasis", async ({
   });
 });
 
-test("Google Docs' clipboard shape keeps emphasis inside its bold wrapper", async ({
+test("Google Docs' clipboard keeps emphasis inside its bold wrapper", async ({
   page,
 }) => {
   await openBook(page);
-  const result = await read(page, googleDocsShape, "unused");
+  const result = await read(
+    page,
+    await fixture("google-docs.html"),
+    await fixture("google-docs.txt"),
+  );
   expect(result).toEqual({
     kind: "formatted",
-    removed: ["styling"],
+    removed: ["links", "lists", "small-headings", "styling", "underlining"],
     blocks: [
       { kind: "heading", level: 1, runs: [plain("Chapter One")] },
       paragraph(
         plain("Rain fell on the "),
         italic("roofs"),
-        plain(" and "),
+        plain(" of the old town, and "),
         bold("nobody"),
-        plain(" came."),
+        plain(" came. It was "),
+        { text: "never", marks: ["bold", "italic"] },
+        plain(" over, she thought — not in “Café Lumière”."),
       ),
       paragraph(),
-      paragraph(plain("After a blank line.")),
+      paragraph(
+        plain("Styled words in red Garamond."),
+        plain(" Then plain, then "),
+        italic(
+          "a long italic phrase that wraps across the line in the clipboard source so the copied markup breaks its lines",
+        ),
+        plain("."),
+      ),
+      { kind: "heading", level: 2, runs: [plain("Part Two")] },
+      paragraph(italic("A smaller heading")),
+      paragraph(plain("First bullet")),
+      paragraph(plain("Second bullet")),
+      paragraph(plain("First step")),
+      paragraph(plain("Second step")),
+      // Google Docs turns Word's Quote style into a centred grey paragraph.
+      paragraph(plain("A quoted line with "), italic("emphasis")),
+      paragraph(plain("See "), plain("the map"), plain(" for the route.")),
+      paragraph(plain("Last line.")),
     ],
   });
 });
@@ -185,6 +198,34 @@ test("pasting from Word keeps italics and says what was left out", async ({
   await page.reload();
   await expect(editor.locator("em").first()).toHaveText("roofs");
   await expect(notice).toBeHidden();
+});
+
+test("pasting from Google Docs keeps emphasis without making everything bold", async ({
+  page,
+}) => {
+  await openBook(page);
+  await page.getByRole("button", { name: "Create book", exact: true }).click();
+  const editor = page.getByRole("textbox", {
+    name: "Chapter text",
+    exact: true,
+  });
+  await editor.click();
+  await paste(
+    page,
+    await fixture("google-docs.html"),
+    await fixture("google-docs.txt"),
+  );
+  await expect(editor.locator("h1")).toHaveText("Chapter One");
+  // Google wraps the whole copy in <b style="font-weight:normal">.
+  await expect(editor.locator("strong")).toHaveText(["nobody", "never"]);
+  await expect(editor.locator("em").first()).toHaveText("roofs");
+  await expect(editor).toContainText("Last line.");
+  await expect(page.locator(".paste-notice")).toContainText(
+    "Pasted. Left out: fonts and colors, underlining, links, list formatting, heading levels below 3.",
+  );
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.reload();
+  await expect(editor.locator("strong")).toHaveText(["nobody", "never"]);
 });
 
 test("the paste note can be dismissed and a fallback says it lost formatting", async ({

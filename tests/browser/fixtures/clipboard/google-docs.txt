@@ -1,0 +1,13 @@
+Chapter One
+Rain fell on the roofs of the old town, and nobody came. It was never over, she thought — not in “Café Lumière”.
+
+Styled words in red Garamond. Then plain, then a long italic phrase that wraps across the line in the clipboard source so the copied markup breaks its lines.
+Part Two
+A smaller heading
+First bullet
+Second bullet
+First step
+Second step
+A quoted line with emphasis
+See the map for the route.
+Last line.
