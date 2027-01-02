@@ -108,7 +108,9 @@ test("tools that cannot apply yet stay hidden", async ({ page }) => {
   await expect(button(page, "Undo last note removal")).toBeHidden();
 
   await button(page, "Add chapter note").click();
-  await page.getByLabel("Note text").fill("Check the tide tables.");
+  await page
+    .getByLabel("Note text", { exact: true })
+    .fill("Check the tide tables.");
   await button(page, "Remove note").click();
   await expect(button(page, "Undo last note removal")).toBeVisible();
 });
