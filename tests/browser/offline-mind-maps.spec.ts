@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test, expect } from "./fixtures";
 import { offlineServer } from "./offline-server";
+import { openPlanning } from "./planning-helpers";
 
 async function removeProfile(profile: string) {
   if (
@@ -29,7 +30,7 @@ test("mind maps, their layout and their trash survive a browser restart with the
       "Ready to reopen offline",
     );
     await page.getByRole("button", { name: "Create book" }).click();
-    await page.getByText("Mind maps", { exact: true }).click();
+    await openPlanning(page);
     const maps = page.locator("#mind-maps");
     await maps.getByLabel("New map name").fill("Plot");
     await maps.getByLabel("Central topic").fill("The storm year");
@@ -63,9 +64,9 @@ test("mind maps, their layout and their trash survive a browser restart with the
   try {
     const page = await reopened.newPage();
     await openBook(page, "writing", server.url);
-    await page.getByText("Mind maps", { exact: true }).click();
+    await openPlanning(page);
     const maps = page.locator("#mind-maps");
-    await page.getByText("Idea board", { exact: true }).click();
+    await openPlanning(page);
     await expect(page.locator("#idea-board .idea-card")).toHaveCount(1);
     await expect(page.locator("#idea-board .idea-card")).toContainText(
       "The storm year",

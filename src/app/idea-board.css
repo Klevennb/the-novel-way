@@ -114,3 +114,27 @@
   gap: var(--space);
   margin-top: var(--space);
 }
+/*
+ * The panels are parts of their tool's card, never cards of their own:
+ * a hairline above each one sets it apart.
+ */
+.idea-board-panels > section {
+  padding: var(--space) 0 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+}
+.idea-board-panels > section + section {
+  margin-top: 0;
+}
+.idea-board-panels h3 {
+  margin-top: 0;
+}
+/* Planning replaces the writing page, spaced like the sections it replaces. */
+#planning {
+  margin-bottom: var(--space);
+}
+#planning > section + section {
+  margin-top: var(--space);
+}

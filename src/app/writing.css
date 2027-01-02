@@ -344,7 +344,7 @@ nav {
     .writing-header,
     #chapter-switcher,
     .writing-side,
-    .book-planning,
+    .book-settings,
     .writing-controls,
     .help,
     #rich-editor > [role="group"],
@@ -377,7 +377,7 @@ body:has(> [data-focus="on"]) > :is(aside, .bookshelf-link),
   max-width: var(--focus-measure);
   margin-inline: auto;
 }
-.book-planning {
+.book-settings {
   margin-top: calc(var(--space) * 2);
 }
 /* A book with no chapters offers its way back where the text would be. */

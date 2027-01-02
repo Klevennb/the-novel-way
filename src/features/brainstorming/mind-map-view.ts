@@ -37,15 +37,15 @@ export function mountMindMapView(
   root: HTMLElement,
   ports: MindMapPorts,
 ): MindMapView {
-  root.innerHTML = `<details data-mind-maps><summary>Mind maps</summary>
+  root.innerHTML = `<div data-mind-maps><h2 id="mind-maps-heading" tabindex="-1">Mind maps</h2>
     <p data-ownership></p>
     <p><span data-save-status></span> <button type="button" data-retry hidden>Retry saving mind maps</button></p><p data-save-error></p>
     <p data-map-error role="alert"></p><p class="visually-hidden" aria-live="polite" data-announce></p>
     <div data-manager></div><p data-empty></p>
     <div data-map-presentations><div role="group" aria-label="Mind map presentation"><button type="button" data-view="map" aria-pressed="true">Map view</button><button type="button" data-view="outline" aria-pressed="false">Outline view</button></div>
     <div data-canvas></div><div data-outline hidden></div></div>
-    <div class="idea-board-panels"><section data-node-panel aria-labelledby="selected-node-heading"></section><section data-map-trash></section></div></details>
-    <div data-map-fallback hidden><h3>The mind maps could not be displayed</h3><p>Your saved maps are unchanged and your writing remains available. Download a recovery copy, then retry.</p><button type="button" data-map-retry>Retry mind maps</button></div>`;
+    <div class="idea-board-panels"><section data-node-panel aria-labelledby="selected-node-heading"></section><section data-map-trash></section></div></div>
+    <div data-map-fallback hidden><h2>The mind maps could not be displayed</h2><p>Your saved maps are unchanged and your writing remains available. Download a recovery copy, then retry.</p><button type="button" data-map-retry>Retry mind maps</button></div>`;
   const element = (selector: string) => requiredElement(root, selector);
   let current: MindMapsSnapshot = ports.read();
   let mapId: string | undefined;

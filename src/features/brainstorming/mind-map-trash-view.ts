@@ -39,6 +39,8 @@ export function mountMapTrash(root: HTMLElement, controller: MapController) {
     render(snapshot: MindMapsSnapshot): void {
       const map = controller.map();
       const { mindMaps, editable } = snapshot;
+      // Map trash appears only while it holds a removed branch or map.
+      root.hidden = !map?.nodeTrash.length && !mindMaps.mapTrash.length;
       const next = JSON.stringify([
         map?.id,
         map?.nodeTrash,

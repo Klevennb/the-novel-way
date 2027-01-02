@@ -28,7 +28,7 @@ const STATUS = {
 } as const;
 
 /**
- * The idea board inside the writing workspace. It reads the session through
+ * The idea board on the Planning page of the writing workspace. It reads the session through
  * injected ports and sends validated commands; it never touches storage. A
  * rendering failure is contained here so manuscript and recovery controls
  * stay usable.
@@ -37,14 +37,14 @@ export function mountIdeaBoardView(
   root: HTMLElement,
   ports: IdeaBoardPorts,
 ): IdeaBoardView {
-  root.innerHTML = `<details data-board><summary>Idea board</summary>
+  root.innerHTML = `<div data-board><h2 id="idea-board-heading" tabindex="-1">Idea board</h2>
     <p data-ownership></p>
     <p><span data-save-status></span> <button type="button" data-retry hidden>Retry saving board</button></p><p data-save-error></p>
     <p data-board-error role="alert"></p><p class="visually-hidden" aria-live="polite" data-announce></p>
     <div role="group" aria-label="Board presentation"><button type="button" data-view="board" aria-pressed="true">Board view</button><button type="button" data-view="list" aria-pressed="false">List view</button></div>
     <p data-empty></p><div data-board-presentation></div><div data-list-presentation hidden></div>
-    <div class="idea-board-panels"><div data-new-card></div><section data-card-editor aria-labelledby="selected-card-heading"></section><section data-connections></section><section data-trash></section></div></details>
-    <div data-board-fallback hidden><h3>The idea board could not be displayed</h3><p>Your saved board is unchanged and your writing remains available. Download a recovery copy, then retry.</p><button type="button" data-board-retry>Retry idea board</button></div>`;
+    <div class="idea-board-panels"><div data-new-card></div><section data-card-editor aria-labelledby="selected-card-heading"></section><section data-connections></section><section data-trash></section></div></div>
+    <div data-board-fallback hidden><h2>The idea board could not be displayed</h2><p>Your saved board is unchanged and your writing remains available. Download a recovery copy, then retry.</p><button type="button" data-board-retry>Retry idea board</button></div>`;
   const element = <T extends HTMLElement>(selector: string) =>
     requiredElement<T>(root, selector);
   let current: IdeaBoardSnapshot = ports.read();

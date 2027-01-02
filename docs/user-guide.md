@@ -311,6 +311,12 @@ full backups, and recovery downloads.
 
 ## Explore ideas
 
+Choose **Planning** in the writing header to open the book's Planning page,
+with the idea board and then mind maps. **Back to writing** returns you to the
+chapter, with its text and undo history as you left them. A reload keeps you
+on Planning. Opening **Citations and references** closes Planning, and the
+other way round.
+
 The idea board and mind maps are separate planning tools. Their text never
 counts as manuscript words or appears in the reader or PDF. Both save with your
 book, work offline once prepared, and are included in full backups, book
@@ -319,7 +325,7 @@ failed saves keep typed text for retry.
 
 ### Idea board
 
-Open **Idea board** to collect characters, places, scenes, and loose ideas as
+Use the **Idea board** to collect characters, places, scenes, and loose ideas as
 cards. Give each card a type, title, and text. Select it on the board or in
 **List view** to edit it, link it to chapters, or remove it.
 
@@ -327,19 +333,21 @@ cards. Give each card a type, title, and text. Select it on the board or in
   buttons to move a selected card by keyboard.
 - Use **Move earlier/later in list** to set list order.
 - Connect cards with **From card**, **To card**, and an optional label. Cycles
-  and several connections between the same cards are allowed.
+  and several connections between the same cards are allowed. **Connections**
+  appears once the board has two cards.
 - Use **List view** for descriptions of each card's text, chapters, and connections.
 
 Chapter links follow renamed or reordered chapters. Links to removed chapters
 show as unavailable and work again after restoration.
 
-Removed cards and connections wait in **Board trash**. Restoring a card brings
+Removed cards and connections wait in **Board trash**, which appears once
+something is in it. Restoring a card brings
 back connections removed with it. A connection removed on its own stays removed
 until you restore it separately.
 
 ### Mind maps
 
-Open **Mind maps** to create separate named maps, each growing from a central
+Use **Mind maps** to create separate named maps, each growing from a central
 topic. Enter **New map name** and **Central topic** to create one; use
 **Open mind map** to return to it. Maps can be renamed or removed.
 

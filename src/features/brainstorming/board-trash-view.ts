@@ -34,6 +34,8 @@ export function mountBoardTrash(
   return {
     render(snapshot: IdeaBoardSnapshot): void {
       const { board, editable } = snapshot;
+      // Board trash appears only while it holds a removed card or connection.
+      root.hidden = !board.cardTrash.length && !board.connectionTrash.length;
       const next = JSON.stringify([
         board.cardTrash,
         board.connectionTrash,
